@@ -361,3 +361,11 @@ def test_a_redeploy_recreates_containers_so_an_old_restart_does_not_fail_it(serv
     server.write("restarted_before", "worker")  # the worker restarted once last week
     result = server.deploy_(SHA, "api")
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_result_of_a_run_whose_pid_now_belongs_to_another_process_says_it_died(server):
+    runs = server.dir / ".cd-runs"
+    runs.mkdir()
+    (runs / "8-1.log").write_text("[leapashore-cd] pulled web\n")
+    (runs / "8-1.pid").write_text(str(os.getpid()))  # alive, but not a deploy run
+    assert server.run("result 8-1", stdin="", LEAPASHORE_RESULT_WAIT="5").returncode == 6

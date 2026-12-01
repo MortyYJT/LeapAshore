@@ -265,11 +265,13 @@ finish() {
   echo "$code" >"$RUNS/$RUN.exit"
 }
 
-# The lock's pid is alive and is a deploy run, not another process that got the same pid later.
+# The pid is alive and is a deploy run, not another process that got the same pid later.
+is_deploy_run() {
+  [ -n "$1" ] && kill -0 "$1" 2>/dev/null && ps -p "$1" -o args= 2>/dev/null | grep -q leapashore-cd
+}
+
 lock_owner_alive() {
-  local pid
-  pid=$(cat "$LOCK/pid" 2>/dev/null || true)
-  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && ps -p "$pid" -o args= 2>/dev/null | grep -q leapashore-cd
+  is_deploy_run "$(cat "$LOCK/pid" 2>/dev/null || true)"
 }
 
 take_lock() {
@@ -288,7 +290,7 @@ follow() {
   local limit=$((SECONDS + ${LEAPASHORE_RESULT_WAIT:-1800})) pid
   while [ ! -e "$RUNS/$RUN.exit" ]; do
     pid=$(cat "$RUNS/$RUN.pid" 2>/dev/null || true)
-    if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null && [ ! -e "$RUNS/$RUN.exit" ]; then
+    if [ -n "$pid" ] && ! is_deploy_run "$pid" && [ ! -e "$RUNS/$RUN.exit" ]; then
       cat "$RUNS/$RUN.log"; say "the deploy died without a result: it needs a person" >&2; exit 6
     fi
     [ "$SECONDS" -lt "$limit" ] || { cat "$RUNS/$RUN.log"; say "still running" >&2; exit 5; }

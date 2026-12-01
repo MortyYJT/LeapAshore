@@ -45,7 +45,9 @@ which image `latest` points at.
   workflow's commit; pruning follows our own deploy order. A second review found four more, also fixed:
   `--force-recreate` on both switches (a redeploy of the same image kept an old restart count and
   failed the health check), exit 7 for a healthy deploy that could not record itself, a lock pid must
-  belong to a `leapashore-cd` process, and images are pulled by the digest the build reported.
+  belong to a `leapashore-cd` process, and images are pulled by the digest the build reported. A third
+  pass found two small ones, fixed: no shared registry build cache (another branch could poison it),
+  and `result` checks a dead run's pid by name too.
 
 ## Risks
 

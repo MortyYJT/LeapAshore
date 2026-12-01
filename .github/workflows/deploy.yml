@@ -105,7 +105,8 @@ jobs:
         with:
           ref: ${{ needs.plan.outputs.sha }}
       # One job for both images, so their digests come out together: the server pulls by digest, and a
-      # tag moved after this build cannot change what it runs.
+      # tag moved after this build cannot change what it runs. No shared build cache: any branch's
+      # workflow could write one, and main's build would reuse its layers.
       - name: Build and push
         id: build
         env:
@@ -122,8 +123,6 @@ jobs:
               --tag "$image:$SHA" \
               --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
               --label "org.opencontainers.image.revision=$SHA" \
-              --cache-from "type=registry,ref=$image:buildcache" \
-              --cache-to "type=registry,ref=$image:buildcache,mode=max" \
               --metadata-file "meta-$service.json"
             digest=$(jq -r '."containerimage.digest"' "meta-$service.json")
             [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::no digest for $service"; exit 1; }
