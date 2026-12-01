@@ -6,6 +6,11 @@ name: Deploy
 # which backs up the database, health-checks through Caddy and rolls back on failure.
 #
 # Run by hand (Actions → Deploy → Run workflow) to redeploy a commit of main or to go back to one.
+# An automatic run deploys only main's current head: re-running an old commit's CI deploys nothing.
+#
+# The deploy key and the pinned host key are secrets of the `production` environment, which only
+# `main` may use, so a workflow on any other branch cannot read them. The scripts always come from
+# this workflow's own commit; the target commit only names the images.
 
 on:
   workflow_run:
@@ -34,6 +39,7 @@ env:
 
 jobs:
   plan:
+    environment: production
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
@@ -53,21 +59,29 @@ jobs:
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
           INPUT_SHA: ${{ inputs.sha }}
         run: |
-          sha="${RUN_SHA:-$INPUT_SHA}"
-          [ -n "$sha" ] || sha=$(git rev-parse origin/main)
+          head=$(git rev-parse origin/main)
+          if [ -n "$RUN_SHA" ] && [ "$RUN_SHA" != "$head" ]; then
+            echo "::notice::$RUN_SHA is no longer the head of main ($head); an automatic run deploys only the head."
+            echo "sha=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sha="${RUN_SHA:-${INPUT_SHA:-$head}}"
           sha=$(git rev-parse --verify --quiet "$sha^{commit}") || { echo "::error::unknown commit"; exit 1; }
           git merge-base --is-ancestor "$sha" origin/main || { echo "::error::$sha is not on main"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - name: Set up the deploy key
+        if: steps.target.outputs.sha != ''
         env:
           SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.PROD_KNOWN_HOSTS }}
         run: deploy/cd/ssh-setup.sh
       - name: Ask the server what it runs
+        if: steps.target.outputs.sha != ''
         env:
           PROD_SSH_TARGET: ${{ vars.PROD_SSH_TARGET }}
         run: deploy/cd/remote.sh status > status.txt && cat status.txt
       - name: Plan
+        if: steps.target.outputs.sha != ''
         id: plan
         env:
           SHA: ${{ steps.target.outputs.sha }}
@@ -119,9 +133,8 @@ jobs:
       contents: read
       packages: read
     steps:
+      # The workflow's own commit, for the scripts; never the target's, which may predate them.
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.plan.outputs.sha }}
       - name: Set up the deploy key
         env:
           SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
@@ -134,4 +147,5 @@ jobs:
           SERVICES: ${{ needs.plan.outputs.services }}
           # Read on the server from stdin to pull the images; it expires with this job.
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: deploy/cd/remote.sh deploy "$SHA" "$SERVICES"
+          RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: deploy/cd/remote.sh deploy "$SHA" "$SERVICES" "$RUN"

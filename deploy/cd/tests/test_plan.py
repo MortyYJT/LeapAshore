@@ -37,10 +37,10 @@ def repo(tmp_path):
     return repo
 
 
-def plan(repo, target, deployed, compose=COMPOSE, caddy=CADDY, services=""):
+def plan(repo, target, deployed, compose=COMPOSE, caddy=CADDY, services="", web=None):
     status = repo.parent / "status.txt"
     status.write_text(
-        f"deployed={deployed}\n"
+        f"deployed_api={deployed}\ndeployed_web={web or deployed}\n"
         f"compose={hashlib.sha256(compose.encode()).hexdigest()}\n"
         f"caddyfile={hashlib.sha256(caddy.encode()).hexdigest()}\n"
     )
@@ -104,3 +104,22 @@ def test_services_given_by_hand_win_but_are_checked(repo):
     assert services_of(plan(repo, head, head, services="web")) == "web"
     assert services_of(plan(repo, head, head, services="web,api")) == "api,web"
     assert plan(repo, head, head, services="db").returncode == 2
+
+
+def test_each_image_is_compared_with_its_own_deployed_commit(repo):
+    base = git(repo, "rev-parse", "HEAD")
+    both = commit(repo, {"api/app.py": "2", "web/page.tsx": "2"})
+    # Only the web went out at `both`; the api still runs `base`.
+    later = commit(repo, {"README.md": "2"})
+    assert services_of(plan(repo, later, base, web=both)) == "api"
+
+
+def test_a_status_from_before_per_image_records_still_plans(repo):
+    base = git(repo, "rev-parse", "HEAD")
+    web = commit(repo, {"web/page.tsx": "2"})
+    status = repo.parent / "status.txt"
+    status.write_text(f"deployed={base}\ncompose={hashlib.sha256(COMPOSE.encode()).hexdigest()}\n"
+                      f"caddyfile={hashlib.sha256(CADDY.encode()).hexdigest()}\n")
+    result = subprocess.run([sys.executable, str(PLAN), "--target", web, "--status", str(status)],
+                            cwd=repo, capture_output=True, text=True)
+    assert services_of(result) == "web"

@@ -5,9 +5,10 @@ command (deploy/cd/leapashore-cd.sh) in a file:
 
     python deploy/cd/plan.py --target <sha> --status status.txt [--services api,web]
 
-Prints `services=<list>` for $GITHUB_OUTPUT: `api` when api/ changed since the deployed commit, `web`
-when web/ did, empty when neither did (docs only). Both when the deployed commit is unknown, not in
-this repository, or not an ancestor of the target (going back). `--services` replaces the diff.
+Prints `services=<list>` for $GITHUB_OUTPUT: `api` when api/ changed since the commit the api image
+was deployed from, `web` likewise for web/, empty when neither did (docs only). An image whose
+deployed commit is unknown, not in this repository, or not an ancestor of the target (going back) is
+deployed. `--services` replaces the diff.
 
 Exits 3 when the server's compose file or Caddyfile differs from the target commit's: the deploy
 script never copies deploy/, so a person syncs it by hand first (docs/deploy.md) and re-runs.
@@ -36,11 +37,11 @@ def known_ancestor(deployed: str, target: str) -> bool:
     return git("merge-base", "--is-ancestor", deployed, target, check=False).returncode == 0
 
 
-def changed_services(deployed: str, target: str) -> list[str]:
+def changed(service: str, deployed: str, target: str) -> bool:
     if deployed == "unknown" or not known_ancestor(deployed, target):
-        return list(ORDER)
+        return True
     names = git("diff", "--name-only", deployed, target).stdout.splitlines()
-    return [service for service in ORDER if any(name.startswith(f"{service}/") for name in names)]
+    return any(name.startswith(f"{service}/") for name in names)
 
 
 def main() -> int:
@@ -67,7 +68,11 @@ def main() -> int:
             return 2
         services = [service for service in ORDER if service in asked]
     else:
-        services = changed_services(status.get("deployed", "unknown"), args.target)
+        # A status from before per-image records says `deployed=` for both.
+        services = [
+            service for service in ORDER
+            if changed(service, status.get(f"deployed_{service}", status.get("deployed", "unknown")), args.target)
+        ]
     print("services=" + ",".join(services))
     return 0
 

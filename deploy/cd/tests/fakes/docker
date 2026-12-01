@@ -10,6 +10,10 @@ after a deploy or a rollback. Behaviour is steered by files the test writes into
 - advisor_log: lines `compose logs api` prints
 - stdin.log: what `login --password-stdin` read is appended here
 - slow_pull: seconds each pull takes
+- alembic_version: the database's revision (default rev-old); `migrates`: an `up` of a pulled api image
+  moves it to rev-new; `downgrade_fails`: `alembic downgrade` fails
+- crashing: containers (api, worker, beat, web) whose pulled image keeps restarting
+- up_fails: `compose up` fails while a pulled image is tagged latest
 """
 import os
 import sys
@@ -50,12 +54,26 @@ if args[:1] == ["pull"]:
     bad = service in read("bad_images").split()
     ref_path(ref).write_text(("BAD-" if bad else "new-") + service)
     sys.exit(0)
+def pulled(container: str) -> bool:
+    latest = tags / f"deploy-{container}@latest"
+    return latest.exists() and latest.read_text().startswith(("new-", "BAD-"))
+
+
 if args[:1] == ["tag"]:
     source = ref_path(args[1])
-    if not source.exists():
+    if source.exists():
+        image = source.read_text()
+    elif any(p.read_text() == args[1] for p in tags.iterdir()):
+        image = args[1]  # tagged by image id
+    else:
         print(f"Error: No such image: {args[1]}", file=sys.stderr)
         sys.exit(1)
-    ref_path(args[2]).write_text(source.read_text())
+    ref_path(args[2]).write_text(image)
+    sys.exit(0)
+if args[:1] == ["inspect"]:
+    container = args[-1].removeprefix("cid-")
+    crashing = container in read("crashing").split() and pulled(container)
+    print("false 3" if crashing else "true 0")
     sys.exit(0)
 if args[:2] == ["image", "inspect"]:
     path = ref_path(args[-1])
@@ -84,6 +102,17 @@ if args[:1] == ["compose"]:
     rest = args[1:]
     while rest and rest[0] == "-f":
         rest = rest[2:]
+    if rest[:1] == ["exec"] and "psql" in rest:
+        print(read("alembic_version") or "rev-old")
+        sys.exit(0)
+    if rest[:1] == ["run"] and "downgrade" in rest:
+        if (fake / "downgrade_fails").exists():
+            sys.exit(1)
+        (fake / "alembic_version").write_text(rest[-1])
+        sys.exit(0)
+    if rest[:1] == ["ps"]:
+        print("cid-" + rest[-1])
+        sys.exit(0)
     if rest[:1] == ["exec"] and "pg_dump" in rest:
         dump = fake / "dump.sql"
         sys.stdout.write(dump.read_text() if dump.exists() else "-- data\n--\n-- PostgreSQL database dump complete\n--\n")
@@ -92,6 +121,10 @@ if args[:1] == ["compose"]:
         sys.stdout.write(read("advisor_log"))
         sys.exit(0)
     if rest[:1] == ["up"]:
+        if (fake / "up_fails").exists() and any(pulled(c) for c in ("api", "web")):
+            sys.exit(1)
+        if (fake / "migrates").exists() and pulled("api"):
+            (fake / "alembic_version").write_text("rev-new")
         sys.exit(0)
     sys.exit(0)
 print(f"fake docker: unhandled {args}", file=sys.stderr)

@@ -3,7 +3,7 @@
 # Actions, riding out the dropped connections this server is known for:
 #
 #   remote.sh status
-#   remote.sh deploy <sha> <services>     (the registry token is read from $TOKEN)
+#   remote.sh deploy <sha> <services> <run>     (the registry token is read from $TOKEN)
 #
 # A connection that fails (ssh exit 255) is retried after a pause. A deploy whose session dropped
 # keeps running on the server, so after a drop this asks for its `result` instead of starting it
@@ -39,29 +39,32 @@ case "${1:-}" in
     exit $?
     ;;
   deploy)
-    sha=${2:?sha}; services=${3:?services}
+    sha=${2:?sha}; services=${3:?services}; run=${4:?run id}
     : "${TOKEN:?no registry token}"
-    printf '%s\n' "$TOKEN" | remote deploy "$sha" "$services"; rc=$?
+    printf '%s\n' "$TOKEN" | remote deploy "$sha" "$services" "$run"; rc=$?
     for pause in "${PAUSES[@]}" "${PAUSES[@]}"; do
       case $rc in
         255 | 5) ;;  # dropped, or still running: ask again
-        4) printf '%s\n' "$TOKEN" | remote deploy "$sha" "$services"; rc=$?; continue ;;
+        4) printf '%s\n' "$TOKEN" | remote deploy "$sha" "$services" "$run"; rc=$?; continue ;;
         *) break ;;
       esac
       echo "::warning::lost the deploy session (exit $rc); asking for its result in ${pause}s" >&2
       sleep "$pause"
-      remote result "$sha"; rc=$?
+      remote result "$run"; rc=$?
     done
     case $rc in
       0) echo "Deployed $sha ($services)." ;;
-      1) echo "::error::The health check failed and the server rolled back to the previous images." ;;
+      1) echo "::error::The health check failed; the server rolled back to the previous images." ;;
+      2) echo "::error::The server refused or stopped before changing anything (see the log above)." ;;
+      3) echo "::error::The switch failed; the server rolled back to the previous images." ;;
+      6) echo "::error::The rollback failed or the deploy died. Production needs a person now (docs/deploy.md)." ;;
       75) echo "::error::Another deploy is running on the server." ;;
       *) echo "::error::Deploy failed (exit $rc)." ;;
     esac
     exit "$rc"
     ;;
   *)
-    echo "usage: remote.sh status | deploy <sha> <services>" >&2
+    echo "usage: remote.sh status | deploy <sha> <services> <run>" >&2
     exit 2
     ;;
 esac

@@ -38,26 +38,26 @@ def test_status_gives_up_after_the_pauses(ssh):
 
 
 def test_a_deploy_sends_the_token_on_stdin_only(ssh):
-    result, calls = ssh([0], "deploy", SHA, "web")
+    result, calls = ssh([0], "deploy", SHA, "web", "9-1")
     assert result.returncode == 0
-    assert calls == [f"deploy {SHA} web <tok>"]
+    assert calls == [f"deploy {SHA} web 9-1 <tok>"]
 
 
 def test_a_dropped_deploy_session_is_followed_not_restarted(ssh):
-    result, calls = ssh([255, 5, 0], "deploy", SHA, "api,web")
+    result, calls = ssh([255, 5, 0], "deploy", SHA, "api,web", "9-1")
     assert result.returncode == 0
-    assert calls == [f"deploy {SHA} api,web <tok>", f"result {SHA}", f"result {SHA}"]
+    assert calls == [f"deploy {SHA} api,web 9-1 <tok>", "result 9-1", "result 9-1"]
 
 
 def test_a_deploy_that_never_reached_the_server_is_started_again(ssh):
-    result, calls = ssh([255, 4, 0], "deploy", SHA, "web")
+    result, calls = ssh([255, 4, 0], "deploy", SHA, "web", "9-1")
     assert result.returncode == 0
-    assert calls == [f"deploy {SHA} web <tok>", f"result {SHA}", f"deploy {SHA} web <tok>"]
+    assert calls == [f"deploy {SHA} web 9-1 <tok>", "result 9-1", f"deploy {SHA} web 9-1 <tok>"]
 
 
-@pytest.mark.parametrize("code", [1, 2, 75])
+@pytest.mark.parametrize("code", [1, 2, 3, 6, 75])
 def test_a_failed_deploy_is_reported_and_not_retried(ssh, code):
-    result, calls = ssh([code], "deploy", SHA, "web")
+    result, calls = ssh([code], "deploy", SHA, "web", "9-1")
     assert result.returncode == code
     assert len(calls) == 1
     assert "::error::" in result.stdout

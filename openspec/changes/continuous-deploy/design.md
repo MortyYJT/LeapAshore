@@ -34,9 +34,21 @@ which image `latest` points at.
   been edited on the server before (Melbourne Marketplace, 2026-12-02); syncing it automatically could
   take another site down.
 
+- **D8 Review fixes (before the first merge).** A fresh-context review found eleven faults; all fixed:
+  rollback after a migration downgrades with the new image first (the old image's `alembic upgrade head`
+  fails on an unknown revision); a failure anywhere after the first retag rolls back (an EXIT trap),
+  with exit codes that say which; the running images are pinned as `rollback` before retagging, so a
+  redeploy of the same commit cannot orphan them; the key's secrets moved to the `production`
+  environment limited to `main`; automatic runs deploy only `main`'s head; the lock holds a pid and a
+  dead owner's lock is taken over; runs are named by the workflow run, not the commit; the deployed
+  commit is kept per image; worker and beat must be running with no restart; the scripts come from the
+  workflow's commit; pruning follows our own deploy order.
+
 ## Risks
 
 - A migration that is not add-only would make the automatic rollback unsafe. The rule stays: migrations
   only add; anything else is deployed by hand.
-- The deploy key can replace production with any image built from `main`. Only `main` commits that
-  passed CI reach the workflow; branch protection on `main` is the boundary.
+- The deploy key can replace production with any image in GHCR under a commit's tag. Its secrets are
+  readable only by jobs in the `production` environment, which only `main` may use; branch protection
+  on `main` (required checks, pull requests) is the boundary. Images are pulled by tag, not digest: a
+  push to GHCR between build and pull could swap one, which needs write access to this repository.

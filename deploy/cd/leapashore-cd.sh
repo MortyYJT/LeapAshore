@@ -5,17 +5,23 @@
 # GitHub Actions deploy key, so that key can do nothing else (docs/deploy.md "Continuous deployment").
 # The command comes from SSH_ORIGINAL_COMMAND:
 #
-#   status                  print the deployed commit and the sha256 of the server's compose file and
-#                           Caddyfile, so the workflow can tell whether deploy/ on the server matches
-#   deploy <sha> <services> pull the images built for <sha> and switch to them; <services> is api, web
-#                           or api,web; a GHCR token valid for this run is read from stdin. The work
-#                           runs detached from the session and logs to .cd-runs/<sha>.log
-#   result <sha>            wait for that deploy to finish, print its log, exit with its code (4: no
-#                           such deploy, 5: still running after LEAPASHORE_RESULT_WAIT seconds)
+#   status                         the commit each image was last deployed from, and the sha256 of the
+#                                  server's compose file and Caddyfile
+#   deploy <sha> <services> <run>  pull the images built for <sha> and switch to them; <services> is api,
+#                                  web or api,web; <run> names this attempt (the workflow's run id and
+#                                  attempt). A GHCR token valid for this run is read from stdin. The work
+#                                  runs detached from the session and logs to .cd-runs/<run>.log
+#   result <run>                   wait for that deploy to finish, print its log, exit with its code
 #
-# A deploy: pull → (api) back up the database → (api) wait for the advisor to be quiet → keep the
-# running images as pre-cd-<sha7> → switch → health check through Caddy → record the commit. If the
-# check fails, the pre-cd images go back and the script exits 1. Images are never built here.
+# Exit codes: 0 deployed; 1 unhealthy after the switch, rolled back; 2 refused or stopped before
+# anything changed; 3 failed during the switch, rolled back; 4 no such run; 5 still running;
+# 6 the rollback failed or the run died: the site needs a person; 75 another deploy is running.
+#
+# A deploy: pull → tag what each container runs as `rollback` → (api) back up the database, wait for
+# the advisor to be quiet, note the Alembic revision → switch → health check through Caddy and every
+# switched container still running → record the commit per image. Any failure after the first retag
+# puts the `rollback` images back; if the api's migration had run, the new image first downgrades the
+# database to the noted revision, since the old image cannot start on a revision it does not know.
 set -euo pipefail
 
 DEPLOY_DIR=${LEAPASHORE_DEPLOY_DIR:-$HOME/leapashore/deploy}
@@ -27,9 +33,12 @@ QUIET_WAIT=${LEAPASHORE_QUIET_WAIT:-600}
 HEALTH_WAIT=${LEAPASHORE_HEALTH_WAIT:-180}
 HEALTH_SETTLE=${LEAPASHORE_HEALTH_SETTLE:-15}
 POLL=${LEAPASHORE_POLL:-10}
+FOLLOW_POLL=${LEAPASHORE_FOLLOW_POLL:-3}
 read -r -a DOCKER <<<"${LEAPASHORE_DOCKER:-sudo docker}"
 STATE=$DEPLOY_DIR/.cd-deployed
 LOCK=$DEPLOY_DIR/.cd-lock
+RUNS=$DEPLOY_DIR/.cd-runs
+SELF=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 
 say() { printf '[leapashore-cd] %s\n' "$*"; }
 fail() { say "error: $*" >&2; exit 2; }
@@ -39,10 +48,28 @@ digest() {
   if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
 
+# The commit an image was last deployed from. The file holds `api=<sha>` and `web=<sha>` lines; a
+# file from before that holds one commit for both.
+deployed() {
+  local found
+  [ -s "$STATE" ] || { echo unknown; return; }
+  found=$(sed -n "s/^$1=//p" "$STATE" | tail -n 1)
+  [ -n "$found" ] || found=$(grep -E '^[0-9a-f]{40}$' "$STATE" | tail -n 1 || true)
+  echo "${found:-unknown}"
+}
+
+record_deployed() {
+  local api web service
+  api=$(deployed api) web=$(deployed web)
+  for service in $SERVICES; do
+    case $service in api) api=$SHA ;; web) web=$SHA ;; esac
+  done
+  printf 'api=%s\nweb=%s\n' "$api" "$web" >"$STATE.new" && mv "$STATE.new" "$STATE"
+}
+
 status() {
-  local deployed=unknown
-  [ -s "$STATE" ] && deployed=$(tr -d '[:space:]' <"$STATE")
-  echo "deployed=$deployed"
+  echo "deployed_api=$(deployed api)"
+  echo "deployed_web=$(deployed web)"
   echo "compose=$(digest "$DEPLOY_DIR/compose.prod.yaml")"
   echo "caddyfile=$(digest "$DEPLOY_DIR/Caddyfile")"
 }
@@ -53,6 +80,10 @@ containers_of() {
     api) echo "api worker beat" ;;
     web) echo "web" ;;
   esac
+}
+
+db_revision() {
+  compose exec -T db psql -U leapashore -d leapashore -tAc 'select version_num from alembic_version' | tr -d '[:space:]'
 }
 
 backup() {
@@ -83,20 +114,31 @@ wait_for_quiet_advisor() {
   done
 }
 
-healthy_once() {
+site_answers() {
   local resolve=(--resolve "$SITE:443:127.0.0.1")
   [ "$(curl -fsS --max-time 10 "${resolve[@]}" "https://$SITE/api/health" || true)" = '{"status":"ok"}' ] &&
     curl -fsS --max-time 20 -o /dev/null "${resolve[@]}" "https://$SITE/"
 }
 
-# Healthy twice, HEALTH_SETTLE seconds apart, within HEALTH_WAIT seconds: a container that starts
-# and then crashes (a failed migration, a bad setting) is not taken for a good deploy.
+# Every switched container is running and has not restarted since it was created: a worker that
+# crashes on import does not show in the site's answers.
+containers_running() {
+  local container id state
+  for container in $CONTAINERS; do
+    id=$(compose ps -q "$container" 2>/dev/null || true)
+    [ -n "$id" ] || return 1
+    state=$(docker_ inspect -f '{{.State.Running}} {{.RestartCount}}' "$id" 2>/dev/null || true)
+    [ "$state" = "true 0" ] || return 1
+  done
+}
+
+# Healthy twice, HEALTH_SETTLE seconds apart, within HEALTH_WAIT seconds.
 healthy() {
   local waited=0
   while [ "$waited" -le "$HEALTH_WAIT" ]; do
-    if healthy_once; then
+    if site_answers; then
       sleep "$HEALTH_SETTLE"
-      healthy_once && return 0
+      if site_answers && containers_running; then return 0; fi
     fi
     sleep "$POLL"; waited=$((waited + POLL))
     [ "$POLL" -gt 0 ] || waited=$((waited + 1))
@@ -104,20 +146,45 @@ healthy() {
   return 1
 }
 
-# Keep the newest KEEP cd-* and pre-cd-* tags of a container image, and KEEP database backups made
-# here. Backups taken by hand (no "-pre-cd-" in the name) are never touched.
-prune() {
-  local container prefix
+# Put back the images tagged `rollback` before the switch. Returns non-zero when the site is still not healthy.
+rollback() {
+  local container now
+  set +e
+  if [ -n "${OLD_REVISION:-}" ]; then
+    now=$(db_revision)
+    if [ -n "$now" ] && [ "$now" != "$OLD_REVISION" ]; then
+      say "the new api migrated the database to $now; downgrading to $OLD_REVISION with the new image"
+      if ! compose run --rm --no-deps -T api alembic downgrade "$OLD_REVISION"; then
+        say "the downgrade failed; the previous images cannot start on this database" >&2
+        return 1
+      fi
+    fi
+  fi
   for container in $CONTAINERS; do
-    for prefix in cd pre-cd; do
-      docker_ images "deploy-$container" --format '{{.Tag}}' | grep -E "^$prefix-[0-9a-f]{7}$" |
-        tail -n +$((KEEP + 1)) | while read -r tag; do docker_ rmi "deploy-$container:$tag" >/dev/null || true; done || true
+    docker_ tag "deploy-$container:rollback" "deploy-$container:latest"
+  done
+  # shellcheck disable=SC2086 # a list of container names
+  compose up -d --no-deps --no-build $CONTAINERS
+  # shellcheck disable=SC2086
+  compose logs --tail 60 $CONTAINERS >&2
+  healthy
+}
+
+# Keep the cd-* and pre-cd-* tags of the newest KEEP deploys in .cd-runs/history (our own order: a
+# redeploy of an old commit is new here, whatever its image's creation date). Backups taken by hand
+# (no "-pre-cd-" in the name) are never touched.
+prune() {
+  local keep container tag
+  keep=$(tail -n "$KEEP" "$RUNS/history" | tr '\n' ' ')
+  for container in $CONTAINERS; do
+    for tag in $(docker_ images "deploy-$container" --format '{{.Tag}}' | grep -E '^(pre-)?cd-[0-9a-f]{7}$' || true); do
+      [[ " $keep " == *" ${tag##*-} "* ]] || docker_ rmi "deploy-$container:$tag" >/dev/null || true
     done
   done
   # shellcheck disable=SC2012 # names are ours: no spaces or newlines
   ls -1t "$BACKUP_DIR"/db-backup-*-pre-cd-*.sql.gz 2>/dev/null | tail -n +$((KEEP + 1)) | while read -r old; do rm -f "$old"; done || true
   # shellcheck disable=SC2012
-  ls -1t "$RUNS"/*.log 2>/dev/null | tail -n +$((KEEP * 4 + 1)) | while read -r old; do rm -f "$old" "${old%.log}.exit"; done || true
+  ls -1t "$RUNS"/*.log 2>/dev/null | tail -n +$((KEEP * 4 + 1)) | while read -r old; do rm -f "$old" "${old%.log}.exit" "${old%.log}.pid"; done || true
 }
 
 deploy() {
@@ -128,36 +195,40 @@ deploy() {
   docker_ logout ghcr.io >/dev/null 2>&1 || true
   say "pulled $SERVICES for $SHA"
 
+  # What each container runs now, under a tag nothing else moves or prunes, so a rollback finds it
+  # even when this deploy's own tags land on the same names (a redeploy of the same commit).
+  for container in $CONTAINERS; do
+    docker_ tag "deploy-$container:latest" "deploy-$container:rollback" || fail "deploy-$container:latest is missing"
+  done
   if [[ " $SERVICES " == *" api "* ]]; then
     backup
     wait_for_quiet_advisor
+    OLD_REVISION=$(db_revision) || fail "could not read the database revision"
+    [ -n "$OLD_REVISION" ] || fail "the database has no Alembic revision"
   fi
 
+  SWITCHING=1
   for service in $SERVICES; do
     for container in $(containers_of "$service"); do
-      docker_ tag "deploy-$container:latest" "deploy-$container:pre-cd-$SHORT"
+      # The first deploy of a commit names what it replaced; a redeploy keeps that name.
+      docker_ image inspect "deploy-$container:pre-cd-$SHORT" >/dev/null 2>&1 ||
+        docker_ tag "deploy-$container:latest" "deploy-$container:pre-cd-$SHORT"
       docker_ tag "$REGISTRY/leapashore-$service:$SHA" "deploy-$container:cd-$SHORT"
       docker_ tag "$REGISTRY/leapashore-$service:$SHA" "deploy-$container:latest"
     done
   done
   say "switching: $CONTAINERS"
-  # shellcheck disable=SC2086 # a list of container names
+  # shellcheck disable=SC2086
   compose up -d --no-deps --no-build $CONTAINERS
-
   if ! healthy; then
-    say "health check failed; rolling back $CONTAINERS"
-    for container in $CONTAINERS; do
-      docker_ tag "deploy-$container:pre-cd-$SHORT" "deploy-$container:latest"
-    done
-    # shellcheck disable=SC2086
-    compose up -d --no-deps --no-build $CONTAINERS
-    # shellcheck disable=SC2086
-    compose logs --tail 60 $CONTAINERS >&2 || true
-    if healthy; then say "rolled back to the previous images"; else say "rolled back, but the site is still unhealthy" >&2; fi
+    UNHEALTHY=1
+    say "health check failed"
     exit 1
   fi
+  SWITCHING=0
 
-  echo "$SHA" >"$STATE"
+  record_deployed
+  echo "$SHORT" >>"$RUNS/history"
   for service in $SERVICES; do
     docker_ rmi "$REGISTRY/leapashore-$service:$SHA" >/dev/null || true
   done
@@ -165,17 +236,60 @@ deploy() {
   say "deployed $SHA ($CONTAINERS)"
 }
 
-# Wait for the run of $SHA to finish, print its log and exit with its code. A deploy runs detached
-# from the SSH session (the server is known to drop sessions), so the workflow can reconnect and ask.
+# The detached run's end: roll back if the switch had started, then hand the outcome to `result`.
+finish() {
+  local code=$1
+  set +e
+  if [ "${SWITCHING:-0}" = 1 ]; then
+    say "rolling back $CONTAINERS"
+    if rollback; then
+      say "rolled back to the previous images"
+      if [ "${UNHEALTHY:-0}" = 1 ]; then code=1; else code=3; fi
+    else
+      say "rolled back, but the site is still unhealthy: it needs a person" >&2
+      code=6
+    fi
+  fi
+  docker_ logout ghcr.io >/dev/null 2>&1
+  [ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ] && rm -rf "$LOCK"
+  echo "$code" >"$RUNS/$RUN.exit"
+}
+
+lock_owner_alive() {
+  local pid
+  pid=$(cat "$LOCK/pid" 2>/dev/null || true)
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+take_lock() {
+  if ! mkdir "$LOCK" 2>/dev/null; then
+    lock_owner_alive && return 1
+    say "removing a lock left by a run that is gone"
+    rm -rf "$LOCK"
+    mkdir "$LOCK" 2>/dev/null || return 1
+  fi
+  echo $$ >"$LOCK/pid"
+}
+
+# Wait for run $RUN to finish, print its log and exit with its code.
 follow() {
-  [ -e "$RUNS/$SHA.log" ] || { say "no deploy of $SHA on record" >&2; exit 4; }
-  local limit=$((SECONDS + ${LEAPASHORE_RESULT_WAIT:-1800}))
-  while [ ! -e "$RUNS/$SHA.exit" ]; do
-    [ "$SECONDS" -lt "$limit" ] || { cat "$RUNS/$SHA.log"; say "still running" >&2; exit 5; }
+  [ -e "$RUNS/$RUN.log" ] || { say "no deploy $RUN on record" >&2; exit 4; }
+  local limit=$((SECONDS + ${LEAPASHORE_RESULT_WAIT:-1800})) pid
+  while [ ! -e "$RUNS/$RUN.exit" ]; do
+    pid=$(cat "$RUNS/$RUN.pid" 2>/dev/null || true)
+    if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null && [ ! -e "$RUNS/$RUN.exit" ]; then
+      cat "$RUNS/$RUN.log"; say "the deploy died without a result: it needs a person" >&2; exit 6
+    fi
+    [ "$SECONDS" -lt "$limit" ] || { cat "$RUNS/$RUN.log"; say "still running" >&2; exit 5; }
     sleep "$FOLLOW_POLL"
   done
-  cat "$RUNS/$SHA.log"
-  exit "$(cat "$RUNS/$SHA.exit")"
+  cat "$RUNS/$RUN.log"
+  exit "$(cat "$RUNS/$RUN.exit")"
+}
+
+parse_run() {
+  RUN=$1
+  [[ $RUN =~ ^[0-9]{1,20}(-[0-9]{1,5})?$ ]] || fail "not a run id: $RUN"
 }
 
 parse_sha() {
@@ -201,9 +315,6 @@ parse_services() {
   CONTAINERS=${CONTAINERS# }
 }
 
-RUNS=$DEPLOY_DIR/.cd-runs
-FOLLOW_POLL=${LEAPASHORE_FOLLOW_POLL:-3}
-SELF=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 read -r -a WORDS <<<"${SSH_ORIGINAL_COMMAND:-}"
 case "${WORDS[0]:-}" in
   status)
@@ -211,33 +322,37 @@ case "${WORDS[0]:-}" in
     status
     ;;
   result)
-    [ "${#WORDS[@]}" -eq 2 ] || fail "usage: result <sha>"
-    parse_sha "${WORDS[1]}"
+    [ "${#WORDS[@]}" -eq 2 ] || fail "usage: result <run>"
+    parse_run "${WORDS[1]}"
     follow
     ;;
   deploy)
-    [ "${#WORDS[@]}" -eq 3 ] || fail "usage: deploy <sha> <api|web|api,web>"
+    [ "${#WORDS[@]}" -eq 4 ] || fail "usage: deploy <sha> <api|web|api,web> <run>"
     parse_sha "${WORDS[1]}"
     parse_services "${WORDS[2]}"
+    parse_run "${WORDS[3]}"
     if [ "${LEAPASHORE_CD_CHILD:-}" = 1 ]; then
-      # The detached run: it holds the lock taken by the session that started it.
+      # The detached run. The session that started it handed it the lock.
       trap '' HUP
-      # shellcheck disable=SC2154 # code is assigned inside the trap
-      trap 'code=$?; docker_ logout ghcr.io >/dev/null 2>&1 || true; rmdir "$LOCK" 2>/dev/null || true; echo "$code" >"$RUNS/$SHA.exit"' EXIT
+      echo $$ >"$LOCK/pid"
+      trap 'finish $?' EXIT
       deploy
       exit 0
     fi
     IFS= read -r TOKEN || true
     [ -n "${TOKEN:-}" ] || fail "no registry token on stdin"
-    mkdir "$LOCK" 2>/dev/null || { say "another deploy is running" >&2; exit 75; }
+    take_lock || { say "another deploy is running" >&2; exit 75; }
     mkdir -p "$RUNS"
-    rm -f "$RUNS/$SHA.exit"
-    : >"$RUNS/$SHA.log"
+    [ ! -e "$RUNS/$RUN.log" ] || { rm -rf "$LOCK"; fail "run $RUN already exists"; }
+    : >"$RUNS/$RUN.log"
     if ! printf '%s' "$TOKEN" | docker_ login ghcr.io -u leapashore-cd --password-stdin >/dev/null; then
-      rmdir "$LOCK"; fail "registry login failed"
+      rm -rf "$LOCK"; fail "registry login failed"
     fi
     unset TOKEN
-    LEAPASHORE_CD_CHILD=1 nohup bash "$SELF" >>"$RUNS/$SHA.log" 2>&1 </dev/null &
+    LEAPASHORE_CD_CHILD=1 nohup bash "$SELF" >>"$RUNS/$RUN.log" 2>&1 </dev/null &
+    # The lock is the run's from here, even if this session goes before the run writes its own pid.
+    echo $! >"$LOCK/pid"
+    echo $! >"$RUNS/$RUN.pid"
     follow
     ;;
   *)
