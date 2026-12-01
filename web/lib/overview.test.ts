@@ -47,27 +47,40 @@ test("daysUntil counts calendar days and is negative once the date has passed", 
   assert.equal(daysUntil("2026-12-15T00:00:00Z", TODAY), 25);
 });
 
-test("lineCode takes a Chinese name's stem, at most three characters", () => {
-  assert.equal(lineCode("香港大学"), "香港");
-  assert.equal(lineCode("香港科技大学"), "香港科");
-  assert.equal(lineCode("伦敦大学学院"), "伦敦");
+test("lineCode gives a listed school the short name Chinese applicants use", () => {
+  assert.equal(lineCode("墨尔本大学"), "墨大");
+  assert.equal(lineCode("香港大學"), "港大");
+  assert.equal(lineCode("香港大学"), "港大");
+  assert.equal(lineCode("香港科技大学"), "港科大");
+  assert.equal(lineCode("澳門科技大學"), "澳科大");
+  assert.equal(lineCode("麻省理工学院"), "麻省理工");
+  assert.equal(lineCode("伦敦大学学院"), "UCL");
   assert.equal(lineCode("杜伦大学"), "杜伦");
-  assert.equal(lineCode("澳門科技大學"), "澳門科");
-  assert.equal(lineCode("麻省理工学院"), "麻省理");
+  // The English name of a listed school gives the same code.
+  assert.equal(lineCode("The University of Hong Kong"), "港大");
+  assert.equal(lineCode("Massachusetts Institute of Technology (MIT)"), "麻省理工");
+  assert.equal(lineCode("Durham University"), "杜伦");
+  assert.equal(lineCode("University College London"), "UCL");
+  assert.equal(lineCode("King's College London"), "KCL");
+});
+
+test("lineCode takes an unlisted Chinese name's stem, at most three characters", () => {
+  assert.equal(lineCode("麦考瑞大学"), "麦考瑞");
+  assert.equal(lineCode("澳門理工大學"), "澳門理");
+  assert.equal(lineCode("新加坡科技设计大学"), "新加坡");
+  assert.equal(lineCode("纽卡斯尔大学（澳大利亚）"), "纽卡斯");
   // A name that is only the suffix keeps its own characters.
   assert.equal(lineCode("大学"), "大学");
 });
 
-test("lineCode reads a Latin name's own abbreviation or its initials", () => {
-  assert.equal(lineCode("UCL"), "UCL");
-  assert.equal(lineCode("Massachusetts Institute of Technology (MIT)"), "MIT");
-  assert.equal(lineCode("University College London"), "UCL");
-  assert.equal(lineCode("The University of Hong Kong"), "UHK");
-  assert.equal(lineCode("Durham University"), "DU");
+test("lineCode reads an unlisted Latin name's own abbreviation or its initials", () => {
+  assert.equal(lineCode("Hamad Bin Khalifa University (HBKU)"), "HBKU");
+  assert.equal(lineCode("Universiti Teknologi PETRONAS"), "UTP");
+  assert.equal(lineCode("Macquarie University"), "MU");
   assert.equal(lineCode("Stanford"), "STA");
   // An apostrophe is part of its word.
-  assert.equal(lineCode("King's College London"), "KCL");
   assert.equal(lineCode("Queen’s University Belfast"), "QUB");
+  assert.equal(lineCode("Taylor's University"), "TU");
   assert.equal(lineCode("  "), "?");
 });
 

@@ -1120,7 +1120,7 @@ async function returnVisitPass(browser, errors, email) {
     // The label reads "… 截止" while the date is ahead and "… 的截止日期已过" after it; either names the date.
     check("总览：有日期的申请按它的截止日期画，并写出轮次", (await demoRow.locator('.c-track[aria-label^="2027-01-15 "]').count()) === 1 && (await demoRow.locator(".round").innerText()) === "第四轮");
     check("总览：没核对过的日期标「待核对」", (await demoRow.locator(".c-due .unchecked").count()) === 1);
-    check("总览：线路代号取自校名，不是编出来的缩写", (await demoRow.locator(".bullet").innerText()) === "示例");
+    check("总览：没收录简称的学校，线路代号取自校名，不是编出来的缩写", (await demoRow.locator(".bullet").innerText()) === "示例");
     const unknownRows = drawnRecords.filter((r) => !r.deadline && r.status !== "submitted").length;
     check("总览：没有日期的申请画成虚线并写「待确认」", (await page.locator(".c-track.is-unknown").count()) === unknownRows, { unknownRows });
     check("总览：时间轴标出今天和两周内", await page.locator(".lt .a-today").isVisible() && await page.locator(".lt-under .zone", { hasText: "两周内" }).isVisible());
