@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""A stand-in for `docker` in the continuous-deployment tests.
+
+Every call is appended to $FAKE_DIR/calls.log (one line, arguments joined by spaces). Image tags live
+in $FAKE_DIR/tags/<repository>@<tag> holding an image id, so a test can read what `latest` points at
+after a deploy or a rollback. Behaviour is steered by files the test writes into $FAKE_DIR:
+
+- bad_images: services (api, web) whose pulled image fails the health check (see the curl fake)
+- dump.sql: what `pg_dump` prints; missing means a complete dump
+- advisor_log: lines `compose logs api` prints
+- stdin.log: what `login --password-stdin` read is appended here
+- slow_pull: seconds each pull takes
+"""
+import os
+import sys
+from pathlib import Path
+
+fake = Path(os.environ["FAKE_DIR"])
+tags = fake / "tags"
+tags.mkdir(exist_ok=True)
+args = sys.argv[1:]
+with open(fake / "calls.log", "a") as log:
+    log.write(" ".join(args) + "\n")
+
+
+def ref_path(ref: str) -> Path:
+    repo, _, tag = ref.rpartition(":")
+    if not repo:
+        repo, tag = ref, "latest"
+    return tags / f"{repo.replace('/', '_')}@{tag}"
+
+
+def read(name: str) -> str:
+    path = fake / name
+    return path.read_text() if path.exists() else ""
+
+
+if args[:1] == ["login"]:
+    with open(fake / "stdin.log", "a") as out:
+        out.write(sys.stdin.read())
+    sys.exit(0)
+if args[:1] == ["logout"]:
+    sys.exit(0)
+if args[:1] == ["pull"]:
+    if (fake / "slow_pull").exists():
+        import time
+        time.sleep(float((fake / "slow_pull").read_text() or "2"))
+    ref = args[1]
+    service = "api" if "leapashore-api" in ref else "web"
+    bad = service in read("bad_images").split()
+    ref_path(ref).write_text(("BAD-" if bad else "new-") + service)
+    sys.exit(0)
+if args[:1] == ["tag"]:
+    source = ref_path(args[1])
+    if not source.exists():
+        print(f"Error: No such image: {args[1]}", file=sys.stderr)
+        sys.exit(1)
+    ref_path(args[2]).write_text(source.read_text())
+    sys.exit(0)
+if args[:2] == ["image", "inspect"]:
+    path = ref_path(args[-1])
+    if not path.exists():
+        sys.exit(1)
+    print(path.read_text())
+    sys.exit(0)
+if args[:1] == ["rmi"]:
+    for ref in args[1:]:
+        if ref.startswith("-"):
+            continue
+        ref_path(ref).unlink(missing_ok=True)
+    sys.exit(0)
+if args[:1] == ["images"]:
+    # `images <repository> --format {{.Tag}}`: newest first, as docker lists them.
+    repo = args[1].replace("/", "_")
+    found = sorted(
+        (p for p in tags.iterdir() if p.name.startswith(repo + "@")),
+        key=lambda p: p.stat().st_mtime_ns,
+        reverse=True,
+    )
+    for path in found:
+        print(path.name.split("@", 1)[1])
+    sys.exit(0)
+if args[:1] == ["compose"]:
+    rest = args[1:]
+    while rest and rest[0] == "-f":
+        rest = rest[2:]
+    if rest[:1] == ["exec"] and "pg_dump" in rest:
+        dump = fake / "dump.sql"
+        sys.stdout.write(dump.read_text() if dump.exists() else "-- data\n--\n-- PostgreSQL database dump complete\n--\n")
+        sys.exit(0)
+    if rest[:1] == ["logs"]:
+        sys.stdout.write(read("advisor_log"))
+        sys.exit(0)
+    if rest[:1] == ["up"]:
+        sys.exit(0)
+    sys.exit(0)
+print(f"fake docker: unhandled {args}", file=sys.stderr)
+sys.exit(2)

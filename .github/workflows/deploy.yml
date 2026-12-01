@@ -1,0 +1,137 @@
+name: Deploy
+
+# Continuous deployment (openspec/changes/continuous-deploy). After "Offline CI" passes on a push to
+# main, build the images that changed on GitHub's machines, push them to GHCR and have the server
+# switch to them. The server never builds; its deploy key can only run deploy/cd/leapashore-cd.sh,
+# which backs up the database, health-checks through Caddy and rolls back on failure.
+#
+# Run by hand (Actions → Deploy → Run workflow) to redeploy a commit of main or to go back to one.
+
+on:
+  workflow_run:
+    workflows: ["Offline CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit of main to deploy (empty: the head of main)"
+        required: false
+      services:
+        description: "api, web or api,web (empty: what changed since the deployed commit)"
+        required: false
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer pending run replaces an older pending one, a running one finishes.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io/mortyyjt
+
+jobs:
+  plan:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.target.outputs.sha }}
+      services: ${{ steps.plan.outputs.services }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Pick the commit
+        id: target
+        env:
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          sha="${RUN_SHA:-$INPUT_SHA}"
+          [ -n "$sha" ] || sha=$(git rev-parse origin/main)
+          sha=$(git rev-parse --verify --quiet "$sha^{commit}") || { echo "::error::unknown commit"; exit 1; }
+          git merge-base --is-ancestor "$sha" origin/main || { echo "::error::$sha is not on main"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Set up the deploy key
+        env:
+          SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PROD_KNOWN_HOSTS }}
+        run: deploy/cd/ssh-setup.sh
+      - name: Ask the server what it runs
+        env:
+          PROD_SSH_TARGET: ${{ vars.PROD_SSH_TARGET }}
+        run: deploy/cd/remote.sh status > status.txt && cat status.txt
+      - name: Plan
+        id: plan
+        env:
+          SHA: ${{ steps.target.outputs.sha }}
+          SERVICES: ${{ inputs.services }}
+        run: |
+          python3 deploy/cd/plan.py --target "$SHA" --status status.txt --services "$SERVICES" | tee plan.txt
+          cat plan.txt >> "$GITHUB_OUTPUT"
+          services=$(sed -n 's/^services=//p' plan.txt)
+          echo "matrix=$(jq -cn --arg s "$services" '$s | split(",") | map(select(length > 0))')" >> "$GITHUB_OUTPUT"
+          [ -n "$services" ] || echo "::notice::Nothing to deploy: neither api/ nor web/ changed."
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.services != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - name: Build and push
+        env:
+          SHA: ${{ needs.plan.outputs.sha }}
+          SERVICE: ${{ matrix.service }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="$REGISTRY/leapashore-$SERVICE"
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx create --use --driver docker-container >/dev/null
+          docker buildx build "./$SERVICE" --push \
+            --tag "$image:$SHA" \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=$SHA" \
+            --cache-from "type=registry,ref=$image:buildcache" \
+            --cache-to "type=registry,ref=$image:buildcache,mode=max"
+
+  deploy:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - name: Set up the deploy key
+        env:
+          SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PROD_KNOWN_HOSTS }}
+        run: deploy/cd/ssh-setup.sh
+      - name: Deploy
+        env:
+          PROD_SSH_TARGET: ${{ vars.PROD_SSH_TARGET }}
+          SHA: ${{ needs.plan.outputs.sha }}
+          SERVICES: ${{ needs.plan.outputs.services }}
+          # Read on the server from stdin to pull the images; it expires with this job.
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: deploy/cd/remote.sh deploy "$SHA" "$SERVICES"

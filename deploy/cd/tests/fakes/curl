@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""A stand-in for `curl` in the continuous-deployment tests: the site is healthy unless the image
+that `deploy-api:latest` or `deploy-web:latest` points at was pulled as a bad one (see the docker
+fake). Calls are appended to $FAKE_DIR/curl.log."""
+import os
+import sys
+from pathlib import Path
+
+fake = Path(os.environ["FAKE_DIR"])
+with open(fake / "curl.log", "a") as log:
+    log.write(" ".join(sys.argv[1:]) + "\n")
+for service in ("api", "web"):
+    latest = fake / "tags" / f"deploy-{service}@latest"
+    if latest.exists() and latest.read_text().startswith("BAD-"):
+        sys.exit(22)
+if any(arg.endswith("/api/health") for arg in sys.argv[1:]):
+    print('{"status":"ok"}')
+sys.exit(0)
