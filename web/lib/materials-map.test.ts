@@ -442,3 +442,15 @@ test("the signed-out map is drawn only from what the catalogue serves", () => {
   const many = Array.from({ length: 9 }, (_, i) => program(`q${i}`, `V${i}`, { items: [item] }));
   assert.equal(demoMaterialRecords(many)!.length, DEMO_MAX_PROGRAMS);
 });
+
+test("a wide frame leaves room for the widest line code, so a four-character bullet stays inside it", () => {
+  const records = five().map((each, i) => (i === 0 ? { ...each, school: "帝国理工学院" } : each));
+  const model = materialsModel(records);
+  assert.equal(model.lines.find((line) => line.record.id === records[0].id)!.code, "帝国理工");
+  const map = layoutMap(model, 1000);
+  for (const label of map.labels.filter((each) => each.kind === "end")) {
+    // 11px bold numerals and CJK, 0.04em tracking, 6px padding each side (globals.css `.bullet`).
+    const bullet = Math.max(46, Array.from(label.text).length * 11.5 + 12);
+    assert.ok(label.x + bullet <= map.width, `${label.text} ends at ${label.x + bullet}, past ${map.width}`);
+  }
+});

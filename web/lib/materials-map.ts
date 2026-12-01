@@ -275,6 +275,12 @@ function hubState(column: MaterialColumn): { ready: boolean; text: string } {
  * Where everything on the map goes, for a frame `width` pixels wide. The lines keep the model's order;
  * on the trunk they run `TRUNK_PITCH` apart, and each has its own run once they fan out.
  */
+
+/** About how wide a line's bullet is drawn (globals.css `.bullet`: 11px bold, 6px padding, 46px at least). */
+function bulletWidth(code: string): number {
+  return Math.max(46, Array.from(code).length * 11.5 + 12);
+}
+
 export function layoutMap(model: MaterialsModel, width: number): MapGeometry {
   const n = model.lines.length;
   const mid = (n - 1) / 2;
@@ -296,7 +302,8 @@ export function layoutMap(model: MaterialsModel, width: number): MapGeometry {
     const head = n ? 30 : 8;
     const height = head + n * pitch + apart.length * unreadPitch + (n || apart.length ? 4 : pitch);
     const left = 3;
-    const endRoom = 54;
+    // The bullet with the line's code sits 8px past the end of its run: room for the widest one.
+    const endRoom = Math.max(54, ...model.lines.map((line) => 8 + bulletWidth(line.code) + 2));
     const fan = hasTrunk ? (pitch - TRUNK_PITCH) * mid : 0;
     const usable = width - left - endRoom - fan;
     // The trunk and the branches share the width by how many stops each has to hold: every capsule
