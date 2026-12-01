@@ -7,7 +7,7 @@
 
 import { activeRecord, type ApplicationRecord } from "./application-records.ts";
 import { ownLinesOnly, progressLabel } from "./materials.ts";
-import { schoolAbbreviation } from "./school-abbreviations.ts";
+import { SCHOOL_ABBREVIATIONS, schoolAbbreviation } from "./school-abbreviations.ts";
 
 /** A deadline this many days away or nearer is drawn in the urgent colour. */
 export const SOON_DAYS = 14;
@@ -66,6 +66,24 @@ const STOP_WORDS = new Set(["the", "of", "and", "at", "in", "for", "de", "la", "
 export function lineCode(school: string): string {
   const listed = schoolAbbreviation(school);
   if (listed) return listed;
+  const code = codeFromName(school);
+  // A listed Latin code is what applicants say for that school; another school must not print it
+  // (University College Dublin's initials are UC Davis's UCD). It takes its own name's first word instead.
+  return LISTED_CODES.has(code) ? distinctiveCode(school) ?? code : code;
+}
+
+const LISTED_CODES = new Set(SCHOOL_ABBREVIATIONS.map(([code]) => code));
+const GENERIC_WORDS = new Set(["university", "université", "universite", "universität", "universitat", "college",
+  "institute", "school", "catholique", "state", "national"]);
+
+function distinctiveCode(school: string): string | null {
+  const name = school.replace(/[（(][^）)]*[)）]/g, " ").replace(/['\u2019]/g, "");
+  const word = name.split(/[^\p{L}\p{N}]+/u).find((each) =>
+    each && !STOP_WORDS.has(each.toLowerCase()) && !GENERIC_WORDS.has(each.toLowerCase()));
+  return word ? Array.from(word).slice(0, 3).join("").toLocaleUpperCase("en") : null;
+}
+
+function codeFromName(school: string): string {
   const bracketed = /[（(]\s*([A-Z]{2,5})\s*[)）]/.exec(school)?.[1];
   // An apostrophe belongs to its word: King's is one word, not two.
   const name = school.replace(/[（(][^）)]*[)）]/g, " ").replace(/['\u2019]/g, "").trim();

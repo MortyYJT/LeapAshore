@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
+import { lineCode } from "./overview.ts";
 import { normaliseSchoolName, SCHOOL_ABBREVIATIONS, schoolAbbreviation } from "./school-abbreviations.ts";
 
 // The short names are keyed by the names the catalogue itself writes: `_schools.json` (the school list
@@ -78,4 +79,19 @@ test("lookups ignore spacing, Latin case, a leading 'The', a bracketed English t
   assert.equal(schoolAbbreviation("纽卡斯尔大学（澳大利亚）"), null);
   assert.equal(schoolAbbreviation("麦考瑞大学"), null);
   assert.equal(schoolAbbreviation(""), null);
+});
+
+test("a school without a short name never falls back to a code a listed school uses", () => {
+  const listed = new Set(SCHOOL_ABBREVIATIONS.map(([code]) => code));
+  const clashes: string[] = [];
+  for (const school of schools) {
+    for (const name of [school.name_zh, school.name_en].filter(Boolean) as string[]) {
+      if (schoolAbbreviation(name)) continue;
+      const code = lineCode(name);
+      if (listed.has(code)) clashes.push(`${name} → ${code}`);
+    }
+  }
+  assert.deepEqual(clashes, []);
+  assert.equal(lineCode("University College Dublin"), "DUB");
+  assert.equal(lineCode("Bond University"), "BON");
 });
