@@ -51,7 +51,7 @@ from app.deps import get_subject, set_client_cookie, subject_cookie_header
 from app.models.program import Program, ProgramDeadline
 from app.net import client_ip
 from app.services import application_records
-from app.telemetry import request_id, runs
+from app.telemetry import request_id, runs, tracing
 
 router = APIRouter(prefix="/api/advisor", tags=["advisor"])
 logger = logging.getLogger(__name__)
@@ -132,6 +132,12 @@ def _config(
     if run is not None:
         # ... and counted into the turn's run record (openspec observability D1).
         callbacks.append(runs.RunUsage(run))
+        if not run.own_key:
+            # Traced in Langfuse when keys are set; never on an applicant's own key (D2).
+            traced, metadata = tracing.handler(config["configurable"]["thread_id"], run.kind)
+            if traced is not None:
+                callbacks.append(traced)
+                config["metadata"] = metadata
     if callbacks:
         config["callbacks"] = callbacks
     return config

@@ -100,6 +100,11 @@ class Settings(BaseSettings):
     auth_enabled: bool = False
     # `production` arms the guard in `check_settings`: login mode there must have a real mail backend.
     app_env: str = "development"
+    # Langfuse Cloud tracing of advisor turns on the site's model account (openspec observability D2).
+    # Off unless both keys are set. The base URL is the project's region (EU by default).
+    langfuse_public_key: str = ""
+    langfuse_secret_key: str = ""
+    langfuse_base_url: str = "https://cloud.langfuse.com"
     # `log` writes the code to the log and to `mail_log_path` only; `smtp` sends it.
     mail_backend: str = "log"
     mail_log_path: Path = Path(__file__).resolve().parent.parent / "var" / "mail.log"

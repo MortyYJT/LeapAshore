@@ -40,6 +40,10 @@ async def lifespan(app: FastAPI):
     from app.agent.checkpoint import checkpointer
 
     checkpointer.close()
+    # Send what Langfuse still holds before the process goes.
+    from app.telemetry import tracing
+
+    tracing.flush()
 
 
 app = FastAPI(title="LeapAshore API", lifespan=lifespan)
