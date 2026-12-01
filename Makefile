@@ -44,6 +44,7 @@ build:  ## Type-check and build into .next-build so a running dev server is unto
 # would otherwise let a type error in a test file sit in the tree until someone ran tsc by hand.
 test: check-dates check-roadmap-mirror api-test  ## Run the frontend type-check and unit tests, plus the backend tests
 	cd $(WEB) && npm test
+	api/.venv/bin/python -m pytest -q -p no:cacheprovider deploy/cd/tests
 
 verify: check-venv build test screenshots  ## Verify: build, unit tests and the end-to-end walkthrough
 
