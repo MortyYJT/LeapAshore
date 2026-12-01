@@ -745,4 +745,5 @@ async def check_key(request: Request, response: Response, client_id: Annotated[s
 
 @router.get("/status")
 def status() -> dict:
-    return {"configured": model_configured()}
+    # `tracing`: whether turns on the site's account go to Langfuse now; the privacy page says so.
+    return {"configured": model_configured(), "tracing": tracing.enabled()}

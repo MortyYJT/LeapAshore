@@ -245,3 +245,51 @@ export const GAP_REASON_LABEL: Record<string, string> = {
   nothing_checkable: "回答一句都没过核对",
   school_missing: "多校问题里缺这所",
 };
+
+// ---- running state (openspec observability, #110) -------------------------------------------------------
+
+export type RunningStatus = {
+  generatedAt: string;
+  accounts: { total: number; new7d: number };
+  clientsSeen7d: number;
+  advisor: {
+    turns24h: number;
+    turns7d: number;
+    byOutcome7d: Record<string, number>;
+    errors7d: Record<string, number>;
+    latencyMs: { p50: number | null; p95: number | null };
+    toolCalls7d: number;
+    toolFailures7d: number;
+    costByDay: { day: string; costCny: number }[];
+  };
+  reminders: Record<string, number>;
+  collection: Record<string, number>;
+  alerts: { at: string; kind: string; summary: string; mailed: boolean }[];
+};
+
+export function fetchRunningStatus() {
+  return call<RunningStatus>("/api/admin/status");
+}
+
+const OUTCOMES: [string, string][] = [
+  ["ok", "完成"], ["paused", "等确认"], ["refused", "拒答"], ["stopped", "被停止"], ["error", "出错"],
+];
+
+/** The advisor's outcomes in a fixed order with their labels; an outcome the page does not know keeps its name. */
+export function outcomeRows(counts: Record<string, number>): { key: string; label: string; count: number }[] {
+  const known = OUTCOMES.filter(([key]) => key in counts).map(([key, label]) => ({ key, label, count: counts[key] }));
+  const other = Object.keys(counts).filter((key) => !OUTCOMES.some(([k]) => k === key)).sort()
+    .map((key) => ({ key, label: key, count: counts[key] }));
+  return [...known, ...other];
+}
+
+/** Failed tool calls as a share; unknown (null) when there were no calls, not 0%. */
+export function toolFailureRate(advisor: Pick<RunningStatus["advisor"], "toolCalls7d" | "toolFailures7d">): string | null {
+  if (!advisor.toolCalls7d) return null;
+  const share = (advisor.toolFailures7d / advisor.toolCalls7d) * 100;
+  return `${Number.isInteger(share) ? share : share.toFixed(1)}%`;
+}
+
+export function seconds(ms: number | null): string {
+  return ms === null ? "—" : `${(ms / 1000).toFixed(1)} 秒`;
+}

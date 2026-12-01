@@ -3,12 +3,13 @@ import type { Metadata } from "next";
 import { requireAdminPage } from "@/lib/admin-server";
 
 import { GapQueue } from "./GapQueue";
+import { RunningStatus } from "./RunningStatus";
 import { VerificationList } from "./VerificationList";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "核验 · 鱼跃彼岸", robots: { index: false, follow: false } };
 
-/** The admin's desk (openspec source-verification): pages waiting for a person, and the knowledge-gap queue. */
+/** The admin's desk: the running state (openspec observability), pages waiting for a person (source-verification), and the knowledge-gap queue. */
 export default async function AdminPage() {
   const admin = await requireAdminPage();
   return (
@@ -22,6 +23,7 @@ export default async function AdminPage() {
           <p className="lede small">核验记录写明是谁、在什么时候、对照的是哪一版快照；页面内容变了，导入时会自动撤回核验。</p>
         </div>
       </div>
+      <RunningStatus />
       <VerificationList />
       <GapQueue />
     </main>
