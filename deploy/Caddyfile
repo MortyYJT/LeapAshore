@@ -49,3 +49,10 @@ mortyyjt.site {
 www.mortyyjt.site {
 	redir https://mortyyjt.site{uri} permanent
 }
+
+# Melbourne Marketplace (MortyYJT/Melbourne-Marketplace) shares this Caddy. Its nginx joins the
+# deploy_default network under the alias marketplace-web; nothing here depends on LeapAshore.
+market.mortyyjt.site {
+	encode zstd gzip
+	reverse_proxy marketplace-web:80
+}
