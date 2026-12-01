@@ -105,6 +105,11 @@ class Settings(BaseSettings):
     langfuse_public_key: str = ""
     langfuse_secret_key: str = ""
     langfuse_base_url: str = "https://cloud.langfuse.com"
+    # Where alert emails go (openspec observability D4): the owner's address, set in deploy/.env only.
+    # Empty: alerts are logged and listed on the admin page, never mailed.
+    alert_email: str = ""
+    # A burst of server errors: this many 5xx responses within five minutes.
+    alert_5xx_threshold: int = 10
     # `log` writes the code to the log and to `mail_log_path` only; `smtp` sends it.
     mail_backend: str = "log"
     mail_log_path: Path = Path(__file__).resolve().parent.parent / "var" / "mail.log"

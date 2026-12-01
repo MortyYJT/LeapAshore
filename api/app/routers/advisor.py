@@ -43,7 +43,7 @@ from app.agent import halt, model_key, stated, steps
 from app.agent.application_tools import material_names
 from app.agent.checkpoint import TurnLock, thread_id
 from app.agent.graph import graph
-from app.agent.llm import UNAVAILABLE, model_configured, outage
+from app.agent.llm import ACCOUNT, UNAVAILABLE, model_configured, outage
 from app.agent.tools import wrote
 from app.config import settings
 from app.db import SessionLocal
@@ -51,7 +51,7 @@ from app.deps import get_subject, set_client_cookie, subject_cookie_header
 from app.models.program import Program, ProgramDeadline
 from app.net import client_ip
 from app.services import application_records
-from app.telemetry import request_id, runs, tracing
+from app.telemetry import alerts, request_id, runs, tracing
 
 router = APIRouter(prefix="/api/advisor", tags=["advisor"])
 logger = logging.getLogger(__name__)
@@ -491,10 +491,16 @@ async def _stream(graph_input, config: dict, resumed: Resumed | None = None) -> 
                 logger.error("advisor stream failed on an applicant's key: %s\n%s",
                              model_key.kinds(error), model_key.frames(error))
                 yield _event({"type": "error", "code": "advisor_failed", "message": FAILED})
-        elif outage(error):
+        elif kind := outage(error):
             # Expected while the provider is down (an account out of money answers every call with 402):
             # one line, no traceback per turn.
             logger.warning("advisor model unavailable: %s: %s", type(error).__name__, str(error)[:300])
+            if kind == ACCOUNT:
+                # The site's account refused for money: every turn fails until someone tops it up.
+                await asyncio.to_thread(
+                    alerts.alert, "model_account",
+                    f"顾问的模型账户拒绝了请求（{type(error).__name__}），充值前每一轮都会失败。",
+                )
             message = UNAVAILABLE + (SAVED_BEFORE_OUTAGE if wrote_something else "")
             yield _event({"type": "error", "code": "model_unavailable", "message": message})
         else:

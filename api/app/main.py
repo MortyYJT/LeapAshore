@@ -6,7 +6,7 @@ from app import logs
 from app.agent import model_key
 from app.config import check_settings, settings
 from app.middleware import BodySizeLimitMiddleware
-from app.telemetry import request_id
+from app.telemetry import alerts, request_id
 from app.routers import (
     admin,
     advisor,
@@ -56,6 +56,8 @@ app.add_middleware(
     paths=("/api/documents",),
     detail=TOO_LARGE,
 )
+# Counts 5xx responses for the burst alert (openspec observability D4).
+app.add_middleware(alerts.ServerErrorMiddleware)
 # Added last, so it is the outermost layer and every response, an early refusal included, gets the id.
 app.add_middleware(request_id.RequestIdMiddleware)
 
