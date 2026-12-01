@@ -9,10 +9,11 @@
 - login codes older than two days (the daily rate limits only look back 24 hours);
 - advisor conversations untouched for `ADVISOR_THREAD_RETENTION_DAYS` (90), whoever they belong to
   (openspec advisor-persistence D7);
+- advisor run records (no content) older than 180 days (openspec observability);
 - knowledge-gap reports (a refused question and its asker's hash) older than
   `KNOWLEDGE_GAP_RETENTION_DAYS` (90); the gaps stay (openspec knowledge-gaps D5).
 
-    python -m app.cleanup --conversations-only [--apply]   # the last two items alone
+    python -m app.cleanup --conversations-only [--apply]   # the last three items alone
 
 In production the Celery beat runs it daily with `--apply` (`app.worker.cleanup`, openspec/changes/
 archive/2026-10-30-collect-queue D12); in anonymous mode only the conversation and report sweeps run, since every subject
@@ -27,6 +28,7 @@ from sqlalchemy import delete, exists, func, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.telemetry import runs
 from app.db import SessionLocal
 from app.models.account import Account, AuthSession, LoginCode
 from app.models.client import Client
@@ -57,6 +59,10 @@ def sweep_conversations(session: Session, apply: bool, now: datetime | None = No
         delete_threads(session, threads)
         session.commit()
     report.update(knowledge_gaps.sweep_reports(session, apply=apply, now=now))
+    # Advisor run records past 180 days (openspec observability): no content, but no use either.
+    report["old_advisor_runs"] = runs.prune(session, apply=apply, now=now)
+    if apply:
+        session.commit()
     return report
 
 
@@ -76,6 +82,7 @@ def run(session: Session, apply: bool, now: datetime | None = None) -> dict:
     }
     if not apply:
         report.update(knowledge_gaps.sweep_reports(session, apply=False, now=now))
+        report["old_advisor_runs"] = runs.prune(session, apply=False, now=now)
         return report
     files = 0
     for client_id in subjects:
@@ -97,6 +104,7 @@ def run(session: Session, apply: bool, now: datetime | None = None) -> dict:
     report["files_removed"] = files
     swept = sweep_conversations(session, apply=True, now=now)
     report["stale_conversations"], report["old_gap_reports"] = swept["stale_conversations"], swept["old_gap_reports"]
+    report["old_advisor_runs"] = swept["old_advisor_runs"]
     return report
 
 

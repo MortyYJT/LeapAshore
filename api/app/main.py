@@ -6,6 +6,7 @@ from app import logs
 from app.agent import model_key
 from app.config import check_settings, settings
 from app.middleware import BodySizeLimitMiddleware
+from app.telemetry import request_id
 from app.routers import (
     admin,
     advisor,
@@ -28,6 +29,8 @@ check_settings(settings)
 logs.install()
 # No log record may carry an applicant's model key while a turn uses one (`app.agent.model_key`).
 model_key.install_log_scrubbing()
+# Every log record and response carries the request's id (openspec observability D5).
+request_id.install()
 
 
 @asynccontextmanager
@@ -49,6 +52,8 @@ app.add_middleware(
     paths=("/api/documents",),
     detail=TOO_LARGE,
 )
+# Added last, so it is the outermost layer and every response, an early refusal included, gets the id.
+app.add_middleware(request_id.RequestIdMiddleware)
 
 app.include_router(admin.router)
 app.include_router(advisor.router)

@@ -51,6 +51,7 @@ from app.deps import get_subject, set_client_cookie, subject_cookie_header
 from app.models.program import Program, ProgramDeadline
 from app.net import client_ip
 from app.services import application_records
+from app.telemetry import request_id, runs
 
 router = APIRouter(prefix="/api/advisor", tags=["advisor"])
 logger = logging.getLogger(__name__)
@@ -116,15 +117,23 @@ async def _admit(
     return outcome
 
 
-def _config(client_id: str, conversation_id: str, ticket: limits.Ticket | None = None) -> dict:
+def _config(
+    client_id: str, conversation_id: str, ticket: limits.Ticket | None = None, run: runs.Run | None = None
+) -> dict:
     if not _CONVERSATION_ID.match(conversation_id):
         raise HTTPException(422, "conversationId must be 1-40 letters, digits, '-' or '_'")
     # The thread is scoped by the cookie's client id, so one applicant cannot resume another's thread
     # by guessing a conversation id; tools read the same client id from here.
     config: dict = {"configurable": {"thread_id": thread_id(client_id, conversation_id), "client_id": client_id}}
+    callbacks: list = []
     if ticket is not None:
         # Every model call in the turn is charged to the ticket's subject, IP and the site.
-        config["callbacks"] = [limits.UsageRecorder(ticket.subject, ticket.ip)]
+        callbacks.append(limits.UsageRecorder(ticket.subject, ticket.ip))
+    if run is not None:
+        # ... and counted into the turn's run record (openspec observability D1).
+        callbacks.append(runs.RunUsage(run))
+    if callbacks:
+        config["callbacks"] = callbacks
     return config
 
 
@@ -143,7 +152,10 @@ _turns: set[asyncio.Task] = set()
 
 
 def _detached(
-    events: AsyncIterator[str], ticket: limits.Ticket, after: Callable[[], Awaitable[None]] | None = None
+    events: AsyncIterator[str],
+    ticket: limits.Ticket,
+    after: Callable[[], Awaitable[None]] | None = None,
+    record: runs.Run | None = None,
 ) -> AsyncIterator[str]:
     """Start the turn now, in its own task, and return a generator that relays its events.
 
@@ -154,19 +166,24 @@ def _detached(
     that disconnects before the response starts streaming means the generator is never read at all,
     and its reservation would then stay on today's counters. A dropped client's events are not read.
     ``after`` runs once the turn has ended and been settled, whatever happened (pruning the thread,
-    releasing a confirm's lock).
+    releasing a confirm's lock). ``record`` reads every event of the turn and is written once it has
+    ended, before ``after``.
     """
     queue: asyncio.Queue[str | None] = asyncio.Queue()
 
     async def run() -> None:
         try:
             async for event in events:
+                if record is not None:
+                    record.see(event)
                 queue.put_nowait(event)
         finally:
             try:
                 await limits.settle(ticket)
             finally:
                 try:
+                    if record is not None:
+                        await runs.save(record)
                     if after is not None:
                         await after()
                 finally:
@@ -596,7 +613,8 @@ async def chat(
         _release(thread, ended)
         raise
     # A turn on the applicant's key is not charged to the owner's counters.
-    config = _config(client_id, body.conversation_id, ticket if key is None else None)
+    record = runs.Run(kind="chat", own_key=key is not None, request_id=request_id.current())
+    config = _config(client_id, body.conversation_id, ticket if key is None else None, record)
     tidy = _tidy(config)
 
     async def after() -> None:
@@ -609,7 +627,7 @@ async def chat(
     turn = _stream({"messages": [HumanMessage(content=body.message, additional_kwargs=stated.stamp())], "trace": None}, config)
     if key is not None:
         turn = _on_own_key(key, turn)
-    return _sse(_detached(turn, ticket, after=after), client_id)
+    return _sse(_detached(turn, ticket, after=after, record=record), client_id)
 
 
 @router.post("/stop")
@@ -671,7 +689,8 @@ async def confirm(
             _release(thread, ended)
         await lock.release()
         raise
-    config = _config(client_id, body.conversation_id, ticket if key is None else None)
+    record = runs.Run(kind="confirm", own_key=key is not None, request_id=request_id.current())
+    config = _config(client_id, body.conversation_id, ticket if key is None else None, record)
     tidy = _tidy(config)
 
     async def after() -> None:
@@ -688,7 +707,7 @@ async def confirm(
     turn = _stream(Command(resume=resume), config, Resumed(approved=body.approved, calls=calls, asked=asked))
     if key is not None:
         turn = _on_own_key(key, turn)
-    return _sse(_detached(turn, ticket, after=after), client_id)
+    return _sse(_detached(turn, ticket, after=after, record=record), client_id)
 
 
 @router.post("/key/check")
