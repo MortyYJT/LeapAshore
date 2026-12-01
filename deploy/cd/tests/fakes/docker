@@ -72,6 +72,12 @@ if args[:1] == ["tag"]:
     sys.exit(0)
 if args[:1] == ["inspect"]:
     container = args[-1].removeprefix("cid-")
+    # A restart counted before this deploy shows unless `up` recreated the container.
+    recreated = any("--force-recreate" in line and container in line.split()
+                    for line in (fake / "calls.log").read_text().splitlines() if " up " in f" {line} ")
+    if container in read("restarted_before").split() and not recreated:
+        print("true 1")
+        sys.exit(0)
     crashing = container in read("crashing").split() and pulled(container)
     print("false 3" if crashing else "true 0")
     sys.exit(0)

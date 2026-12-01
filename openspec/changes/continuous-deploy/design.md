@@ -42,7 +42,10 @@ which image `latest` points at.
   environment limited to `main`; automatic runs deploy only `main`'s head; the lock holds a pid and a
   dead owner's lock is taken over; runs are named by the workflow run, not the commit; the deployed
   commit is kept per image; worker and beat must be running with no restart; the scripts come from the
-  workflow's commit; pruning follows our own deploy order.
+  workflow's commit; pruning follows our own deploy order. A second review found four more, also fixed:
+  `--force-recreate` on both switches (a redeploy of the same image kept an old restart count and
+  failed the health check), exit 7 for a healthy deploy that could not record itself, a lock pid must
+  belong to a `leapashore-cd` process, and images are pulled by the digest the build reported.
 
 ## Risks
 
@@ -50,5 +53,5 @@ which image `latest` points at.
   only add; anything else is deployed by hand.
 - The deploy key can replace production with any image in GHCR under a commit's tag. Its secrets are
   readable only by jobs in the `production` environment, which only `main` may use; branch protection
-  on `main` (required checks, pull requests) is the boundary. Images are pulled by tag, not digest: a
-  push to GHCR between build and pull could swap one, which needs write access to this repository.
+  on `main` (required checks, pull requests) is the boundary. Images are pulled by the digest the build
+  job reported, so a tag moved in GHCR afterwards changes nothing.

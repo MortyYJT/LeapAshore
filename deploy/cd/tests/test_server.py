@@ -22,6 +22,12 @@ SHA = "0123456789abcdef0123456789abcdef01234567"
 OLD = "fedcba9876543210fedcba9876543210fedcba98"
 TOKEN = "ghs_not_a_real_token"
 _runs = itertools.count(1000)
+DIGEST = "sha256:" + "ab" * 32
+
+
+def images(services: str) -> str:
+    """`api,web` as the deploy command names them: each with the digest the build reported."""
+    return ",".join(f"{service}@{DIGEST}" for service in services.split(","))
 
 
 def run_id() -> str:
@@ -68,7 +74,7 @@ def server(tmp_path):
         return process
 
     def deploy_(sha, services, **env):
-        return run(f"deploy {sha} {services} {run_id()}", **env)
+        return run(f"deploy {sha} {images(services)} {run_id()}", **env)
 
     class Server:
         pass
@@ -112,9 +118,12 @@ def test_status_without_a_recorded_deploy_says_unknown(server):
 @pytest.mark.parametrize(
     "command",
     [
-        "deploy", f"deploy {SHA} web", "deploy abc123 web 1-1", f"deploy {SHA.upper()} web 1-1",
-        f"deploy {SHA} db 1-1", f"deploy {SHA} web;rm 1-1", f"deploy {SHA} web 1-1 extra",
-        f"deploy {SHA} web ../x", f"deploy {SHA} web 1;id", "result ../../etc", "shell", "",
+        "deploy", f"deploy {SHA} {images('web')}", f"deploy abc123 {images('web')} 1-1",
+        f"deploy {SHA.upper()} {images('web')} 1-1", f"deploy {SHA} db@{DIGEST} 1-1",
+        f"deploy {SHA} web 1-1", f"deploy {SHA} web:latest 1-1", f"deploy {SHA} web@sha256:abc 1-1",
+        f"deploy {SHA} {images('web,web')} 1-1", f"deploy {SHA} {images('web')};rm 1-1",
+        f"deploy {SHA} {images('web')} 1-1 extra", f"deploy {SHA} {images('web')} ../x",
+        f"deploy {SHA} {images('web')} 1;id", "result ../../etc", "shell", "",
     ],
 )
 def test_anything_but_the_commands_is_refused_before_docker_runs(server, command):
@@ -125,7 +134,7 @@ def test_anything_but_the_commands_is_refused_before_docker_runs(server, command
 
 
 def test_a_deploy_without_a_registry_token_does_nothing(server):
-    assert server.run(f"deploy {SHA} web 1-1", stdin="").returncode != 0
+    assert server.run(f"deploy {SHA} {images('web')} 1-1", stdin="").returncode != 0
     assert server.calls() == []
 
 
@@ -136,10 +145,10 @@ def test_web_only_deploy_pulls_switches_and_records_the_web_commit(server):
     result = server.deploy_(SHA, "web")
     assert result.returncode == 0, result.stdout + result.stderr
     calls = server.calls()
-    assert f"pull ghcr.io/mortyyjt/leapashore-web:{SHA}" in calls
+    assert f"pull ghcr.io/mortyyjt/leapashore-web@{DIGEST}" in calls, "pulled by digest, not by a tag"
     assert not any("leapashore-api" in call for call in calls)
     assert not any("pg_dump" in call for call in calls), "a web-only deploy writes no database, so no backup"
-    assert [u.split(" up ")[1] for u in ups(server)] == ["-d --no-deps --no-build web"]
+    assert [u.split(" up ")[1] for u in ups(server)] == ["-d --no-deps --no-build --force-recreate web"]
     assert server.tag("deploy-web:latest") == "new-web"
     assert server.tag(f"deploy-web:pre-cd-{SHA[:7]}") == "old-web"
     assert server.tag("deploy-api:latest") == "old-api"
@@ -159,7 +168,7 @@ def test_api_deploy_backs_up_then_switches_api_worker_and_beat(server):
     dump_at = next(i for i, call in enumerate(calls) if "pg_dump" in call)
     up_at = next(i for i, call in enumerate(calls) if " up " in f" {call} ")
     assert dump_at < up_at
-    assert calls[up_at].endswith("up -d --no-deps --no-build api worker beat")
+    assert calls[up_at].endswith("up -d --no-deps --no-build --force-recreate api worker beat")
     for container in ("api", "worker", "beat"):
         assert server.tag(f"deploy-{container}:latest") == "new-api"
     assert server.tag("deploy-web:latest") == "old-web"
@@ -183,7 +192,7 @@ def test_a_failed_health_check_rolls_back_to_the_previous_images(server):
     result = server.deploy_(SHA, "api,web")
     assert result.returncode == 1, result.stdout + result.stderr
     assert all_old(server)
-    assert len(ups(server)) == 2 and ups(server)[1].endswith("up -d --no-deps --no-build api worker beat web")
+    assert len(ups(server)) == 2 and ups(server)[1].endswith("up -d --no-deps --no-build --force-recreate api worker beat web")
     assert server.state() == OLD + "\n"
     assert "rolled back to the previous images" in result.stdout
 
@@ -238,9 +247,19 @@ def test_a_redeploy_keeps_the_first_rollback_name_and_rolls_back_to_what_ran(ser
 
 def test_a_second_deploy_while_one_runs_is_refused(server):
     (server.dir / ".cd-lock").mkdir()
-    (server.dir / ".cd-lock" / "pid").write_text(str(os.getpid()))  # a live process
-    assert server.deploy_(SHA, "web").returncode == 75
-    assert server.calls() == []
+    running = subprocess.Popen(["bash", "-c", "sleep 30; true", "leapashore-cd"])  # a live deploy run
+    try:
+        (server.dir / ".cd-lock" / "pid").write_text(str(running.pid))
+        assert server.deploy_(SHA, "web").returncode == 75
+        assert server.calls() == []
+    finally:
+        running.kill()
+
+
+def test_a_lock_whose_pid_now_belongs_to_another_process_is_taken_over(server):
+    (server.dir / ".cd-lock").mkdir()
+    (server.dir / ".cd-lock" / "pid").write_text(str(os.getpid()))  # alive, but not a deploy run
+    assert server.deploy_(SHA, "web").returncode == 0
 
 
 def test_a_lock_left_by_a_dead_run_is_taken_over(server):
@@ -261,9 +280,9 @@ def test_the_lock_is_released_after_a_deploy(server):
 
 def test_result_repeats_the_outcome_of_that_run(server):
     ok, bad = run_id(), run_id()
-    assert server.run(f"deploy {SHA} web {ok}").returncode == 0
+    assert server.run(f"deploy {SHA} {images('web')} {ok}").returncode == 0
     server.write("bad_images", "web")
-    assert server.run(f"deploy {OLD} web {bad}").returncode == 1
+    assert server.run(f"deploy {OLD} {images('web')} {bad}").returncode == 1
     again = server.run(f"result {ok}", stdin="")
     assert again.returncode == 0 and f"deployed {SHA}" in again.stdout
     assert server.run(f"result {bad}", stdin="").returncode == 1
@@ -271,8 +290,8 @@ def test_result_repeats_the_outcome_of_that_run(server):
 
 def test_a_run_id_is_used_once(server):
     rid = run_id()
-    assert server.run(f"deploy {SHA} web {rid}").returncode == 0
-    assert server.run(f"deploy {SHA} web {rid}").returncode == 2
+    assert server.run(f"deploy {SHA} {images('web')} {rid}").returncode == 0
+    assert server.run(f"deploy {SHA} {images('web')} {rid}").returncode == 2
 
 
 def test_result_of_a_run_that_never_started_says_so(server):
@@ -294,7 +313,7 @@ def test_result_of_a_run_that_died_without_a_result_says_so(server):
 def test_a_dropped_connection_does_not_stop_the_deploy(server):
     server.write("slow_pull", "1.5")
     rid = run_id()
-    process = server.start(f"deploy {SHA} web {rid}")
+    process = server.start(f"deploy {SHA} {images('web')} {rid}")
     time.sleep(0.7)
     os.killpg(process.pid, signal.SIGHUP)  # what sshd sends the session when the client goes away
     process.wait(timeout=10)
@@ -329,3 +348,16 @@ def test_an_api_deploy_waits_for_a_quiet_advisor_then_goes_ahead(server):
     assert result.returncode == 0, result.stdout + result.stderr
     assert "advisor busy" in result.stdout
     assert server.tag("deploy-api:latest") == "new-api"
+
+
+def test_a_healthy_deploy_that_cannot_record_itself_says_so_and_keeps_running(server):
+    (server.dir / ".cd-deployed.new").mkdir()  # the state file cannot be replaced
+    result = server.deploy_(SHA, "web")
+    assert result.returncode == 7, result.stdout + result.stderr
+    assert server.tag("deploy-web:latest") == "new-web", "a healthy switch is not rolled back"
+
+
+def test_a_redeploy_recreates_containers_so_an_old_restart_does_not_fail_it(server):
+    server.write("restarted_before", "worker")  # the worker restarted once last week
+    result = server.deploy_(SHA, "api")
+    assert result.returncode == 0, result.stdout + result.stderr

@@ -55,7 +55,7 @@ def test_a_deploy_that_never_reached_the_server_is_started_again(ssh):
     assert calls == [f"deploy {SHA} web 9-1 <tok>", "result 9-1", f"deploy {SHA} web 9-1 <tok>"]
 
 
-@pytest.mark.parametrize("code", [1, 2, 3, 6, 75])
+@pytest.mark.parametrize("code", [1, 2, 3, 6, 7, 75])
 def test_a_failed_deploy_is_reported_and_not_retried(ssh, code):
     result, calls = ssh([code], "deploy", SHA, "web", "9-1")
     assert result.returncode == code

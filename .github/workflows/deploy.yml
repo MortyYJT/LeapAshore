@@ -48,7 +48,6 @@ jobs:
     outputs:
       sha: ${{ steps.target.outputs.sha }}
       services: ${{ steps.plan.outputs.services }}
-      matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -89,40 +88,49 @@ jobs:
         run: |
           python3 deploy/cd/plan.py --target "$SHA" --status status.txt --services "$SERVICES" | tee plan.txt
           cat plan.txt >> "$GITHUB_OUTPUT"
-          services=$(sed -n 's/^services=//p' plan.txt)
-          echo "matrix=$(jq -cn --arg s "$services" '$s | split(",") | map(select(length > 0))')" >> "$GITHUB_OUTPUT"
-          [ -n "$services" ] || echo "::notice::Nothing to deploy: neither api/ nor web/ changed."
+          grep -q '^services=.' plan.txt || echo "::notice::Nothing to deploy: neither api/ nor web/ changed."
 
   build:
     needs: plan
     if: needs.plan.outputs.services != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     permissions:
       contents: read
       packages: write
-    strategy:
-      matrix:
-        service: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    outputs:
+      images: ${{ steps.build.outputs.images }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.plan.outputs.sha }}
+      # One job for both images, so their digests come out together: the server pulls by digest, and a
+      # tag moved after this build cannot change what it runs.
       - name: Build and push
+        id: build
         env:
           SHA: ${{ needs.plan.outputs.sha }}
-          SERVICE: ${{ matrix.service }}
+          SERVICES: ${{ needs.plan.outputs.services }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          image="$REGISTRY/leapashore-$SERVICE"
           printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker buildx create --use --driver docker-container >/dev/null
-          docker buildx build "./$SERVICE" --push \
-            --tag "$image:$SHA" \
-            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
-            --label "org.opencontainers.image.revision=$SHA" \
-            --cache-from "type=registry,ref=$image:buildcache" \
-            --cache-to "type=registry,ref=$image:buildcache,mode=max"
+          images=""
+          for service in ${SERVICES//,/ }; do
+            image="$REGISTRY/leapashore-$service"
+            docker buildx build "./$service" --push \
+              --tag "$image:$SHA" \
+              --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+              --label "org.opencontainers.image.revision=$SHA" \
+              --cache-from "type=registry,ref=$image:buildcache" \
+              --cache-to "type=registry,ref=$image:buildcache,mode=max" \
+              --metadata-file "meta-$service.json"
+            digest=$(jq -r '."containerimage.digest"' "meta-$service.json")
+            [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::no digest for $service"; exit 1; }
+            images="${images:+$images,}$service@$digest"
+          done
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+          echo "Built $images"
 
   deploy:
     needs: [plan, build]
@@ -144,8 +152,8 @@ jobs:
         env:
           PROD_SSH_TARGET: ${{ vars.PROD_SSH_TARGET }}
           SHA: ${{ needs.plan.outputs.sha }}
-          SERVICES: ${{ needs.plan.outputs.services }}
+          IMAGES: ${{ needs.build.outputs.images }}
           # Read on the server from stdin to pull the images; it expires with this job.
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN: ${{ github.run_id }}-${{ github.run_attempt }}
-        run: deploy/cd/remote.sh deploy "$SHA" "$SERVICES" "$RUN"
+        run: deploy/cd/remote.sh deploy "$SHA" "$IMAGES" "$RUN"

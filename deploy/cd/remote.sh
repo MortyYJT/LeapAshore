@@ -3,7 +3,7 @@
 # Actions, riding out the dropped connections this server is known for:
 #
 #   remote.sh status
-#   remote.sh deploy <sha> <services> <run>     (the registry token is read from $TOKEN)
+#   remote.sh deploy <sha> <images> <run>     (images: api@sha256:…,web@sha256:…; token from $TOKEN)
 #
 # A connection that fails (ssh exit 255) is retried after a pause. A deploy whose session dropped
 # keeps running on the server, so after a drop this asks for its `result` instead of starting it
@@ -58,13 +58,14 @@ case "${1:-}" in
       2) echo "::error::The server refused or stopped before changing anything (see the log above)." ;;
       3) echo "::error::The switch failed; the server rolled back to the previous images." ;;
       6) echo "::error::The rollback failed or the deploy died. Production needs a person now (docs/deploy.md)." ;;
+      7) echo "::error::Deployed and healthy, but the server could not record the deployed commit (see the log)." ;;
       75) echo "::error::Another deploy is running on the server." ;;
       *) echo "::error::Deploy failed (exit $rc)." ;;
     esac
     exit "$rc"
     ;;
   *)
-    echo "usage: remote.sh status | deploy <sha> <services> <run>" >&2
+    echo "usage: remote.sh status | deploy <sha> <images> <run>" >&2
     exit 2
     ;;
 esac

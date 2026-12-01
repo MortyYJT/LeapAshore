@@ -7,15 +7,18 @@
 #
 #   status                         the commit each image was last deployed from, and the sha256 of the
 #                                  server's compose file and Caddyfile
-#   deploy <sha> <services> <run>  pull the images built for <sha> and switch to them; <services> is api,
-#                                  web or api,web; <run> names this attempt (the workflow's run id and
-#                                  attempt). A GHCR token valid for this run is read from stdin. The work
-#                                  runs detached from the session and logs to .cd-runs/<run>.log
+#   deploy <sha> <images> <run>    pull the images built for <sha> and switch to them. <images> is
+#                                  `api@sha256:<digest>`, `web@sha256:<digest>` or both joined by a comma:
+#                                  pulled by digest, so a tag moved after the build cannot change what
+#                                  runs. <run> names this attempt (the workflow's run id and attempt). A
+#                                  GHCR token valid for this run is read from stdin. The work runs
+#                                  detached from the session and logs to .cd-runs/<run>.log
 #   result <run>                   wait for that deploy to finish, print its log, exit with its code
 #
 # Exit codes: 0 deployed; 1 unhealthy after the switch, rolled back; 2 refused or stopped before
 # anything changed; 3 failed during the switch, rolled back; 4 no such run; 5 still running;
-# 6 the rollback failed or the run died: the site needs a person; 75 another deploy is running.
+# 6 the rollback failed or the run died: the site needs a person; 7 deployed and healthy, but the
+# deployed commit could not be recorded; 75 another deploy is running.
 #
 # A deploy: pull → tag what each container runs as `rollback` → (api) back up the database, wait for
 # the advisor to be quiet, note the Alembic revision → switch → health check through Caddy and every
@@ -164,7 +167,7 @@ rollback() {
     docker_ tag "deploy-$container:rollback" "deploy-$container:latest"
   done
   # shellcheck disable=SC2086 # a list of container names
-  compose up -d --no-deps --no-build $CONTAINERS
+  compose up -d --no-deps --no-build --force-recreate $CONTAINERS
   # shellcheck disable=SC2086
   compose logs --tail 60 $CONTAINERS >&2
   healthy
@@ -189,8 +192,11 @@ prune() {
 
 deploy() {
   local service container
+  local digest
   for service in $SERVICES; do
-    docker_ pull "$REGISTRY/leapashore-$service:$SHA"
+    digest=DIGEST_$service
+    docker_ pull "$REGISTRY/leapashore-$service@${!digest}"
+    docker_ tag "$REGISTRY/leapashore-$service@${!digest}" "$REGISTRY/leapashore-$service:$SHA"
   done
   docker_ logout ghcr.io >/dev/null 2>&1 || true
   say "pulled $SERVICES for $SHA"
@@ -218,8 +224,10 @@ deploy() {
     done
   done
   say "switching: $CONTAINERS"
+  # Recreated even when the image did not change (a redeploy), so a restart count read afterwards
+  # belongs to this deploy's containers only.
   # shellcheck disable=SC2086
-  compose up -d --no-deps --no-build $CONTAINERS
+  compose up -d --no-deps --no-build --force-recreate $CONTAINERS
   if ! healthy; then
     UNHEALTHY=1
     say "health check failed"
@@ -227,12 +235,14 @@ deploy() {
   fi
   SWITCHING=0
 
-  record_deployed
-  echo "$SHORT" >>"$RUNS/history"
+  if ! { record_deployed && echo "$SHORT" >>"$RUNS/history"; }; then
+    say "deployed $SHA and healthy, but could not record it in $STATE: the next plan will be off" >&2
+    exit 7
+  fi
   for service in $SERVICES; do
-    docker_ rmi "$REGISTRY/leapashore-$service:$SHA" >/dev/null || true
+    docker_ rmi "$REGISTRY/leapashore-$service:$SHA" >/dev/null 2>&1 || true
   done
-  prune
+  prune || say "pruning old tags failed; nothing else is affected"
   say "deployed $SHA ($CONTAINERS)"
 }
 
@@ -255,10 +265,11 @@ finish() {
   echo "$code" >"$RUNS/$RUN.exit"
 }
 
+# The lock's pid is alive and is a deploy run, not another process that got the same pid later.
 lock_owner_alive() {
   local pid
   pid=$(cat "$LOCK/pid" 2>/dev/null || true)
-  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && ps -p "$pid" -o args= 2>/dev/null | grep -q leapashore-cd
 }
 
 take_lock() {
@@ -298,13 +309,16 @@ parse_sha() {
   SHORT=${SHA:0:7}
 }
 
-parse_services() {
-  [[ $1 =~ ^[a-z,]+$ ]] || fail "bad service list"
+parse_images() {
+  [[ $1 =~ ^[a-z0-9@:,]+$ ]] || fail "bad image list"
   SERVICES=
-  local service
-  for service in $(tr ',' ' ' <<<"$1"); do
+  local image service digest
+  for image in $(tr ',' ' ' <<<"$1"); do
+    service=${image%%@*} digest=${image#*@}
+    [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || fail "not an image digest: $image"
     case $service in
-      api | web) [[ " $SERVICES " == *" $service "* ]] || SERVICES="$SERVICES $service" ;;
+      api | web) [[ " $SERVICES " != *" $service "* ]] || fail "$service named twice"
+        SERVICES="$SERVICES $service"; printf -v "DIGEST_$service" '%s' "$digest" ;;
       *) fail "unknown service: $service" ;;
     esac
   done
@@ -327,9 +341,9 @@ case "${WORDS[0]:-}" in
     follow
     ;;
   deploy)
-    [ "${#WORDS[@]}" -eq 4 ] || fail "usage: deploy <sha> <api|web|api,web> <run>"
+    [ "${#WORDS[@]}" -eq 4 ] || fail "usage: deploy <sha> <api@sha256:…[,web@sha256:…]> <run>"
     parse_sha "${WORDS[1]}"
-    parse_services "${WORDS[2]}"
+    parse_images "${WORDS[2]}"
     parse_run "${WORDS[3]}"
     if [ "${LEAPASHORE_CD_CHILD:-}" = 1 ]; then
       # The detached run. The session that started it handed it the lock.
