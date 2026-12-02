@@ -286,3 +286,16 @@ def test_hot_targets_leave_out_schools_ranked_lower_or_unranked(store):
     assert tool.hot_targets(store["data_dir"], store["root"], qs_max=200) == []
     hot_store(store, None)
     assert tool.hot_targets(store["data_dir"], store["root"], qs_max=200) == []
+
+
+def test_a_reading_in_part_says_what_was_not_read(store):
+    report = hand_in(store, [GOOD], unread="the linked documents page refused the request")
+    assert report["written"]
+    assert block(store)["unread"] == "the linked documents page refused the request"
+    assert "unread" not in (hand_in(store, [GOOD]) and block(store))
+
+
+@pytest.mark.parametrize("unread", ["", "   ", "x" * 201])
+def test_an_empty_or_long_unread_note_is_refused(store, unread):
+    with pytest.raises(tool.Refused):
+        hand_in(store, [GOOD], unread=unread)

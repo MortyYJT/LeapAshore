@@ -26,6 +26,7 @@ export function MaterialChecklist({
   extracted,
   catalog,
   pageUrl = null,
+  unread = null,
   ticked,
   onTick,
   custom,
@@ -39,6 +40,8 @@ export function MaterialChecklist({
   catalog: boolean;
   /** The page the materials were read from, linked where it lists nothing the catalogue could cite. */
   pageUrl?: string | null;
+  /** What of the program's documents could not be read (#111): the list may be incomplete. */
+  unread?: string | null;
   ticked: Readonly<Record<string, boolean>>;
   onTick: (key: string, ready: boolean) => void;
   custom: readonly CustomMaterial[];
@@ -98,6 +101,17 @@ export function MaterialChecklist({
             "官网"
           )}
           核对，再在下面列自己的清单。
+        </p>
+      )}
+      {!compact && catalog && extracted && unread && (
+        <p className="small muted material-unread">
+          这份清单可能不全，有一部分官网页面没读到（{unread}）。请到{pageUrl ? (
+            <a className="link" href={pageUrl} target="_blank" rel="noreferrer">
+              官网页面
+            </a>
+          ) : (
+            "官网"
+          )}核对。
         </p>
       )}
       {!compact && catalog && !extracted && (

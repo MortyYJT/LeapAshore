@@ -118,6 +118,8 @@ def read_for_advisor(client: str) -> list[dict]:
                 # What the program's official page asks for, as the catalogue collected it. False means
                 # nobody has read the page for materials yet, which is not "nothing is asked".
                 "materialsExtracted": row["materialsExtracted"],
+                # Set when part of the program's documents could not be read: the list may be incomplete.
+                "materialsUnread": row.get("materialsUnread"),
                 "materials": [
                     {"key": m["key"], "name": name, "type": m["type"],
                      "count": m["count"], "note": m["note"], "quote": m["quote"], "sourceUrl": m["sourceUrl"],

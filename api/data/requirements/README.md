@@ -285,8 +285,9 @@ One line of JSON: `{"school_key": …, "programs": N, "machine_checked": N, "hum
 
 ## Brief for a material-extracting agent
 
-You read stored pages and say which application materials each one asks for. You do not fetch
-anything and you do not call a model: you are the reader. Work from `api/`, with
+You read stored pages and say which application materials each one asks for. You do not call a
+model and you fetch nothing beyond what rule 6 allows: you are the reader. The programs to read in
+the popular-majors pass (#111): `python -m app.collect.material_extract targets --hot --pending`. Work from `api/`, with
 `.venv/bin/python`. One run is about 30 programs; stop earlier if your context is getting long.
 
 ### Rules (not negotiable)
@@ -317,7 +318,13 @@ anything and you do not call a model: you are the reader. Work from `api/`, with
    it with `python -m app.collect.snapshot <url> --school <school_key>` (it honours robots.txt and
    spaces requests out; a `{"blocked": …}` answer ends it, see rule 3 of the collecting brief), and
    cite it on the entry with `"source_sha256"`. Never use WebFetch, curl or a search engine for a
-   quote.
+   quote. `python -m app.collect.material_extract links <program_id>` lists the links on the stored
+   page that look like documents pages (documents, supporting documents, how to apply, checklists,
+   PDFs); a PDF is stored as its text, and one with no text (a scan) is an empty page. When part of
+   the program's documents could not be read (a linked page refused us, a PDF had no text, the list
+   continues behind a portal login), hand in what you read with `accept --unread "<one English
+   sentence: what was not read>"`: the catalogue then says the list may be incomplete. Never use
+   `--unread` for a page that simply lists nothing.
 7. Do not edit a requirement file by hand, do not commit, do not touch any other file. Keep your
    working files in `api/var/work/materials/`.
 

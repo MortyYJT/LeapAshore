@@ -322,9 +322,19 @@ def judge(submission, program: dict, school_key: str, root: Path) -> tuple[list[
     return kept, refused
 
 
+UNREAD_MAX = 200
+
+
 def accept(data_dir: Path, root: Path, program_id: str, submission, *, school: str | None = None,
-           extractor: str = DEFAULT_EXTRACTOR, today: date | None = None, dry_run: bool = False) -> dict:
-    """Check a submission and write what passed into the requirement file. Returns the report."""
+           extractor: str = DEFAULT_EXTRACTOR, today: date | None = None, dry_run: bool = False,
+           unread: str | None = None) -> dict:
+    """Check a submission and write what passed into the requirement file. Returns the report.
+
+    `unread`: what of this program's materials could not be read (a linked documents page that refused
+    the request, a PDF with no text), in English, one sentence; the catalogue then says the list may be
+    incomplete (#111)."""
+    if unread is not None and not (0 < len(unread.strip()) <= UNREAD_MAX):
+        raise Refused(f"--unread needs a sentence of 1 to {UNREAD_MAX} characters")
     path, _data, _index = locate(data_dir, program_id, school)
     with _locked(path):
         # Read again under the lock: another extractor may have written this file since `locate`.
@@ -342,6 +352,8 @@ def accept(data_dir: Path, root: Path, program_id: str, submission, *, school: s
             "rejected": len(refused),
             "items": kept,
         }
+        if unread is not None:
+            block["unread"] = " ".join(unread.split())
         previous = materials.block_of(program)
         same = previous is not None and {k: v for k, v in previous.items() if k != "extracted_at"} == {
             k: v for k, v in block.items() if k != "extracted_at"}
@@ -453,6 +465,7 @@ def main(argv: list[str] | None = None) -> int:
     handing.add_argument("--school")
     handing.add_argument("--extractor", default=DEFAULT_EXTRACTOR)
     handing.add_argument("--dry-run", action="store_true", help="check and report, write nothing")
+    handing.add_argument("--unread", help="what of this program's materials could not be read (one sentence)")
 
     taking_back = commands.add_parser("withdraw", help="take a program's reading back")
     taking_back.add_argument("program_id")
@@ -488,7 +501,7 @@ def main(argv: list[str] | None = None) -> int:
             except json.JSONDecodeError as error:
                 raise Refused(f"the submission is not JSON: {error}") from error
             report = accept(args.data_dir, args.root, args.program_id, submission, school=args.school,
-                            extractor=args.extractor, dry_run=args.dry_run)
+                            extractor=args.extractor, dry_run=args.dry_run, unread=args.unread)
             print(json.dumps(report, ensure_ascii=False, indent=1))
         elif args.command == "withdraw":
             print(json.dumps(withdraw(args.data_dir, args.program_id, args.reason, school=args.school), ensure_ascii=False, indent=1))

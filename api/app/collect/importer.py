@@ -247,11 +247,12 @@ def _sync_materials(session: Session, row: Program, program: dict) -> bool:
     if materials.says_not_extracted(program):
         had_rows = session.scalar(select(func.count()).select_from(ProgramMaterial)
                                   .where(ProgramMaterial.program_id == row.id))
-        if row.materials_snapshot_sha256 is None and not had_rows:
+        if row.materials_snapshot_sha256 is None and not had_rows and row.materials_unread is None:
             return False
         if had_rows:
             session.execute(delete(ProgramMaterial).where(ProgramMaterial.program_id == row.id))
         row.materials_snapshot_sha256 = None
+        row.materials_unread = None
         return True
     if not materials.extracted(program):
         return False
@@ -260,8 +261,9 @@ def _sync_materials(session: Session, row: Program, program: dict) -> bool:
     stored = session.scalars(select(ProgramMaterial).where(ProgramMaterial.program_id == row.id)
                              .order_by(ProgramMaterial.sort_order)).all()
     sha = materials_snapshot(program)
+    unread = materials.block_of(program).get("unread") or None
     same_rows = [tuple(getattr(r, c) for c in columns) for r in stored] == [tuple(r[c] for c in columns) for r in wanted]
-    if same_rows and row.materials_snapshot_sha256 == sha:
+    if same_rows and row.materials_snapshot_sha256 == sha and row.materials_unread == unread:
         return False
     if not same_rows:
         if stored:
@@ -271,6 +273,8 @@ def _sync_materials(session: Session, row: Program, program: dict) -> bool:
             session.add(ProgramMaterial(**values))
     if row.materials_snapshot_sha256 != sha:
         row.materials_snapshot_sha256 = sha
+    if row.materials_unread != unread:
+        row.materials_unread = unread
     return True
 
 

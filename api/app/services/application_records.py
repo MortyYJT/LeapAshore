@@ -189,16 +189,18 @@ def catalogue_materials(session: Session, program_ids) -> dict[str, tuple[bool, 
         .where(Source.id == Program.source_id, SourceVersion.content_sha256 == Program.materials_snapshot_sha256)
         .limit(1).correlate(Program).scalar_subquery()
     )
-    known = {pid: (sha, url) for pid, sha, url in session.execute(
-        select(Program.id, Program.materials_snapshot_sha256, page_read).where(Program.id.in_(ids))
+    known = {pid: (sha, url, unread) for pid, sha, url, unread in session.execute(
+        select(Program.id, Program.materials_snapshot_sha256, page_read, Program.materials_unread)
+        .where(Program.id.in_(ids))
     )}
-    read = {pid for pid, (sha, _url) in known.items() if sha is not None}
+    read = {pid for pid, (sha, _url, _unread) in known.items() if sha is not None}
     rows: dict[str, list[ProgramMaterial]] = {}
     query = (select(ProgramMaterial).where(ProgramMaterial.program_id.in_(read))
              .order_by(ProgramMaterial.program_id, ProgramMaterial.sort_order)) if read else None
     for row in session.scalars(query) if query is not None else []:
         rows.setdefault(row.program_id, []).append(row)
-    return {pid: (pid in read, rows.get(pid, []), known[pid][1] if pid in known else None) for pid in ids}
+    return {pid: (pid in read, rows.get(pid, []), known[pid][1] if pid in known else None,
+                  known[pid][2] if pid in read else None) for pid in ids}
 
 
 def _digest(row: ProgramMaterial) -> str:
@@ -207,7 +209,7 @@ def _digest(row: ProgramMaterial) -> str:
 
 def materials_view(plan, catalogue=None) -> dict:
     """The record's two material lists and the counts drawn from them."""
-    extracted, rows, page = catalogue or (False, [], None)
+    extracted, rows, page, unread = catalogue or (False, [], None, None)
     ticks = (plan.material_ticks if plan else None) or {}
     items = []
     for row in rows:
@@ -232,6 +234,8 @@ def materials_view(plan, catalogue=None) -> dict:
         materialsExtracted=extracted,
         # The page the materials were read from, when the catalogue holds that snapshot; else None.
         materialsPageUrl=page,
+        # What could not be read of the program's materials (#111): the list may be incomplete.
+        materialsUnread=unread,
         customMaterials=custom,
         materialsDone=done,
         materialsTotal=total,
@@ -321,7 +325,7 @@ def _apply_materials(plan, payload, catalogue) -> None:
     if "material_ticks" in fields and payload.material_ticks:
         if catalogue is None:
             raise InvalidRecord("手动添加的申请没有学校库的材料清单，请在自己的清单里勾选")
-        _extracted, rows, _page = catalogue
+        _extracted, rows, _page, _unread = catalogue
         by_key = {row.key: row for row in rows}
         # Ticks on entries the catalogue no longer lists are dropped with the first edit after.
         ticks = {key: held for key, held in (plan.material_ticks or {}).items() if key in by_key}

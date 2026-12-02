@@ -75,6 +75,9 @@ class Program(Base):
     # "nobody has read the page for materials yet", which is not "the page asks for nothing": a
     # program read and found to list none has this set and no `program_materials` rows.
     materials_snapshot_sha256: Mapped[str | None] = mapped_column(String(64))
+    # What the reader could not read of this program's materials (a linked page that refused us);
+    # NULL when the reading is whole or there is none (#111).
+    materials_unread: Mapped[str | None] = mapped_column(Text)
 
     # Mandatory, like `review_criteria.source_id` and `document_review_findings.criterion_id`: a
     # program is a claim about an official page, so a program with no page is not a program with an
