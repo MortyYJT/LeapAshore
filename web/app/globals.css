@@ -707,6 +707,7 @@ tbody tr:hover { background: var(--hover); }
 .status-facts { display: grid; grid-template-columns: minmax(8em, max-content) 1fr; gap: 6px 20px; margin: 0; }
 .status-facts dt { color: var(--ink-2); }
 .status-facts dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.status-costs { margin-top: 16px; max-width: 16em; font-variant-numeric: tabular-nums; }
-.status-costs caption { text-align: left; padding-bottom: 4px; }
-.status-costs th, .status-costs td { padding: 2px 0; text-align: left; font-weight: 400; }
+.status-costs-head { margin: 16px 0 4px; }
+.status-costs { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); gap: 2px 16px;
+  margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.status-costs span { color: var(--ink-2); }

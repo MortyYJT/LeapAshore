@@ -93,11 +93,13 @@ def count_server_error(now: float | None = None) -> None:
         client.expire(key, 60 * (WINDOW_MINUTES + 1))
         values = client.mget([f"{PREFIX}:5xx:{minute - i}" for i in range(WINDOW_MINUTES)])
         total = sum(int(value) for value in values if value)
+        # Once per window, however many errors follow, so the alert list is not flooded.
+        burst = total >= settings.alert_5xx_threshold and client.set(
+            f"{PREFIX}:5xx:burst", "1", nx=True, ex=60 * WINDOW_MINUTES)
     except Exception:  # noqa: BLE001
         logger.exception("could not count a server error")
         return
-    # Once per window, however many errors follow, so the alert list is not flooded.
-    if total >= settings.alert_5xx_threshold and client.set(f"{PREFIX}:5xx:burst", "1", nx=True, ex=60 * WINDOW_MINUTES):
+    if burst:
         alert("5xx", f"{WINDOW_MINUTES} 分钟内 {total} 个 5xx 响应。看 api 日志里同一时间的 ERROR 和请求 id。")
 
 

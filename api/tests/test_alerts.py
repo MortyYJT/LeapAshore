@@ -1,6 +1,8 @@
 """Alert emails to the owner (openspec/changes/observability D4, #110): what triggers one, that a kind
 mails at most once an hour, and that nothing is mailed without an address."""
 
+import time
+
 import pytest
 import redis
 from fastapi import FastAPI
@@ -92,6 +94,10 @@ def test_the_model_account_out_of_money_alerts_on_the_sites_key_only(upstream, m
     assert mailed == [], "an applicant's own key out of money is theirs to fix"
     with browser() as client:
         events(client.post(CHAT, json={"conversationId": "al2", "message": "你好"}))
+    # Sent in the background so the applicant's error is not held up: wait for it.
+    deadline = time.monotonic() + 5
+    while not mailed and time.monotonic() < deadline:
+        time.sleep(0.05)
     assert len(mailed) == 1 and "model_account" in mailed[0][1]
 
 
@@ -113,3 +119,22 @@ def test_a_reminder_email_given_up_alerts(mailed, monkeypatch):
     monkeypatch.setattr(reminder_service, "deliver", lambda session, email_id, now: "failed")
     assert worker.deliver_reminder.run("email-1") == "failed"
     assert len(mailed) == 1 and "reminders" in mailed[0][1]
+
+
+def test_a_redis_failure_while_counting_never_escapes_the_middleware(mailed, monkeypatch, caplog):
+    calls = {"n": 0}
+    real = alerts._redis
+
+    class Flaky:
+        def __init__(self):
+            self.inner = real()
+
+        def __getattr__(self, name):
+            if name == "set":
+                raise redis.ConnectionError("gone")
+            return getattr(self.inner, name)
+
+    monkeypatch.setattr(alerts, "_redis", Flaky)
+    monkeypatch.setattr(settings, "alert_5xx_threshold", 1)
+    alerts.count_server_error()  # must not raise
+    assert "could not count a server error" in caplog.text

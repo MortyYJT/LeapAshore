@@ -13,6 +13,8 @@ from contextvars import ContextVar
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+logger = logging.getLogger(__name__)
+
 HEADER = b"x-request-id"
 _VALID = re.compile(rb"^[A-Za-z0-9-]{8,32}$")
 _current: ContextVar[str | None] = ContextVar("request_id", default=None)
@@ -34,14 +36,28 @@ class RequestIdMiddleware:
         request_id = incoming.decode() if _VALID.match(incoming) else uuid.uuid4().hex[:16]
         token = _current.set(request_id)
 
+        started = False
+
         async def send_with_id(message: Message) -> None:
+            nonlocal started
             if message["type"] == "http.response.start":
+                started = True
                 headers = [(k, v) for k, v in message.get("headers", []) if k.lower() != HEADER]
                 message = {**message, "headers": [*headers, (b"X-Request-ID", request_id.encode())]}
             await send(message)
 
         try:
             await self.app(scope, receive, send_with_id)
+        except Exception:
+            # Logged here, while the id is still set: the server's own traceback goes to a logger that
+            # prints no id. Answered here too, so the 500 carries the id; the outer error middleware
+            # sees a started response and only re-raises.
+            logger.exception("unhandled error in %s %s", scope.get("method"), scope.get("path"))
+            if not started:
+                await send_with_id({"type": "http.response.start", "status": 500,
+                                    "headers": [(b"content-type", b"text/plain; charset=utf-8")]})
+                await send_with_id({"type": "http.response.body", "body": b"Internal Server Error"})
+            raise
         finally:
             _current.reset(token)
 

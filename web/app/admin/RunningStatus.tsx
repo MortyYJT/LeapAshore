@@ -56,17 +56,14 @@ function Figures({ status }: { status: Status }) {
           <Fact name="工具调用失败" value={rate === null ? "7 天没有工具调用" : `${rate}（${advisor.toolFailures7d} / ${advisor.toolCalls7d}）`} />
           <Fact name="14 天模型花费（估算）" value={`¥${spent.toFixed(3)}，不含申请者自带密钥的轮次`} />
         </dl>
-        <table className="status-costs">
-          <caption className="muted">每日花费（北京时间）</caption>
-          <tbody>
-            {advisor.costByDay.map((day) => (
-              <tr key={day.day}>
-                <th scope="row" className="num">{day.day.slice(5)}</th>
-                <td className="num">¥{day.costCny.toFixed(3)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <p className="muted status-costs-head">每日花费（北京时间）</p>
+        <ul className="status-costs">
+          {advisor.costByDay.map((day) => (
+            <li key={day.day} className="num">
+              <span>{day.day.slice(5)}</span> ¥{day.costCny.toFixed(3)}
+            </li>
+          ))}
+        </ul>
       </Panel>
       <Panel label="提醒与采集">
         <dl className="status-facts">
@@ -79,8 +76,9 @@ function Figures({ status }: { status: Status }) {
           <Empty>没有告警。</Empty>
         ) : (
           <ul className="rows">
-            {status.alerts.map((alert) => (
-              <li key={`${alert.at}-${alert.kind}`}>
+            {/* Two alerts of a kind can share a second: the list's order is the key. */}
+            {status.alerts.map((alert, index) => (
+              <li key={index}>
                 <span className="num">{alert.at.replace("T", " ").slice(0, 16)}</span> {ALERT_LABELS[alert.kind] ?? alert.kind}
                 {alert.mailed ? "（已发邮件）" : ""}：{alert.summary}
               </li>

@@ -157,6 +157,13 @@ async def _on_own_key(key: model_key.ApplicantKey, events: AsyncIterator[str]) -
 _turns: set[asyncio.Task] = set()
 
 
+def _background(work) -> None:
+    """Run `work` without waiting for it, holding the task until it ends."""
+    task = asyncio.ensure_future(work)
+    _turns.add(task)
+    task.add_done_callback(_turns.discard)
+
+
 def _detached(
     events: AsyncIterator[str],
     ticket: limits.Ticket,
@@ -497,10 +504,11 @@ async def _stream(graph_input, config: dict, resumed: Resumed | None = None) -> 
             logger.warning("advisor model unavailable: %s: %s", type(error).__name__, str(error)[:300])
             if kind == ACCOUNT:
                 # The site's account refused for money: every turn fails until someone tops it up.
-                await asyncio.to_thread(
+                # Not awaited: the applicant's error event must not wait for the alert's mail.
+                _background(asyncio.to_thread(
                     alerts.alert, "model_account",
                     f"顾问的模型账户拒绝了请求（{type(error).__name__}），充值前每一轮都会失败。",
-                )
+                ))
             message = UNAVAILABLE + (SAVED_BEFORE_OUTAGE if wrote_something else "")
             yield _event({"type": "error", "code": "model_unavailable", "message": message})
         else:
