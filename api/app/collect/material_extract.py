@@ -38,13 +38,17 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import sys
 import tempfile
 from contextlib import contextmanager
 from datetime import date
+from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urldefrag, urljoin, urlsplit
 
 from app.collect import materials
+from app.collect.fields import study_area_from_name
 from app.collect.importer import program_id_for
 from app.collect.snapshot import SNAPSHOT_ROOT
 from app.collect.text import normalize
@@ -117,6 +121,84 @@ def targets(data_dir: Path, root: Path, schools: list[str] | None = None, progra
         rows = [found.get(pid) or {"program_id": pid, "error": "not in any requirement file"} for pid in wanted]
     if pending:
         rows = [row for row in rows if not row.get("extracted")]
+    return rows
+
+
+# ---- #111: the popular majors of top schools, and the pages a program page points to ---------------------
+
+# Popular with Chinese applicants (MortyYJT, 2026-12-02): computing and data, business and finance, and
+# electrical / electronic engineering, by the study-area rules the catalogue already files programs with.
+HOT_AREAS = ("计算机与数据", "商科与金融")
+HOT_NAME = re.compile(r"electric|electronic", re.IGNORECASE)
+
+
+def _qs(value) -> int | None:
+    found = re.match(r"=?(\d+)$", str(value or "").strip())
+    return int(found.group(1)) if found else None
+
+
+def hot(program_name: str) -> bool:
+    return study_area_from_name(program_name) in HOT_AREAS or bool(HOT_NAME.search(program_name or ""))
+
+
+def hot_targets(data_dir: Path, root: Path, qs_max: int = 200, pending: bool = False) -> list[dict]:
+    """Programs in a popular major at a school ranked `qs_max` or better in QS (a band such as 201-250
+    or no rank is left out). The schools in `_schools.json` order, programs in file order."""
+    schools = json.loads((data_dir / "_schools.json").read_text(encoding="utf-8"))
+    keys = [school["school_key"] for school in schools
+            if (rank := _qs(school.get("qs_rank"))) is not None and rank <= qs_max
+            and (data_dir / f"{school['school_key']}.json").exists()]
+    rows = [row for row in targets(data_dir, root, keys) if hot(row["name"])] if keys else []
+    return [row for row in rows if not row.get("extracted")] if pending else rows
+
+
+# Words in a link that point at a program's documents: its text or its address.
+DOCUMENT_LINK = re.compile(
+    r"document|supporting (?:doc|material|info)|how to apply|how-to-apply|apply now|application (?:requirement|checklist|material|guide)"
+    r"|checklist|required material|what you need|\.pdf\b", re.IGNORECASE)
+
+
+class _Anchors(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.found: list[tuple[str, str]] = []
+        self._href: str | None = None
+        self._text: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self._href, self._text = dict(attrs).get("href"), []
+
+    def handle_data(self, data):
+        if self._href is not None:
+            self._text.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self._href is not None:
+            self.found.append((self._href, " ".join("".join(self._text).split())))
+            self._href = None
+
+
+def links(data_dir: Path, root: Path, program_id: str, school: str | None = None) -> list[dict]:
+    """The links on a program's stored page that look like they lead to its documents (rule 6 of the
+    brief): each once, resolved against the page's address. To be fetched with `app.collect.snapshot`."""
+    _path, data, index = locate(data_dir, program_id, school)
+    program = data["programs"][index]
+    page = root / data["school_key"] / f"{program['snapshot_sha256']}.html"
+    if not page.exists():
+        raise Refused(f"no stored HTML for {program_id}: its snapshot holds text only")
+    parser = _Anchors()
+    parser.feed(page.read_text(encoding="utf-8", errors="replace"))
+    rows, seen = [], set()
+    for href, text in parser.found:
+        # A fragment is a place on the same page: one address per page.
+        url = urldefrag(urljoin(program["url"], href.strip())).url
+        if urlsplit(url).scheme not in ("http", "https") or url in seen or url == urldefrag(program["url"]).url:
+            continue
+        if not (DOCUMENT_LINK.search(text) or DOCUMENT_LINK.search(href)):
+            continue
+        seen.add(url)
+        rows.append({"url": url, "text": text, "pdf": urlsplit(url).path.lower().endswith(".pdf")})
     return rows
 
 
@@ -350,6 +432,13 @@ def main(argv: list[str] | None = None) -> int:
     listing.add_argument("--school", action="append", default=[])
     listing.add_argument("--program", action="append", default=[])
     listing.add_argument("--pending", action="store_true", help="only programs not extracted yet")
+    listing.add_argument("--hot", action="store_true",
+                         help="popular majors (computing, data, business, electrical) of schools ranked --qs-max or better")
+    listing.add_argument("--qs-max", type=int, default=200)
+
+    linking = commands.add_parser("links", help="the links on a program's page that look like its documents")
+    linking.add_argument("program_id")
+    linking.add_argument("--school")
 
     reading = commands.add_parser("text", help="print one program's stored page text")
     reading.add_argument("program_id")
@@ -376,9 +465,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.command == "targets":
-            if not args.school and not args.program:
-                parser.error("targets needs --school or --program")
-            for row in targets(args.data_dir, args.root, args.school or None, args.program or None, args.pending):
+            if args.hot:
+                rows = hot_targets(args.data_dir, args.root, args.qs_max, args.pending)
+            elif not args.school and not args.program:
+                parser.error("targets needs --school, --program or --hot")
+            else:
+                rows = targets(args.data_dir, args.root, args.school or None, args.program or None, args.pending)
+            for row in rows:
+                print(json.dumps(row, ensure_ascii=False))
+        elif args.command == "links":
+            for row in links(args.data_dir, args.root, args.program_id, args.school):
                 print(json.dumps(row, ensure_ascii=False))
         elif args.command == "text":
             header, text = page_text(args.data_dir, args.root, args.program_id, args.school, full=args.full, lines=args.lines)
