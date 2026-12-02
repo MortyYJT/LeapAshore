@@ -476,3 +476,18 @@ def test_withdrawing_a_reading_clears_the_mark_too(db_session, require_db, clean
     import_materials(db_session, verify(withdrawn, root), SCHOOLS)
     db_session.expire_all()
     assert db_session.get(Program, PID).materials_unread is None
+
+
+def test_the_advisor_is_told_a_list_read_in_part_may_be_incomplete():
+    from types import SimpleNamespace
+
+    from app.agent import evidence
+
+    read_none = SimpleNamespace(materials_snapshot_sha256=SHA, materials=[], materials_unread=UNREAD)
+    assert evidence._materials(read_none, None) != evidence.NONE_LISTED
+    assert evidence.MAY_BE_INCOMPLETE in evidence._materials(read_none, None)
+    row = SimpleNamespace(type="cv", count=None, note=None, source_url=URL, sort_order=0, quote="Upload a CV.")
+    read_some = SimpleNamespace(materials_snapshot_sha256=SHA, materials=[row], materials_unread=UNREAD)
+    assert evidence.MAY_BE_INCOMPLETE in evidence._materials(read_some, None)
+    whole = SimpleNamespace(materials_snapshot_sha256=SHA, materials=[row], materials_unread=None)
+    assert evidence.MAY_BE_INCOMPLETE not in evidence._materials(whole, None)

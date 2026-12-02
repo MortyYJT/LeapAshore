@@ -45,8 +45,10 @@ def test_html_is_decoded_as_before():
     assert snapshot.decode_body("<p>Bonjour é</p>".encode("latin-1"), "text/html", "latin-1") == "<p>Bonjour é</p>"
 
 
-def test_an_unreadable_pdf_is_an_empty_body_not_a_crash():
-    assert snapshot.decode_body(b"%PDF-1.4 truncated", "application/pdf", None) == ""
+def test_an_unreadable_pdf_is_an_empty_page_not_a_crash_or_a_missing_one():
+    body = snapshot.decode_body(b"%PDF-1.4 truncated", "application/pdf", None)
+    assert body, "an empty body would be refused as a failed fetch; a scan is a page with no text"
+    assert snapshot.html_to_text(body).strip() == ""
 
 
 def test_a_stored_pdf_snapshot_says_so(tmp_path):

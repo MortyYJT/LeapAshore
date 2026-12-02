@@ -320,7 +320,8 @@ def decode_body(raw: bytes, content_type: str, charset: str | None) -> str:
     if raw[:5] == b"%PDF-" or content_type.split(";")[0].strip().lower() == "application/pdf":
         text = pdf_text(raw)
         if not text:
-            return ""
+            # A page with no text (a scan): stored as such, not refused as a failed fetch.
+            return "<html><body></body></html>"
         lines = (html.escape(line.strip()) for line in text.splitlines() if line.strip())
         return "<html><body>" + "".join(f"<p>{line}</p>" for line in lines) + "</body></html>"
     return raw.decode(charset or "utf-8", "replace")

@@ -293,6 +293,8 @@ NONE_LISTED = "官网这一页没有列出"
 # Said with the materials themselves: the line's 数据状态 is about the values a person reviewed, and
 # no person has reviewed a material entry.
 MATERIALS_UNREVIEWED = "机器核对原文，未经人工核验"
+# A reading that could not reach every documents page (#111): the list must not be taken as complete.
+MAY_BE_INCOMPLETE = "有一部分官网材料页没读到，清单可能不全"
 
 
 def _materials(p: Program, source: Source | None) -> str:
@@ -307,7 +309,10 @@ def _materials(p: Program, source: Source | None) -> str:
         if row.note and row.type != material_rules.OTHER:
             text += f"（{row.note}）"
         parts.append(text + _page(row.source_url, source))
-    return f"{'；'.join(parts)}（{MATERIALS_UNREVIEWED}）" if parts else NONE_LISTED
+    unread = getattr(p, "materials_unread", None)
+    if not parts:
+        return f"项目页没有列出；{MAY_BE_INCOMPLETE}" if unread else NONE_LISTED
+    return f"{'；'.join(parts)}（{MATERIALS_UNREVIEWED}{'；' + MAY_BE_INCOMPLETE if unread else ''}）"
 
 
 def evidence_line(n: int, hit: Hit, today: date | None = None) -> str:
@@ -370,6 +375,8 @@ def citation_fields(hit: Hit, today: date | None = None) -> list[dict]:
             if m.source_url and (s is None or m.source_url != s.url):
                 row["url"] = m.source_url
             rows.append(row)
+        if getattr(p, "materials_unread", None):
+            rows.append({"label": "申请材料", "value": MAY_BE_INCOMPLETE})
     return rows
 
 

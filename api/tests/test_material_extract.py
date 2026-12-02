@@ -299,3 +299,13 @@ def test_a_reading_in_part_says_what_was_not_read(store):
 def test_an_empty_or_long_unread_note_is_refused(store, unread):
     with pytest.raises(tool.Refused):
         hand_in(store, [GOOD], unread=unread)
+
+
+def test_links_resolve_against_where_the_page_ended_up_and_its_base(store):
+    (store["root"] / KEY / f"{SHA}.json").write_text(json.dumps({"final_url": URL + "/"}), encoding="utf-8")
+    (store["root"] / KEY / f"{SHA}.html").write_text('<a href="documents">Required documents</a>', encoding="utf-8")
+    assert [row["url"] for row in tool.links(store["data_dir"], store["root"], PID)] == [URL + "/documents"]
+    (store["root"] / KEY / f"{SHA}.html").write_text(
+        '<base href="https://apply.example.test/pg/"><a href="documents">Required documents</a>', encoding="utf-8")
+    assert [row["url"] for row in tool.links(store["data_dir"], store["root"], PID)] == [
+        "https://apply.example.test/pg/documents"]

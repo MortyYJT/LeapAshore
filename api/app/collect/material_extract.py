@@ -165,7 +165,11 @@ class _Anchors(HTMLParser):
         self._href: str | None = None
         self._text: list[str] = []
 
+    base: str | None = None
+
     def handle_starttag(self, tag, attrs):
+        if tag == "base" and self.base is None and dict(attrs).get("href"):
+            self.base = dict(attrs)["href"]
         if tag == "a":
             self._href, self._text = dict(attrs).get("href"), []
 
@@ -189,11 +193,15 @@ def links(data_dir: Path, root: Path, program_id: str, school: str | None = None
         raise Refused(f"no stored HTML for {program_id}: its snapshot holds text only")
     parser = _Anchors()
     parser.feed(page.read_text(encoding="utf-8", errors="replace"))
+    # Links resolve against where the page ended up (a redirect may add a trailing slash), and its <base>.
+    meta = root / data["school_key"] / f"{program['snapshot_sha256']}.json"
+    landed = (json.loads(meta.read_text(encoding="utf-8")).get("final_url") if meta.exists() else None) or program["url"]
+    base = urljoin(landed, parser.base) if parser.base else landed
     rows, seen = [], set()
     for href, text in parser.found:
         # A fragment is a place on the same page: one address per page.
-        url = urldefrag(urljoin(program["url"], href.strip())).url
-        if urlsplit(url).scheme not in ("http", "https") or url in seen or url == urldefrag(program["url"]).url:
+        url = urldefrag(urljoin(base, href.strip())).url
+        if urlsplit(url).scheme not in ("http", "https") or url in seen or url == urldefrag(landed).url:
             continue
         if not (DOCUMENT_LINK.search(text) or DOCUMENT_LINK.search(href)):
             continue
