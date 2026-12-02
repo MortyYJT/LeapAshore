@@ -1,39 +1,41 @@
 # Session handoff
 
-只写当前状态。历史在 git 里：11-19 到 11-24 每次发布的细节见本文件在 `d5887a0` 的版本，更早的见标签 `archive/handoff-3e77448`、`archive/handoff-ea27c68`。决定见 `note/decisions.md`，数字见 `docs/measurements.md`，运维见 `docs/deploy.md`。
+只写当前状态。历史在 git 里：11-19 到 11-24 的逐次发布见本文件在 `d5887a0` 的版本，更早的见标签 `archive/handoff-3e77448`、`archive/handoff-ea27c68`。决定见 `note/decisions.md`，数字见 `docs/measurements.md`，运维见 `docs/deploy.md`。
 
-## 生产现状（2026-12-02 核对）
+## 生产现状（2026-12-02）
 
-- 地址 https://leapashore.mortyyjt.site ，服务器 `ubuntu@43.161.224.82`（x86_64，2 核，3.6G 内存，常驻约 1.5G 可用并用到交换区；同机还有 Melbourne Marketplace 和个人网站的点赞服务）。
-- 代码为 `main` 的 `c5f5f03`（PR #126），之后 `main` 上只有文档提交。Alembic `b3d8f1a6c2e4`。登录模式开启（QQ 邮箱 SMTP）。
-- 镜像：`deploy-api:memory-tiers-c5f5f03`、`deploy-web:theme-settings-f373ad9`，worker 和 beat 为 `one-step-add-5bccac5`。回滚镜像 `deploy-{web,api,worker,beat}:pre-memory-tiers-f373ad9`（标回 latest 后 `up -d --no-deps --no-build <服务>`）。服务器上留 5 套回滚镜像、7 个数据库备份，最新 `~/db-backup-20261124-pre-memory-tiers.sql.gz`。
-- 服务器的 `deploy/Caddyfile` 有 Melbourne Marketplace 的站点块（12-02 在服务器上加的），已补进仓库。同步 `deploy/` 前先比对，否则会冲掉。
+- 地址 https://leapashore.mortyyjt.site 。代码为 `main` 的 `637491e`（PR #133），Alembic `d4b6e8f0a2c1`。登录模式开启。
+- **部署已经自动化（PR #130）**：`main` 上 CI 通过后，GitHub 构建镜像推 GHCR，服务器按 digest 拉取切换；改 api 时先备份数据库，健康检查不过自动回滚。手动重部署或回退：Actions → Deploy → Run workflow。细节、退出码、手动回滚见 `docs/deploy.md`「Continuous deployment」。服务器 `deploy/.cd-deployed` 记着每个镜像的部署提交。
+- 已经走过的 CD 部署：#131（只 web）、#132（api+web，含迁移和备份 `~/db-backup-20261202-004148-pre-cd-c566b76.sql.gz`）、#133（api+web，含迁移）。全部成功，没有触发过回滚。
+- 可观测性（PR #132）：顾问每轮一行 `advisor_runs`（不含内容）、请求 id、`/admin` 的「运行状况」、告警邮件、GitHub 定时探活。Langfuse 代码已上线但**关着**（没有 key）；告警邮件**没配地址**，目前只写日志和管理页。
+- 服务器 Caddyfile 里有 Melbourne Marketplace 的站点块，仓库已同步；CD 发现服务器的 `deploy/` 和仓库不一致会停下，要人工同步。
 
-## 这一轮在做（MortyYJT 12-02 定的范围，见 decisions 12-02）
+## 进行中
 
-1. 本地收拢成一个文件夹、清分支（本 PR `claude/housekeeping`）。
-2. CD：GitHub 构建镜像推 GHCR，`main` CI 通过后自动部署，备份、健康检查、失败回滚。
-3. 可观测性：Langfuse Cloud（key 待 MortyYJT 给，没有 key 时关闭）+ #110 的运行记录、管理页「运行状况」、告警邮件。
-4. #112：线路代号改用学校中文简称（墨尔本大学 → 墨大）。
-5. #109：剩余页面改成线路图设计。半成品在本地分支 `claude/routes-line-map`，先 `git rebase --onto origin/main e6a949d claude/routes-line-map`。
-6. #111：只提取 QS 前 200 学校的热门专业（165 所学校共 6,234 个项目，已提取 35 个）。
+- **#111 材料提取（热门专业 × QS 前 200，共 2,113 个项目）**：工具已上线（PR #133：PDF 转文字、`targets --hot`、`links`、`accept --unread`）。第一波在分支 `claude/materials-wave-1`（已推送，未开 PR）：读完 77 个（原有 19 + 新增 58）。batch-002 剩 4 个、batch-003 剩 30 个，读的子代理因用量上限停了。批次文件和报告在本机 `api/var/work/materials/waves/`。实测每个项目约 5–6k token、每批 3–5 分钟；全部 73 批估计约 1,200 万 token。
+  - 下一步：补完 002/003 → 新上下文审查 → `make verify` → PR → 合并后在生产 `importer --materials-only` 导入（见 deploy.md「Import extracted materials」）→ 下一波。
+  - 读者报告里拿不准的约定（视频类陈述、Imperial 商学院 3 个 404 链接标了 `--unread` 等）在各 batch 报告里，合 PR 前汇总进 decisions。
+- **#109 剩余页面改线路图设计**：没开始。起点是本地分支 `claude/routes-line-map`，先 `git rebase --onto origin/main e6a949d claude/routes-line-map`。
 
 ## 待 MortyYJT
 
-- #112 里需要本人登录的线上检查：顾问改申请出确认卡片、确认写入、有真实申请时的路线图和材料页、两台设备的冲突提示、手机安装、收到提醒邮件、自带密钥。
-- 管理员权限：本人登录过一次后，在 api 容器里 `python -m app.roles grant <登录邮箱>`（邮箱不写进仓库）。
-- 历次留下的待复核项（各条决定标了「待 MortyYJT 复核」）：顾问记忆的预算数字、提醒的每日上限 1 / 补发 2 天 / 重试 4 次、翻译件归 `transcript`、工具选择评估没有留出集。
+- 告警邮箱：服务器 `deploy/.env` 加 `ALERT_EMAIL=…`，再 `up -d --force-recreate --no-deps api worker beat`。
+- Langfuse：key 和区域（EU/US），填 `LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY`、（US 时）`LANGFUSE_BASE_URL`。
+- 登录一次后给自己管理员权限：api 容器里 `python -m app.roles grant <登录邮箱>`，才能看 `/admin`。
+- #112 的学校简称表（`web/lib/school-abbreviations.ts`，二选一的几处列在 decisions 12-02）。
+- #112 里要本人登录才能做的线上检查（顾问改申请、两台设备冲突、手机安装、收到提醒邮件、自带密钥）。
+- 历次待复核项：顾问记忆预算、提醒每日上限 1 / 补发 2 天 / 重试 4 次、告警阈值（10 个 5xx / 5 分钟）。
 
 ## 本地
 
-- 只有 `leapashore/` 一个文件夹。本地分支只有 `main` 和 `claude/routes-line-map`；远端只有 `main`，合并后自动删分支已打开。
-- `interview-prep/` 是 MortyYJT 的个人学习资料，只在本机，用 `.git/info/exclude` 忽略，不进仓库。
-- `api/var/`（3G 快照、上传文件、提取草稿）不进 git；`api/var/work/materials/` 有 42 个材料提取草稿。
+- 只有 `leapashore/` 一个文件夹；本地分支 `main`、`claude/routes-line-map`、`claude/materials-wave-1`，以及本 PR 的分支。`interview-prep/` 只在本机（`.git/info/exclude`）。
+- `api/var/`（快照约 3G、提取草稿、批次报告）不进 git。
 
 ## 坑
 
-- 本机 shell 导出了 `NODE_ENV=development` 和 `NODE_DEBUG`，构建前 unset。
-- 对服务器的 SSH 连续连接会被断开，间隔要 160 秒以上才稳；生产常有扫描器请求。
-- 本机两组 pytest 不要并行；`make verify` 的走查会改写 `docs/screenshots/`，跑完用 `git checkout -- docs/screenshots && git clean -f docs/screenshots` 还原。
-- 本机库里有走查留下的测试账号（`shots-*`、`walk-*`），`api/tests/test_seed.py` 因外键失败时先删它们。
-- 停止标记和「一个对话一次一轮」在 api 进程内存里，生产必须单进程 uvicorn。
+- 本机 shell 导出了 `NODE_ENV`、`NODE_DEBUG`，构建前 unset。Docker Desktop 会自己停，测试前看 `docker ps`。
+- `make api-dev-bg` 不要接管道（会挂住）；从某个后台 shell 启动的 uvicorn 会随那个 shell 被停掉。
+- 测试里 `with TestClient(app)` 会跑应用的关闭钩子，关掉共享的顾问 checkpointer，后面的测试会挂；不要用上下文管理器。
+- 走查偶发「AdminPage cannot have a negative time stamp」是 dev server 跑久了，重启 web dev server 再跑。走查会改写 `docs/screenshots/`，跑完 `git checkout -- docs/screenshots && git clean -f docs/screenshots`。
+- 对服务器连续 SSH 会被断，间隔 160 秒以上；CD 的部署在服务器上脱离会话运行，断线后用 `result` 取结果。
+- 子代理共用用户的用量上限：一次并行开 4 个 Opus 读者，约 10 分钟内就会碰到 5 小时上限。
