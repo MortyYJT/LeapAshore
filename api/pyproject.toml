@@ -34,6 +34,8 @@ dependencies = [
   # Langfuse Cloud tracing of advisor turns (openspec observability D2); off without its keys. Pinned:
   # its LangChain callback and span masking hooks are what the tests check.
   "langfuse==5.2.0",
+  # A program's documents are often listed in a PDF: its text becomes the snapshot (#111). Pure Python.
+  "pypdf==6.1.1",
 ]
 
 [project.optional-dependencies]
