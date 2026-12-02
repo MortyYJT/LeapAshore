@@ -423,10 +423,14 @@ function OwnList({ line, dim, busy, onCustom }: { line: MapLine; dim: string; bu
   const state: ReactNode = !record.programId ? (
     <span className="st">手动添加</span>
   ) : record.materials.length > 0 ? (
-    <span className="st is-sent">官网要求 {record.materials.length} 项</span>
+    <span className="st is-sent" title={record.materialsUnread ?? undefined}>
+      官网要求 {record.materials.length} 项{record.materialsUnread ? "，可能不全" : ""}
+    </span>
   ) : (
     // Read with nothing listed is said as that: "0 项" would read as "nothing is asked".
-    <span className="st is-idea">{record.materialsExtracted ? "页面没列材料" : "还没提取"}</span>
+    <span className="st is-idea" title={record.materialsUnread ?? undefined}>
+      {record.materialsExtracted ? (record.materialsUnread ? "页面没列材料，可能不全" : "页面没列材料") : "还没提取"}
+    </span>
   );
   // Read with nothing to cite: the page that was read is where the applicant checks.
   const page = record.materials.length === 0 ? record.materialsPageUrl : null;
@@ -460,6 +464,7 @@ function OwnList({ line, dim, busy, onCustom }: { line: MapLine; dim: string; bu
             extracted={record.materialsExtracted}
             catalog={Boolean(record.programId)}
             pageUrl={record.materialsPageUrl}
+            unread={record.materialsUnread}
             ticked={{}}
             onTick={() => undefined}
             custom={lines}

@@ -56,7 +56,7 @@ def root(tmp_path):
     return tmp_path
 
 
-def school_file(items=None, *, block=True, rejected=0, fields=None):
+def school_file(items=None, *, block=True, rejected=0, fields=None, unread=None):
     program = {
         "name": NAME, "url": URL, "snapshot_sha256": SHA,
         "fields": {"academic": {"text": "2:1 honours", "quote": "A 2:1 honours degree in a numerate subject."}}
@@ -65,6 +65,8 @@ def school_file(items=None, *, block=True, rejected=0, fields=None):
     if block:
         program["materials"] = {"snapshot_sha256": SHA, "extractor": "test", "extracted_at": "2026-11-20",
                                 "rejected": rejected, "items": [dict(item) for item in (items or [])]}
+        if unread is not None:
+            program["materials"]["unread"] = unread
     return {"school_key": KEY, "school_name_en": "Test Materials University", "country": "United Kingdom",
             "listing_urls": ["https://example.test/courses"], "programs": [program]}
 
@@ -348,7 +350,7 @@ def test_a_program_nobody_read_for_materials_serves_null_not_an_empty_list(db_se
 def test_a_page_read_and_found_to_list_none_serves_an_empty_list(db_session, require_db, cleanup, root):
     import_school(db_session, verify(school_file([]), root), SCHOOLS, root=root)
     assert db_session.get(Program, PID).materials_snapshot_sha256 == SHA
-    assert served()["materials"] == {"items": []}
+    assert served()["materials"] == {"items": [], "unread": None}
 
 
 def test_a_block_of_refusals_only_stays_not_extracted(db_session, require_db, cleanup, root):
@@ -420,7 +422,7 @@ def test_a_withdrawn_reading_leaves_the_catalogue(db_session, require_db, cleanu
     """A page handed in as "lists none" turned out to be a cookie wall: taken back in the file, it must
     not stay in the catalogue as a statement about the program."""
     import_school(db_session, verify(school_file([]), root), SCHOOLS, root=root)
-    assert served()["materials"] == {"items": []}
+    assert served()["materials"] == {"items": [], "unread": None}
 
     withdrawn = school_file([])
     withdrawn["programs"][0]["materials"]["withdrawn"] = "the snapshot is a cookie wall"
@@ -444,3 +446,48 @@ def test_the_materials_only_import_reports_programs_the_catalogue_does_not_hold(
     report = import_materials(db_session, verify(school_file([CV]), root), SCHOOLS)
     assert report["not_in_catalogue"] == 1 and report["materials_written"] == 0
     assert db_session.get(Program, PID) is None, "a materials-only import never creates a program"
+
+
+# ---- #111: a program read only in part -------------------------------------------------------------------
+
+UNREAD = "the linked supporting-documents page refused the request"
+
+
+def test_a_program_read_in_part_keeps_what_was_not_read_and_serves_it(db_session, require_db, cleanup, root):
+    import_school(db_session, verify(school_file([CV], unread=UNREAD), root), SCHOOLS, root=root)
+    assert db_session.get(Program, PID).materials_unread == UNREAD
+    assert served()["materials"]["unread"] == UNREAD
+
+
+def test_reading_the_rest_later_clears_the_mark(db_session, require_db, cleanup, root):
+    import_school(db_session, verify(school_file([CV], unread=UNREAD), root), SCHOOLS, root=root)
+    import_materials(db_session, verify(school_file([CV, RECOMMENDATION]), root), SCHOOLS)
+    db_session.expire_all()
+    assert db_session.get(Program, PID).materials_unread is None
+    assert served()["materials"]["unread"] is None
+
+
+def test_withdrawing_a_reading_clears_the_mark_too(db_session, require_db, cleanup, root):
+    import_school(db_session, verify(school_file([CV], unread=UNREAD), root), SCHOOLS, root=root)
+    import_materials(db_session, verify(school_file(block=False), root), SCHOOLS)  # no block: left alone
+    assert db_session.get(Program, PID).materials_unread == UNREAD
+    withdrawn = school_file([CV], unread=UNREAD)
+    withdrawn["programs"][0]["materials"]["withdrawn"] = "test"
+    import_materials(db_session, verify(withdrawn, root), SCHOOLS)
+    db_session.expire_all()
+    assert db_session.get(Program, PID).materials_unread is None
+
+
+def test_the_advisor_is_told_a_list_read_in_part_may_be_incomplete():
+    from types import SimpleNamespace
+
+    from app.agent import evidence
+
+    read_none = SimpleNamespace(materials_snapshot_sha256=SHA, materials=[], materials_unread=UNREAD)
+    assert evidence._materials(read_none, None) != evidence.NONE_LISTED
+    assert evidence.MAY_BE_INCOMPLETE in evidence._materials(read_none, None)
+    row = SimpleNamespace(type="cv", count=None, note=None, source_url=URL, sort_order=0, quote="Upload a CV.")
+    read_some = SimpleNamespace(materials_snapshot_sha256=SHA, materials=[row], materials_unread=UNREAD)
+    assert evidence.MAY_BE_INCOMPLETE in evidence._materials(read_some, None)
+    whole = SimpleNamespace(materials_snapshot_sha256=SHA, materials=[row], materials_unread=None)
+    assert evidence.MAY_BE_INCOMPLETE not in evidence._materials(whole, None)

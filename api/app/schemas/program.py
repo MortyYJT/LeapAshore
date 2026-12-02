@@ -92,6 +92,8 @@ class MaterialsOut(BaseModel):
     """
 
     items: list[MaterialOut] = Field(default_factory=list)
+    # What could not be read (#111): the list may be incomplete. None when the reading is whole.
+    unread: str | None = None
 
 
 def materials_of(program) -> MaterialsOut | None:
@@ -101,7 +103,7 @@ def materials_of(program) -> MaterialsOut | None:
         MaterialOut(key=row.key, type=row.type, count=row.count, note=row.note, quote=row.quote,
                     source_url=row.source_url)
         for row in sorted(program.materials, key=lambda row: row.sort_order)
-    ])
+    ], unread=program.materials_unread)
 
 
 class ProgramOut(BaseModel):

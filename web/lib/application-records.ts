@@ -21,6 +21,8 @@ export interface ApplicationRecord {
   materialsExtracted: boolean;
   /** The page the materials were read from, when the catalogue holds that snapshot; null or absent otherwise. */
   materialsPageUrl?: string | null;
+  /** What of the program's documents could not be read (#111); the list may be incomplete. */
+  materialsUnread?: string | null;
   /** The applicant's own checklist lines. */
   customMaterials: CustomMaterial[];
   materialsDone: number;

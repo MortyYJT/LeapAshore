@@ -114,5 +114,8 @@ function describe(model: MaterialsModel): string {
   }
   if (model.unread.length) parts.push(`${model.unread.map((line) => line.record.school).join("、")}的要求还没提取`);
   if (model.silent.length) parts.push(`${model.silent.map((line) => line.record.school).join("、")}的项目页没有列申请材料`);
+  // Read only in part (#111): what is drawn may be short of what the school asks for.
+  const partial = [...model.lines, ...model.silent].filter((line) => line.record.materialsUnread);
+  if (partial.length) parts.push(`${partial.map((line) => line.record.school).join("、")}有官网材料页没读到，清单可能不全`);
   return parts.length ? `线路图：${parts.join("；")}。详见下方清单。` : "线路图：还没有可画的要求。";
 }

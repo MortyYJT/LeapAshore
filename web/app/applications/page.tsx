@@ -528,6 +528,7 @@ function ApplicationForm({
             extracted={record?.materialsExtracted ?? false}
             catalog={Boolean(record?.programId)}
             pageUrl={record?.materialsPageUrl}
+            unread={record?.materialsUnread}
             ticked={ticked}
             onTick={(key, ready) => setTicked((previous) => ({ ...previous, [key]: ready }))}
             custom={custom}

@@ -301,3 +301,17 @@ def test_another_applicant_s_ticks_are_their_own(programs):
     second, others = applicant(programs["read"])
     tick(first, rows[programs["read"]]["id"], {"recommendation": True})
     assert second.get("/api/application-records").json()[0]["materials"][0]["ready"] is False
+
+
+def test_a_record_says_when_its_programs_materials_were_read_only_in_part(programs):
+    with SessionLocal() as session:
+        session.get(Program, programs["read"]).materials_unread = "the linked documents page refused the request"
+        session.commit()
+    try:
+        _client, rows = applicant(programs["read"], programs["unread"])
+        assert rows[programs["read"]]["materialsUnread"] == "the linked documents page refused the request"
+        assert rows[programs["unread"]]["materialsUnread"] is None
+    finally:
+        with SessionLocal() as session:
+            session.get(Program, programs["read"]).materials_unread = None
+            session.commit()

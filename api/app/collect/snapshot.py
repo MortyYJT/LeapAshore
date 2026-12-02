@@ -22,7 +22,9 @@ import contextvars
 import fcntl
 import gzip
 import hashlib
+import html
 import json
+import logging
 import os
 import ssl
 import subprocess
@@ -38,6 +40,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from app.collect.text import html_to_text
+
+logger = logging.getLogger(__name__)
 
 USER_AGENT = "LeapAshoreBot/0.1 (+https://github.com/MortyYJT/leapashore; admission-requirements research)"
 MIN_INTERVAL = 2.0
@@ -296,6 +300,33 @@ def as_uri(url: str) -> str:
                                     urllib.parse.quote(parts.query, safe=safe + "?"), ""))
 
 
+def pdf_text(raw: bytes) -> str:
+    """The text of a PDF, page by page; empty when it cannot be read (scanned, broken, encrypted)."""
+    import io
+
+    from pypdf import PdfReader
+
+    try:
+        reader = PdfReader(io.BytesIO(raw))
+        return "\n".join(page.extract_text() or "" for page in reader.pages).strip()
+    except Exception:  # noqa: BLE001 - pypdf raises many kinds; an unreadable PDF is simply no text
+        logger.warning("could not read a PDF (%d bytes)", len(raw))
+        return ""
+
+
+def decode_body(raw: bytes, content_type: str, charset: str | None) -> str:
+    """The body as the HTML the rest of collection reads. A PDF (by its header or its first bytes)
+    becomes one paragraph per line of its text, so `html_to_text` gives the lines back (#111)."""
+    if raw[:5] == b"%PDF-" or content_type.split(";")[0].strip().lower() == "application/pdf":
+        text = pdf_text(raw)
+        if not text:
+            # A page with no text (a scan): stored as such, not refused as a failed fetch.
+            return "<html><body></body></html>"
+        lines = (html.escape(line.strip()) for line in text.splitlines() if line.strip())
+        return "<html><body>" + "".join(f"<p>{line}</p>" for line in lines) + "</body></html>"
+    return raw.decode(charset or "utf-8", "replace")
+
+
 def fetch_html(url: str, refusal=lambda url: None) -> tuple[int, str, str, str]:
     """(status, final_url, content_type, html) over plain HTTP."""
     request = urllib.request.Request(as_uri(url), headers={"User-Agent": USER_AGENT, "Accept": "text/html,*/*"})
@@ -306,8 +337,9 @@ def fetch_html(url: str, refusal=lambda url: None) -> tuple[int, str, str, str]:
             if (response.headers.get("Content-Encoding") or "").lower() == "gzip" or raw[:2] == b"\x1f\x8b":
                 # Sent compressed although we never asked for it.
                 raw = gzip.decompress(raw)
-            charset = response.headers.get_content_charset() or "utf-8"
-            return response.status, response.geturl(), response.headers.get("Content-Type", ""), raw.decode(charset, "replace")
+            content_type = response.headers.get("Content-Type", "")
+            body = decode_body(raw, content_type, response.headers.get_content_charset())
+            return response.status, response.geturl(), content_type, body
     except urllib.error.HTTPError as error:
         return error.code, url, error.headers.get("Content-Type", "") if error.headers else "", ""
 

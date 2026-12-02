@@ -237,3 +237,75 @@ def test_the_command_line_prints_json_and_exits_3_on_a_refusal(store, capsys, tm
     assert json.loads(capsys.readouterr().out)["accepted"] == 1
     assert tool.main([*base, "accept", "nowhere-000000", "--json", str(submission)]) == 3
     assert "refused" in json.loads(capsys.readouterr().out)
+
+
+# ---- #111: the pages a program page points to, and the popular majors of top schools ---------------------
+
+
+def test_links_list_what_a_program_page_points_to_for_its_documents(store):
+    (store["root"] / KEY / f"{SHA}.html").write_text(
+        '<a href="/apply/documents">Supporting documents</a>'
+        '<a href="checklist.pdf">Application checklist</a>'
+        '<a href="https://graduate.example.test/how-to-apply">How to apply</a>'
+        '<a href="/news">News</a><a href="mailto:office@example.test">Email us about documents</a>'
+        '<a href="/apply/documents#upload">Supporting documents (again)</a>'
+        '<a href="/support">Supporting you</a><a href="#how-to-apply">How to apply</a>',
+        encoding="utf-8")
+    rows = tool.links(store["data_dir"], store["root"], PID)
+    assert [row["url"] for row in rows] == [
+        "https://example.test/apply/documents",
+        "https://example.test/fixture/checklist.pdf",
+        "https://graduate.example.test/how-to-apply",
+    ]
+    assert rows[0]["text"] == "Supporting documents" and rows[1]["pdf"] is True and rows[0]["pdf"] is False
+
+
+def test_links_of_a_page_without_stored_html_say_so(store):
+    with pytest.raises(tool.Refused):
+        tool.links(store["data_dir"], store["root"], PID)
+
+
+def hot_store(store, qs_rank):
+    programs = [dict(PROGRAM, name=name, url=f"{URL}/{i}", snapshot_sha256=SHA) for i, name in enumerate(
+        ["MSc Computer Science", "MSc Finance", "MSc Electrical and Electronic Engineering",
+         "MSc Civil Engineering", "MA History"])]
+    data = json.loads(store["path"].read_text(encoding="utf-8"))
+    data["programs"] = programs
+    store["path"].write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    (store["data_dir"] / "_schools.json").write_text(json.dumps([{"school_key": KEY, "qs_rank": qs_rank}]))
+
+
+def test_hot_targets_are_computing_business_and_electrical_programs_of_top_schools(store):
+    hot_store(store, "=45")
+    names = [row["name"] for row in tool.hot_targets(store["data_dir"], store["root"], qs_max=200)]
+    assert names == ["MSc Computer Science", "MSc Finance", "MSc Electrical and Electronic Engineering"]
+
+
+def test_hot_targets_leave_out_schools_ranked_lower_or_unranked(store):
+    hot_store(store, "201-250")
+    assert tool.hot_targets(store["data_dir"], store["root"], qs_max=200) == []
+    hot_store(store, None)
+    assert tool.hot_targets(store["data_dir"], store["root"], qs_max=200) == []
+
+
+def test_a_reading_in_part_says_what_was_not_read(store):
+    report = hand_in(store, [GOOD], unread="the linked documents page refused the request")
+    assert report["written"]
+    assert block(store)["unread"] == "the linked documents page refused the request"
+    assert "unread" not in (hand_in(store, [GOOD]) and block(store))
+
+
+@pytest.mark.parametrize("unread", ["", "   ", "x" * 201])
+def test_an_empty_or_long_unread_note_is_refused(store, unread):
+    with pytest.raises(tool.Refused):
+        hand_in(store, [GOOD], unread=unread)
+
+
+def test_links_resolve_against_where_the_page_ended_up_and_its_base(store):
+    (store["root"] / KEY / f"{SHA}.json").write_text(json.dumps({"final_url": URL + "/"}), encoding="utf-8")
+    (store["root"] / KEY / f"{SHA}.html").write_text('<a href="documents">Required documents</a>', encoding="utf-8")
+    assert [row["url"] for row in tool.links(store["data_dir"], store["root"], PID)] == [URL + "/documents"]
+    (store["root"] / KEY / f"{SHA}.html").write_text(
+        '<base href="https://apply.example.test/pg/"><a href="documents">Required documents</a>', encoding="utf-8")
+    assert [row["url"] for row in tool.links(store["data_dir"], store["root"], PID)] == [
+        "https://apply.example.test/pg/documents"]
