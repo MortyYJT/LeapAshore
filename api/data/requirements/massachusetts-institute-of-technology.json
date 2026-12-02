@@ -152,7 +152,61 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "bbfcaef456ba2591e2c0fffc5bb243e7573cd78dbb0c9c4906fbe69a4d8da6ae",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "personal_statement",
+      "note": "statement of objectives",
+      "quote": "Statement of objectives",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 3,
+      "quote": "Three letters of recommendation",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "quote": "Transcripts",
+      "check": "ok"
+     },
+     {
+      "type": "language_score",
+      "note": "international applicants, unless exempt",
+      "quote": "All international applicants are required to submit valid English Language Proficiency (ELP) test scores unless an applicant meets the eligibility requirements for an automatic exemption from the ELP Test Score requirement.",
+      "check": "ok"
+     },
+     {
+      "type": "cv",
+      "quote": "CV or resume",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "Fellow Program and Fellowship Application Form",
+      "quote": "Fellow Program and Fellowship Application Form",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "optional, highly recommended; GRE or GMAT",
+      "quote": "GRE or GMAT scores – highly recommended",
+      "check": "ok"
+     },
+     {
+      "type": "portfolio",
+      "note": "optional",
+      "quote": "Optional:\nGRE or GMAT scores – highly recommended\nPortfolio",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "Master of Science in Chemical Engineering Practice (MSCEP)",
@@ -803,7 +857,43 @@
      }
     ]
    },
-   "status": "机器核对"
+   "status": "机器核对",
+   "materials": {
+    "snapshot_sha256": "a526e1de39868dd3a8f576201b17a6bfe81d9adae7c803f89f95bb04e6a55c72",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "quote": "Two letters of recommendation",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "quote": "Transcripts",
+      "check": "ok"
+     },
+     {
+      "type": "language_score",
+      "note": "international applicants, unless exempt",
+      "quote": "All international applicants are required to submit valid English Language Proficiency (ELP) test scores unless an applicant meets the eligibility requirements for an automatic exemption from the ELP Test Score requirement.",
+      "check": "ok"
+     },
+     {
+      "type": "cv",
+      "quote": "CV or Resume",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "video statement",
+      "quote": "Video statement",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "Master of Engineering in Supply Chain Management (blended)",
@@ -966,7 +1056,55 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "f05e44fe440452159d65147667bccf2d40d609c2355186e9fe30de248948c711",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "personal_statement",
+      "note": "statement of objectives",
+      "quote": "Statement of objectives",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 2,
+      "quote": "Two letters of recommendation",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "quote": "Transcripts",
+      "check": "ok"
+     },
+     {
+      "type": "language_score",
+      "note": "international applicants, unless exempt",
+      "quote": "All international applicants are required to submit valid English Language Proficiency (ELP) test scores unless an applicant meets the eligibility requirements for an automatic exemption from the ELP Test Score requirement.",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "one of SC0x, GRE or GMAT",
+      "quote": "All applicants are required to submit scores from one of the following:\nSC0x\nOn your Academic History page, fill out your MicroMasters Courses and include your SC0x course.\nInclude your grade for the course and any CTA experience.\nAdd your edX Learner Record URL in the text box.\nGraduate Record Examination (GRE)\nInstitute code: 3514\nCurrent scores only; scores must be less than 5 years old\nGraduate Management Admissions Test (GMAT)",
+      "check": "ok"
+     },
+     {
+      "type": "cv",
+      "quote": "CV or Resume",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "video statement",
+      "quote": "Video statement",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MIT Sloan Master of Business Analytics (MBAn)",
@@ -984,7 +1122,61 @@
      }
     ]
    },
-   "status": "机器核对"
+   "status": "机器核对",
+   "materials": {
+    "snapshot_sha256": "d363224748b1b487b570ade3572d7ca7b27828e75f5de6227e98341138e92e76",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "cv",
+      "quote": "Required:\nResume",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "essay question",
+      "quote": "Essay question",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "short essay question",
+      "quote": "Short essay question",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "video questions",
+      "quote": "Video Questions 1 & 2",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "quote": "Letters of recommendation",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "note": "academic history and transcripts",
+      "quote": "Academic history and transcripts",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "relevant coursework & professional certifications",
+      "quote": "Relevant coursework & professional certifications",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "optional; GMAT, GRE or EA",
+      "quote": "Optional:\nGMAT, GRE, or EA test scores",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MIT Sloan Master of Finance (MFin)",
@@ -1002,7 +1194,62 @@
      }
     ]
    },
-   "status": "机器核对"
+   "status": "机器核对",
+   "materials": {
+    "snapshot_sha256": "491ad0eb8b0cc557e768b55f47fbb11fd14bd9037c38bb17ed47bfce5f7305a1",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "cv",
+      "quote": "Required:\nResume",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "essay question",
+      "quote": "Essay question",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "short essay question",
+      "quote": "Short essay question",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "video questions",
+      "quote": "Video Question 1 & 2",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 3,
+      "quote": "Three letters of recommendation",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "note": "academic history and transcripts",
+      "quote": "Academic history and transcripts",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "relevant coursework & professional certifications",
+      "quote": "Relevant coursework & professional certifications",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "optional; GMAT or GRE",
+      "quote": "Optional:\nGMAT or GRE test scores",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MIT Sloan Master of Science in Management Studies (MSMS)",
@@ -1019,7 +1266,67 @@
      }
     ]
    },
-   "status": "机器核对"
+   "status": "机器核对",
+   "materials": {
+    "snapshot_sha256": "ecb1dccace7a1bd0d02c7960c5096db21dd3478c4f8a425c4fb1064b005f22b2",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "cv",
+      "quote": "Application Requirements:\nResume",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "cover letter",
+      "quote": "Cover letter",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "introductory video statement",
+      "quote": "Introductory Video statement",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "video question",
+      "quote": "Video Question 2",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "essay on the proposed MSMS thesis topic; not binding",
+      "quote": "Essay question about your proposed MSMS thesis topic*",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "quote": "Transcripts",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 2,
+      "quote": "Two Letters of Recommendation",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "GMAT or GRE",
+      "quote": "GMAT (Focus Edition or 10th Edition) or GRE Score",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "The World That Shaped You",
+      "quote": "The World That Shaped You",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MIT Sloan Traditional MBA",
@@ -1046,7 +1353,69 @@
      }
     ]
    },
-   "status": "机器核对"
+   "status": "机器核对",
+   "materials": {
+    "snapshot_sha256": "6a856621dc4151d131d64894fbcac653aa3b5147d79788ac744b06b39b63758a",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "transcript",
+      "note": "academic history and transcripts",
+      "quote": "Academic history and transcripts",
+      "check": "ok"
+     },
+     {
+      "type": "cv",
+      "note": "employment history and resume",
+      "quote": "Employment history and resume",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "relevant coursework and professional certifications",
+      "quote": "Relevant coursework and professional certifications",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "cover letter",
+      "quote": "Cover letter",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "video questions",
+      "quote": "Video Question 1 & 2",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "organizational chart",
+      "quote": "Organizational chart",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "GMAT or GRE",
+      "quote": "GMAT or GRE test scores",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 1,
+      "quote": "One letter of recommendation",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "note": "additional references",
+      "quote": "Additional references",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MIT Sloan Evening MBA",
@@ -1097,7 +1466,67 @@
      }
     ]
    },
-   "status": "机器核对"
+   "status": "机器核对",
+   "materials": {
+    "snapshot_sha256": "9c82cc03c3211b32ee3b290393b47c4bc5600b4731ec99c8b731cf867de3df19",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "personal_statement",
+      "note": "cover letter",
+      "quote": "Cover letter",
+      "check": "ok"
+     },
+     {
+      "type": "cv",
+      "quote": "Required:\nCover letter\nResume",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "video questions",
+      "quote": "Video Question 1 & 2",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 1,
+      "quote": "One letter of recommendation",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "note": "additional references",
+      "quote": "Additional references",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "organizational chart",
+      "quote": "Organizational chart",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "quote": "Academic transcripts",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "GMAT or GRE",
+      "quote": "GMAT or GRE Test Scores",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "short answer questions",
+      "quote": "Short answer questions",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MIT Sloan Fellows MBA",
@@ -1115,7 +1544,75 @@
      }
     ]
    },
-   "status": "机器核对"
+   "status": "机器核对",
+   "materials": {
+    "snapshot_sha256": "01f4f55532474bb6281b47274baa4c591741a7f6de7095de169b54122a1d6ae6",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "transcript",
+      "note": "academic history and transcripts",
+      "quote": "Academic history and transcripts",
+      "check": "ok"
+     },
+     {
+      "type": "cv",
+      "note": "employment history and resume",
+      "quote": "Employment history and resume",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "relevant coursework and professional certifications",
+      "quote": "Relevant coursework and professional certifications",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "cover letter",
+      "quote": "Cover letter",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "professional questions",
+      "quote": "Professional questions",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "video questions",
+      "quote": "Video Question 1 & 2",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "organizational chart",
+      "quote": "Organizational chart",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "optional; GMAT, GRE or EA",
+      "quote": "Applicants who have a GMAT (Focus Edition or 10th Edition), GRE, or EA score are encouraged to submit it as an additional data point for consideration by the Admissions Committee.",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 1,
+      "quote": "One letter of recommendation",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "note": "additional references",
+      "quote": "Additional references",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MIT Sloan Executive MBA",
@@ -1139,7 +1636,50 @@
      }
     ]
    },
-   "status": "机器核对"
+   "status": "机器核对",
+   "materials": {
+    "snapshot_sha256": "fff5b94928fe7db5cae509a32d8024ce939a55c6cddb51f05b469c5c2ec51682",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "personal_statement",
+      "note": "statement of purpose",
+      "quote": "Statement of purpose",
+      "check": "ok"
+     },
+     {
+      "type": "cv",
+      "quote": "Required materials:\nOnline application\nStatement of purpose\nResume",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "count": 3,
+      "note": "essays",
+      "quote": "Three essays",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 2,
+      "quote": "Two letters of recommendation",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "quote": "Transcripts",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "organizational chart",
+      "quote": "Organizational chart",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "Leaders for Global Operations (MBA and SM dual degree)",
@@ -1156,7 +1696,67 @@
      }
     ]
    },
-   "status": "机器核对"
+   "status": "机器核对",
+   "materials": {
+    "snapshot_sha256": "27948932ac77d7fafbad7f4836cfe3721c15589e7cfcaef12c01874065f39457",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "personal_statement",
+      "note": "statement of objectives",
+      "quote": "Statement of objectives",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 3,
+      "quote": "Three letters of recommendation",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "quote": "Transcripts",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "video introduction",
+      "quote": "1-minute video introduction",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "GMAT or GRE",
+      "quote": "GMAT or GRE scores (based on application)",
+      "check": "ok"
+     },
+     {
+      "type": "cv",
+      "quote": "Application Requirements\nOnline application\nStatement of objectives\nThree letters of recommendation\nTranscripts\n1-minute video introduction\nGMAT or GRE scores (based on application)\nResume",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "cover letter",
+      "quote": "Cover letter",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "organizational chart",
+      "quote": "Organizational chart",
+      "check": "ok"
+     },
+     {
+      "type": "language_score",
+      "note": "only for Round 2 applicants via the Aeronautics/Astronautics department application page",
+      "quote": "TOEFL/IELTS only required for candidates applying in Round 2 via the Aeronautics/Astronautics department application page",
+      "check": "ok"
+     }
+    ]
+   }
   }
  ],
  "verification": {

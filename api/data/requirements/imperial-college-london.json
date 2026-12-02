@@ -209,7 +209,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "55e558c9eb4226864620ff6cc3602caaf38c475d79d619ceefcb8ef628a8916a",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Advanced Materials for Sustainable Infrastructure",
@@ -787,7 +804,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "b7c6dcaff6d6b677c40accb94026ce579dae5fecb8af48b8852bed4fd3b855e8",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Applied Computational Science and Engineering",
@@ -908,7 +942,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "e604321e4856ca8913df81344c70d4686724fb91bf59717039a5fdeae3cabdab",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Applied Mathematics",
@@ -1090,7 +1141,36 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "1dd97a589f9e48f5422ae103343bfe21fea55d44aef2f7407fd8809ca53253d3",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "personal_statement",
+      "note": "personal/motivation statement",
+      "quote": "Applicants should provide a personal/motivation statement.",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "research statement describing a hypothetical AI-related project; 1 page excluding references",
+      "quote": "In addition to the personal statement applicants are also required to submit 1-page (excluding references) research statement, describing a hypothetical, 10-month, AI-related project.",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Artificial Intelligence",
@@ -1150,7 +1230,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "f99007bde2e177fff122a42752c63ec11e8f50afa874342cc88746d6f21ae827",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MRes Biomedical Research (Bacterial Pathogenesis and Infection)",
@@ -1325,7 +1422,30 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "4f1092159228bc8939b7e7807880e9ccaf5f0fce087571c06fca4df3b8370ace",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "personal_statement",
+      "note": "must detail software development experience: languages used, problem coded, rough lines of code",
+      "quote": "In your personal statement, please provide detailed information about the extent to which you have developed computer software.",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Biomedical Engineering (Biomaterials)",
@@ -1752,7 +1872,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "ae5d1316242040e590a366288b92b20aa83f5311ab9382884d198dc984e141de",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Applied Biosciences and Biotechnology",
@@ -1943,7 +2080,22 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "43af873b2d938baa5582a62f75869209fa9820e2baa3e6efdb413b1c1c04595d",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "test_score",
+      "note": "GMAT optional; not required but adds weight",
+      "quote": "GMAT is not required for MSc Business Analytics and AI but will add weight to your application.",
+      "check": "ok"
+     }
+    ],
+    "unread": "The page's link to its Business School admissions page leads to another programme (MSc AI, Economics & Policy), so this programme's document list was not read."
+   }
   },
   {
    "name": "MRes Business",
@@ -1970,7 +2122,28 @@
      "summary_sha": "585f5c17a1d2e2d8"
     }
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "b92919f6573f1d2452d87d2a72320e0c91ae61bfbc62c585187a8878a184d9e8",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "personal_statement",
+      "note": "motivation for the MRes and area of research interest",
+      "quote": "All applicants will need to complete a personal statement which outlines their motivation for undertaking this MRes and their area of research interest.",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "GMAT or GRE; must be submitted before the application is considered",
+      "quote": "A GMAT or GRE score is a compulsory requirement to be considered for entry into the Doctoral programme at Imperial Business School. This GMAT/GRE score must be submitted before we will consider an application.",
+      "check": "ok"
+     }
+    ],
+    "unread": "The page's link to the Business School admissions page for the application process returned HTTP 404, so the document list there was not read."
+   }
   },
   {
    "name": "MRes Cancer Biology",
@@ -2092,7 +2265,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "2831039996050455e5defe0d2dac9ab776f7b0d852a424283bebf1c182f2b7e9",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MRes Cancer Biology (Cancer Innovation)",
@@ -2153,7 +2343,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "16cf2be41f004577a957f25f67b7c08a5af4301f4b4efac95da0d91e7cb8d184",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MRes Cancer Technology",
@@ -2551,7 +2758,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "52980a96193c327e7b79e67395d6e619e76537ab9ec0befd2d8d48d05a3a49eb",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Climate Change, Management and Finance",
@@ -2620,7 +2844,85 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "86d96aa41bfb2462662d95fad3f192f6377a1b1e43a43eda89f198bc961a4622",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "cv",
+      "quote": "current CV (view CV template for guidance);",
+      "source_sha256": "730dcd4c50afae532a23c8d39a2e54d99b21114c51d77b35d35bb96c076b277c",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/climate-change-management-finance/",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "answers to the programme's set essay questions",
+      "quote": "personal statement questions (see blog for tips on how to write a personal statement);",
+      "source_sha256": "730dcd4c50afae532a23c8d39a2e54d99b21114c51d77b35d35bb96c076b277c",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/climate-change-management-finance/",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "note": "complete degree transcripts; English translation if necessary",
+      "quote": "complete degree transcripts with English translation if necessary (view international entry requirements);",
+      "source_sha256": "730dcd4c50afae532a23c8d39a2e54d99b21114c51d77b35d35bb96c076b277c",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/climate-change-management-finance/",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "contact details; two academic, or one academic and one professional referee, with business email",
+      "quote": "contact details of two academic referees or one academic and one professional referee including their company/business email address. We recommend that one should be your current line manager or academic supervisor;",
+      "source_sha256": "730dcd4c50afae532a23c8d39a2e54d99b21114c51d77b35d35bb96c076b277c",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/climate-change-management-finance/",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "career planning questions",
+      "quote": "career planning questions, a quantitative experience statement and programming/computer software experience (if applicable);",
+      "source_sha256": "730dcd4c50afae532a23c8d39a2e54d99b21114c51d77b35d35bb96c076b277c",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/climate-change-management-finance/",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "quantitative experience statement listing the most advanced quantitative courses taken",
+      "quote": "You should use the Quantitative Experience Statement on the application form to list the most advanced quantitative courses that you have taken in your academic career to date and to provide brief examples of the relevant topics covered by the programme.",
+      "source_sha256": "730dcd4c50afae532a23c8d39a2e54d99b21114c51d77b35d35bb96c076b277c",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/climate-change-management-finance/",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "programming/computer software experience, if applicable",
+      "quote": "career planning questions, a quantitative experience statement and programming/computer software experience (if applicable);",
+      "source_sha256": "730dcd4c50afae532a23c8d39a2e54d99b21114c51d77b35d35bb96c076b277c",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/climate-change-management-finance/",
+      "check": "ok"
+     },
+     {
+      "type": "language_score",
+      "note": "if required",
+      "quote": "English language scores if required (i.e. TOEFL, IELTS etc.);",
+      "source_sha256": "730dcd4c50afae532a23c8d39a2e54d99b21114c51d77b35d35bb96c076b277c",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/climate-change-management-finance/",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "GMAT optional; not required but adds weight",
+      "quote": "GMAT is not required for MSc Climate Change, Management & Finance, but will add weight to your application.",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MRes Clinical Research (Translational Medicine)",
@@ -3166,7 +3468,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "4890ac7037f9c633ce1ddf0b17fb4c2ca9b7ae37579adc7c98c4571fdd92928f",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Computing (Security and Reliability)",
@@ -3226,7 +3545,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "619cb5236a3bec94c5e1d9cc31244b2290244af0a758b372be5a78a3a961b070",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Computing (Software Engineering)",
@@ -3286,7 +3622,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "54b68281f8993d1791947de4fafe811f31af38787046a6b9259ab5c53d371757",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Computing (Visual Computing and Robotics)",
@@ -3346,7 +3699,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "8774cf40dc0b2b568fce936b0c6652c0b012e958b641895cc634188d42396be3",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Computing",
@@ -3621,7 +3991,36 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "5b6e5cdd4b5fbd7635a7efb5d58d57f322d5ce9628da4f90383562219ad6a70b",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "personal_statement",
+      "note": "emphasise interest in biomedical aspects of data science",
+      "quote": "In your personal statement and CV, please emphasise why you are interested in biomedical aspects of data science.",
+      "check": "ok"
+     },
+     {
+      "type": "cv",
+      "note": "emphasise interest in biomedical aspects of data science",
+      "quote": "In your personal statement and CV, please emphasise why you are interested in biomedical aspects of data science.",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "one from the most recent academic institution",
+      "quote": "Please check your account to ensure that references have been submitted. Your application will not go to the admissions tutor without two references, one of them from your most recent academic institution.",
+      "source_sha256": "89d0eb8c32cc8926cb321028ca2809fd671c4ca7722bb974a8ddf4884c779e5c",
+      "source_url": "https://www.imperial.ac.uk/metabolism-digestion-reproduction/study/postgraduate-taught/bmr-admissions-faq/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Design with Behaviour Science",
@@ -4512,7 +4911,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "20dfdbf7afd01020a48ca99af9e72e88c9c3d048d3d8f457ff2ccfc5e38ce4b2",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Environmental Engineering with Data Science",
@@ -4572,7 +4988,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "d33108ad8a985d96e12b2638c15e15e83c45204f6075afbc3e286d18ff83c7a4",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Environmental Engineering",
@@ -5173,7 +5606,68 @@
      "summary_sha": "585f5c17a1d2e2d8"
     }
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "f1069d26bd2d48f2d9f922685d1968ffd995279108444e17cd50425daf2b65e3",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "test_score",
+      "note": "GMAT or GRE (the admissions page also accepts the Executive Assessment); not needed if a waiver is granted",
+      "quote": "You are required to submit a valid GMAT or GRE score as part of your application for the Full-Time MBA.",
+      "check": "ok"
+     },
+     {
+      "type": "cv",
+      "quote": "current CV (view CV template for guidance)",
+      "source_sha256": "3a26ffef436a48fa7f70610980ace36e81c661274181665fe449703ce9e5cc4a",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/mba/full-time-mba/",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "quote": "personal statement (see blog for tips on how to write a personal statement)",
+      "source_sha256": "3a26ffef436a48fa7f70610980ace36e81c661274181665fe449703ce9e5cc4a",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/mba/full-time-mba/",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "note": "complete degree transcripts; English translation if necessary",
+      "quote": "complete degree transcripts with English translation if necessary (view international entry requirements)",
+      "source_sha256": "3a26ffef436a48fa7f70610980ace36e81c661274181665fe449703ce9e5cc4a",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/mba/full-time-mba/",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "professional referees, contact details; one recommended to be the current line manager",
+      "quote": "You will need to share the contact details of two professional referees. We recommend that one of the referees is your current line manager.",
+      "source_sha256": "3a26ffef436a48fa7f70610980ace36e81c661274181665fe449703ce9e5cc4a",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/mba/full-time-mba/",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "essays answering the programme's set questions: MBA impact on career, why Imperial Business School, Imperial's values; character limits apply",
+      "quote": "essay questions",
+      "source_sha256": "3a26ffef436a48fa7f70610980ace36e81c661274181665fe449703ce9e5cc4a",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/mba/full-time-mba/",
+      "check": "ok"
+     },
+     {
+      "type": "language_score",
+      "note": "if required: degree not awarded in a qualifying English-speaking country (TOEFL, IELTS)",
+      "quote": "English language scores (if required i.e. TOEFL, IELTS)",
+      "source_sha256": "3a26ffef436a48fa7f70610980ace36e81c661274181665fe449703ce9e5cc4a",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/mba/full-time-mba/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Physics with Fusion and Plasma Physics",
@@ -5476,7 +5970,30 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "329589039d5dd80281ae662dfa4b69e1cc548f3b00fb45000bee844658ea0741",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "evidence of a good quantitative background (A-Level Mathematics or mathematics in the degree) and of coding experience",
+      "quote": "Evidence of a good quantitative background (a minimum of a grade A in A-Level Mathematics or evidence of mathematics programmes in your undergraduate degree) and coding experience will also be required.",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Geological Engineering",
@@ -5667,7 +6184,79 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "6af252461b9a22661b493f3a39721b6b69837bc4e9c8af472da1d482c366562d",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "cv",
+      "quote": "current CV (view CV template for guidance);",
+      "source_sha256": "ffcc315ee347664ead9517e2ef9b16071a850befefec3f8c01bc8c39be57d71a",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/global-health-management/",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "set essay questions: career plans after graduation, why Imperial Business School, Imperial's values; word limits apply",
+      "quote": "personal statement questions (see blog for tips on how to write a personal statement);",
+      "source_sha256": "ffcc315ee347664ead9517e2ef9b16071a850befefec3f8c01bc8c39be57d71a",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/global-health-management/",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "note": "complete degree transcripts; English translation if necessary",
+      "quote": "complete degree transcripts with English translation if necessary (view international entry requirements);",
+      "source_sha256": "ffcc315ee347664ead9517e2ef9b16071a850befefec3f8c01bc8c39be57d71a",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/global-health-management/",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "two academic referees, or one academic and one professional; contact details with company/business email",
+      "quote": "You will need to share the contact details of two academic referees or one academic and one professional referee.",
+      "source_sha256": "ffcc315ee347664ead9517e2ef9b16071a850befefec3f8c01bc8c39be57d71a",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/global-health-management/",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "career planning questions",
+      "quote": "career planning questions, a quantitative experience statement and programming/computer software experience (if applicable);",
+      "source_sha256": "ffcc315ee347664ead9517e2ef9b16071a850befefec3f8c01bc8c39be57d71a",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/global-health-management/",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "quantitative experience statement; programming/computer software experience, if applicable",
+      "quote": "career planning questions, a quantitative experience statement and programming/computer software experience (if applicable);",
+      "source_sha256": "ffcc315ee347664ead9517e2ef9b16071a850befefec3f8c01bc8c39be57d71a",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/global-health-management/",
+      "check": "ok"
+     },
+     {
+      "type": "language_score",
+      "note": "if required: degree not awarded in a qualifying English-speaking country (TOEFL, IELTS etc.)",
+      "quote": "English language scores if required (i.e. TOEFL, IELTS etc.);",
+      "source_sha256": "ffcc315ee347664ead9517e2ef9b16071a850befefec3f8c01bc8c39be57d71a",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/global-health-management/",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "optional: GMAT or GRE, not mandatory but can strengthen the application",
+      "quote": "GMAT/GRE is not a mandatory requirement, however, it can enhance the strength of your application.",
+      "source_sha256": "ffcc315ee347664ead9517e2ef9b16071a850befefec3f8c01bc8c39be57d71a",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/global-health-management/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MBA Global Online MBA",
@@ -5694,7 +6283,15 @@
      "summary_sha": "585f5c17a1d2e2d8"
     }
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "cc8a09f1ef939e58573d36bea0f44c73101c56f69901d0df327769e81f01fd85",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [],
+    "unread": "The Business School admissions page that the course page links to for the application process returned HTTP 404, so its list of documents was not read."
+   }
   },
   {
    "name": "MRes Green Chemistry: Energy and the Environment",
@@ -5832,7 +6429,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "5c4e472a2038168728a7604d2da0302190b8b22dfe5f7d74544f1de7267aa582",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Health Policy",
@@ -6136,7 +6750,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "3d96f579ed0927d3bd628e161bda9af0ce42e51e1c8ae318468391096835ed01",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Immunology",
@@ -6301,7 +6932,79 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "e8f34827b3e7505fffbee3b81ae5baa170dbd01aa1db6830bf609dfe8de80d2d",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "cv",
+      "quote": "current CV (view CV template for guidance);",
+      "source_sha256": "13081797ee929717c87b7a038a009e42df76eeda0e40303857ca921dfd82c74d",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/innovation-entrepreneurship-management/",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "set essay questions: career plans after graduation, why Imperial Business School, Imperial's values; word limits apply",
+      "quote": "personal statement questions (see blog for tips on how to write a personal statement);",
+      "source_sha256": "13081797ee929717c87b7a038a009e42df76eeda0e40303857ca921dfd82c74d",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/innovation-entrepreneurship-management/",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "note": "complete degree transcripts; English translation if necessary",
+      "quote": "complete degree transcripts with English translation if necessary (view international entry requirements);",
+      "source_sha256": "13081797ee929717c87b7a038a009e42df76eeda0e40303857ca921dfd82c74d",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/innovation-entrepreneurship-management/",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "two academic referees, or one academic and one professional; contact details with company/business email",
+      "quote": "You will need to share the contact details of two academic referees or one academic and one professional referee.",
+      "source_sha256": "13081797ee929717c87b7a038a009e42df76eeda0e40303857ca921dfd82c74d",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/innovation-entrepreneurship-management/",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "career planning questions",
+      "quote": "career planning questions, a quantitative experience statement and programming/computer software experience (if applicable);",
+      "source_sha256": "13081797ee929717c87b7a038a009e42df76eeda0e40303857ca921dfd82c74d",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/innovation-entrepreneurship-management/",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "quantitative experience statement; programming/computer software experience, if applicable",
+      "quote": "career planning questions, a quantitative experience statement and programming/computer software experience (if applicable);",
+      "source_sha256": "13081797ee929717c87b7a038a009e42df76eeda0e40303857ca921dfd82c74d",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/innovation-entrepreneurship-management/",
+      "check": "ok"
+     },
+     {
+      "type": "language_score",
+      "note": "if required: degree not awarded in a qualifying English-speaking country (TOEFL, IELTS etc.)",
+      "quote": "English language scores if required (i.e. TOEFL, IELTS etc.);",
+      "source_sha256": "13081797ee929717c87b7a038a009e42df76eeda0e40303857ca921dfd82c74d",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/innovation-entrepreneurship-management/",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "optional: GMAT or GRE, not mandatory but can strengthen the application",
+      "quote": "GMAT/GRE is not a mandatory requirement, however, it can enhance the strength of your application.",
+      "source_sha256": "13081797ee929717c87b7a038a009e42df76eeda0e40303857ca921dfd82c74d",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/innovation-entrepreneurship-management/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Investment and Wealth Management",
@@ -6370,7 +7073,79 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "d6656bf7f16e8aa92ee35bd9f37f6d3d94b62cbbd90f917f940bbc179f3eda03",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "cv",
+      "quote": "current CV (view CV template for guidance);",
+      "source_sha256": "3d0ae78c17ae7ea277be1cbea38e170ac8cdbeb9b010be343ef2fb4f520dbe3e",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/investment-wealth-management/",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "set essay questions: career plans after graduation, why Imperial Business School, Imperial's values; word limits apply",
+      "quote": "personal statement questions (see blog for tips on how to write a personal statement);",
+      "source_sha256": "3d0ae78c17ae7ea277be1cbea38e170ac8cdbeb9b010be343ef2fb4f520dbe3e",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/investment-wealth-management/",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "note": "complete degree transcripts; English translation if necessary",
+      "quote": "complete degree transcripts with English translation if necessary (view international entry requirements);",
+      "source_sha256": "3d0ae78c17ae7ea277be1cbea38e170ac8cdbeb9b010be343ef2fb4f520dbe3e",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/investment-wealth-management/",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "two academic referees, or one academic and one professional; contact details with company/business email",
+      "quote": "You will need to share the contact details of two academic referees or one academic and one professional referee.",
+      "source_sha256": "3d0ae78c17ae7ea277be1cbea38e170ac8cdbeb9b010be343ef2fb4f520dbe3e",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/investment-wealth-management/",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "career planning questions",
+      "quote": "career planning questions, a quantitative experience statement and programming/computer software experience (if applicable);",
+      "source_sha256": "3d0ae78c17ae7ea277be1cbea38e170ac8cdbeb9b010be343ef2fb4f520dbe3e",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/investment-wealth-management/",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "quantitative experience statement; programming/computer software experience, if applicable",
+      "quote": "career planning questions, a quantitative experience statement and programming/computer software experience (if applicable);",
+      "source_sha256": "3d0ae78c17ae7ea277be1cbea38e170ac8cdbeb9b010be343ef2fb4f520dbe3e",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/investment-wealth-management/",
+      "check": "ok"
+     },
+     {
+      "type": "language_score",
+      "note": "if required: degree not awarded in a qualifying English-speaking country (TOEFL, IELTS etc.)",
+      "quote": "English language scores if required (i.e. TOEFL, IELTS etc.);",
+      "source_sha256": "3d0ae78c17ae7ea277be1cbea38e170ac8cdbeb9b010be343ef2fb4f520dbe3e",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/investment-wealth-management/",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "optional: GMAT or GRE, not mandatory but can strengthen the application",
+      "quote": "GMAT/GRE is not a mandatory requirement, however, it can enhance the strength of your application.",
+      "source_sha256": "3d0ae78c17ae7ea277be1cbea38e170ac8cdbeb9b010be343ef2fb4f520dbe3e",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/investment-wealth-management/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Machine Learning and Data Science (Online)",
@@ -6405,7 +7180,24 @@
      "summary_sha": "585f5c17a1d2e2d8"
     }
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "8a7502cd6b134372e0c5f731dc25867646396d92d409f0e72fd42ef85520f0de",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MRes Machine Learning and Big Data in the Physical Sciences",
@@ -6466,7 +7258,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "c5587fd57a0c86fb421d7f7e071f0c9e36e0c5ee8f575d723e0c41a926e00df1",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc in Management",
@@ -6535,7 +7344,22 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "b87176e58653b3b779be827fbb84b0f00b14ffd6904022d7c5120c57202861cb",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "test_score",
+      "note": "optional: GMAT or GRE recommended, not obligatory with evidence of good quantitative achievement",
+      "quote": "GMAT or GRE are recommended but not obligatory if you can provide evidence of good quantitative achievement.",
+      "check": "ok"
+     }
+    ],
+    "unread": "The Business School admissions page that the course page links to for the application process returned HTTP 404, so its list of documents was not read."
+   }
   },
   {
    "name": "MSc Mathematics and Finance",
@@ -6596,7 +7420,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "d03db387e15344c6a039cbaf24067c713bde91e61de7163eec48e3289ca93b32",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Medical Device Design and Entrepreneurship",
@@ -8110,7 +8951,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "c78e724976b7d4dbffc1b7a58fc041663036a32c76950a6449aaaa48d9bf4188",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MPH Master of Public Health",
@@ -8414,7 +9272,30 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "1b1bc7fe3efb0c13cb063f332da16e7146ca3bf53a58b416710711ece76ec3de",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "evidence of a good quantitative background (A-Level Mathematics or mathematics in the degree) and of coding experience",
+      "quote": "Evidence of a good quantitative background (a minimum of a grade A in A-Level Mathematics, or evidence of mathematics programmes in your undergraduate degree) and coding experience are also required.",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Reproductive and Developmental Biology",
@@ -8909,7 +9790,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "6beb186837d7d4ea74e849363357dd2e876faf909aebaa5988e43d8b6a41aa9a",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Statistics (Applied Statistics)",
@@ -9031,7 +9929,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "a855a2ce35cf82c8a3b42d620c0b044c2c0d9c4c5099e7ec0d5a9992e63c2989",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Statistics (Statistical Finance)",
@@ -9092,7 +10007,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "ae45e6a96c6de650e63c3a45a0105e04fbb018ee29f8b0f65a4696ecadde1344",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Statistics (Theory and Methods)",
@@ -9283,7 +10215,79 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "f3a8c12c95881eeaab58ce92469528ff54ab3064f328bd1671b322c8d7150266",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "cv",
+      "quote": "current CV (view CV template for guidance);",
+      "source_sha256": "a555b26fe41a6d0380e89e3cca609799f3c263b2f2f6288800ae2b66b9c77cba",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/strategic-marketing-online/",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "set essay questions: career plans after graduation, why Imperial Business School, Imperial's values; word limits apply",
+      "quote": "personal statement questions (see blog for tips on how to write a personal statement);",
+      "source_sha256": "a555b26fe41a6d0380e89e3cca609799f3c263b2f2f6288800ae2b66b9c77cba",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/strategic-marketing-online/",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "note": "complete degree transcripts; English translation if necessary",
+      "quote": "complete degree transcripts with English translation if necessary (view international entry requirements);",
+      "source_sha256": "a555b26fe41a6d0380e89e3cca609799f3c263b2f2f6288800ae2b66b9c77cba",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/strategic-marketing-online/",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "two academic referees, or one academic and one professional; contact details with company/business email",
+      "quote": "You will need to share the contact details of two academic referees or one academic and one professional referee.",
+      "source_sha256": "a555b26fe41a6d0380e89e3cca609799f3c263b2f2f6288800ae2b66b9c77cba",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/strategic-marketing-online/",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "career planning questions",
+      "quote": "career planning questions, a quantitative experience statement and programming/computer software experience (if applicable);",
+      "source_sha256": "a555b26fe41a6d0380e89e3cca609799f3c263b2f2f6288800ae2b66b9c77cba",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/strategic-marketing-online/",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "quantitative experience statement; programming/computer software experience, if applicable",
+      "quote": "career planning questions, a quantitative experience statement and programming/computer software experience (if applicable);",
+      "source_sha256": "a555b26fe41a6d0380e89e3cca609799f3c263b2f2f6288800ae2b66b9c77cba",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/strategic-marketing-online/",
+      "check": "ok"
+     },
+     {
+      "type": "language_score",
+      "note": "if required: degree not awarded in a qualifying English-speaking country (TOEFL, IELTS etc.)",
+      "quote": "English language scores if required (i.e. TOEFL, IELTS etc.);",
+      "source_sha256": "a555b26fe41a6d0380e89e3cca609799f3c263b2f2f6288800ae2b66b9c77cba",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/strategic-marketing-online/",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "optional: GMAT or GRE, not mandatory but can strengthen the application",
+      "quote": "GMAT/GRE is not a mandatory requirement, however, it can enhance the strength of your application.",
+      "source_sha256": "a555b26fe41a6d0380e89e3cca609799f3c263b2f2f6288800ae2b66b9c77cba",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/strategic-marketing-online/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Strategic Marketing",
@@ -9352,7 +10356,79 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "59728c465cb8775c8792fc4b9725b1583dee9f3d2dc2cc0e7b98923e58cfb124",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "cv",
+      "quote": "current CV (view CV template for guidance);",
+      "source_sha256": "423a27bb3a8f5c4901fbb17604efd074d256d09c43cde6faeea5a965af014aaa",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/strategic-marketing/",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "set essay questions: career plans after graduation, why Imperial Business School, Imperial's values; word limits apply",
+      "quote": "personal statement questions (see blog for tips on how to write a personal statement);",
+      "source_sha256": "423a27bb3a8f5c4901fbb17604efd074d256d09c43cde6faeea5a965af014aaa",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/strategic-marketing/",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "note": "complete degree transcripts; English translation if necessary",
+      "quote": "complete degree transcripts with English translation if necessary (view international entry requirements);",
+      "source_sha256": "423a27bb3a8f5c4901fbb17604efd074d256d09c43cde6faeea5a965af014aaa",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/strategic-marketing/",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "two academic referees, or one academic and one professional; contact details with company/business email",
+      "quote": "You will need to share the contact details of two academic referees or one academic and one professional referee.",
+      "source_sha256": "423a27bb3a8f5c4901fbb17604efd074d256d09c43cde6faeea5a965af014aaa",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/strategic-marketing/",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "career planning questions",
+      "quote": "career planning questions, a quantitative experience statement and programming/computer software experience (if applicable);",
+      "source_sha256": "423a27bb3a8f5c4901fbb17604efd074d256d09c43cde6faeea5a965af014aaa",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/strategic-marketing/",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "quantitative experience statement; programming/computer software experience, if applicable",
+      "quote": "career planning questions, a quantitative experience statement and programming/computer software experience (if applicable);",
+      "source_sha256": "423a27bb3a8f5c4901fbb17604efd074d256d09c43cde6faeea5a965af014aaa",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/strategic-marketing/",
+      "check": "ok"
+     },
+     {
+      "type": "language_score",
+      "note": "if required: degree not awarded in a qualifying English-speaking country (TOEFL, IELTS etc.)",
+      "quote": "English language scores if required (i.e. TOEFL, IELTS etc.);",
+      "source_sha256": "423a27bb3a8f5c4901fbb17604efd074d256d09c43cde6faeea5a965af014aaa",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/strategic-marketing/",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "optional: GMAT or GRE, not mandatory but can strengthen the application",
+      "quote": "GMAT/GRE is not a mandatory requirement, however, it can enhance the strength of your application.",
+      "source_sha256": "423a27bb3a8f5c4901fbb17604efd074d256d09c43cde6faeea5a965af014aaa",
+      "source_url": "https://www.imperial.ac.uk/business-school/study/masters/strategic-marketing/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MRes Structural Biology",
@@ -9473,7 +10549,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "c5fa7698c3e2f3f4a40d10f9188823b18a2d7de5c08f039bde92571586183a6b",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Sustainability, Environmental Policy and Innovation",
@@ -9550,7 +10643,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "1598b51fa8dbce0a59b3df709f251a9878cee138c2e7d18c7fba46f1c4be4a86",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Sustainable Agriculture and Technology",
@@ -10052,7 +11162,24 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "2e4c74768f8f34f0810dd7585f5fdeec7238893f0f316fcb8c7bb43ba2758a0d",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "recommendation",
+      "count": 2,
+      "note": "details of two referees given on the application",
+      "quote": "You will need to provide the details of two referees on your application.",
+      "source_sha256": "0529be7baf18fdf333f760f858694082ae5a7c560e4c3e07f229b8e65deec8e3",
+      "source_url": "https://www.imperial.ac.uk/study/apply/postgraduate-taught/application-process/",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MSc Transport",
@@ -10140,7 +11267,15 @@
      "summary_sha": "585f5c17a1d2e2d8"
     }
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "c7616853d9ba1fa12628df637852982b121a6767123591f25c207306339bd49d",
+    "extractor": "claude-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [],
+    "unread": "The Business School admissions page that the course page links to for the application process returned HTTP 404, so its list of documents was not read."
+   }
   }
  ],
  "verification": {

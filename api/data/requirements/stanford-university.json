@@ -68,7 +68,48 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "8481be6dc51de146b9ec0537c0e27c92b63a0754a71032b600a6f2b5a9fab164",
+    "extractor": "claude-opus-5.5-subagent (linked documents page)",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "transcript",
+      "note": "unofficial transcripts from every college or university attended; official copies after accepting an offer",
+      "quote": "We require unofficial transcripts be uploaded to your application from every college/university you have enrolled.",
+      "source_sha256": "ffbe27491b33e0e751bf4cd0e45c412d461af41278688ed9c5398636e8fc66ce",
+      "source_url": "https://ee.stanford.edu/admissions/required-materials",
+      "check": "ok"
+     },
+     {
+      "type": "language_score",
+      "note": "TOEFL iBT or IELTS Academic, unless the waiver criteria are met",
+      "quote": "If you do not meet the waiver criteria, you must submit an official score from the Test of English as a Foreign Language Internet-Based Test (TOEFL iBT) or the International English Language Testing System Academic Test (IELTS Academic) that meets the university’s minimum score for admission consideration.",
+      "source_sha256": "ffbe27491b33e0e751bf4cd0e45c412d461af41278688ed9c5398636e8fc66ce",
+      "source_url": "https://ee.stanford.edu/admissions/required-materials",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "statement of purpose, not more than two pages single-spaced",
+      "quote": "The statement of purpose should not exceed two pages, single-spaced.",
+      "source_sha256": "ffbe27491b33e0e751bf4cd0e45c412d461af41278688ed9c5398636e8fc66ce",
+      "source_url": "https://ee.stanford.edu/admissions/required-materials",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 3,
+      "note": "academic references strongly preferred",
+      "quote": "We require a minimum and maximum of 3 letters of recommendation (the application system will not permit you to enter more than 4 recommenders).",
+      "source_sha256": "ffbe27491b33e0e751bf4cd0e45c412d461af41278688ed9c5398636e8fc66ce",
+      "source_url": "https://ee.stanford.edu/admissions/required-materials",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MS in Management Science and Engineering",
@@ -272,7 +313,58 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "d808ce73440a31262d15b07fb6aef012a7686859212392cc64382e0bc435cac1",
+    "extractor": "claude-opus-5.5-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "personal_statement",
+      "note": "personal statement or statement of purpose; typed, single-spaced, no longer than two pages, full name and program on each page",
+      "quote": "Your statement should be typed, single-spaced, and no longer than two pages, ensuring that your full name and the program to which you are applying is on each page.",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "note": "uploaded copies are unofficial and suffice for review; official transcripts once admission is accepted",
+      "quote": "For each institution you list below, upload your transcript.",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "note": "institution-produced or certified translation, with the original-language documents, if not in English",
+      "quote": "If the documents are not in English, then institution-produced or certified translations are required, in addition to the official original-language documents.",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 3,
+      "note": "academic or professional references; a faculty member of the last school attended full-time among them unless out of school for a long time",
+      "quote": "Three letters of recommendation are required.",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "GRE General Test; self-reported scores suffice for initial review; not required of doctoral degree holders",
+      "quote": "The GRE General Test is required for all applicants to the Statistics MS program, including the Data Science subplan.",
+      "check": "ok"
+     },
+     {
+      "type": "cv",
+      "note": "research experience, if any, listed in it in order of significance",
+      "quote": "If you have prior research experience, provide details about each experience below. List experiences in order of significance to you, with the most meaningful experience listed first. (Include in the resume/CV.)",
+      "check": "ok"
+     },
+     {
+      "type": "other",
+      "note": "combined PDF listing preparatory courses taken at other institutions (online certificates, extension programs); optional",
+      "quote": "Applicants can upload a combined PDF file that lists any institution/organization that you have taken any preparatory courses that apply to the degree you are applying to, such as online certificate programs; extension school programs/continuing education, etc.",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MS in Computational and Mathematical Engineering (General track)",
@@ -386,7 +478,79 @@
      }
     ]
    },
-   "status": "待人工"
+   "status": "待人工",
+   "materials": {
+    "snapshot_sha256": "08ff01e3a755fce447049d4378fcbb5f3e1108507c96b8b1fdae70374963fa69",
+    "extractor": "claude-opus-5.5-subagent (linked documents page)",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "transcript",
+      "note": "unofficial transcript for each institution attended full-time for at least a year; official transcripts/degree conferral documents after accepting an offer",
+      "quote": "You are required to upload a copy of your unofficial transcript onto the online application for all institutions you have attended for at least a year as a full time student (a PDF generated from an electronic document is strongly preferred; a scanned copy of physical documents is accepted).",
+      "source_sha256": "a72bca1c1ec58e2a37a46a9049f225ffed1d7cb8262dc98019b73382078aa6c9",
+      "source_url": "https://icme.stanford.edu/academics-admission/icme-graduate-program-application",
+      "check": "ok"
+     },
+     {
+      "type": "transcript",
+      "note": "optional, for attendance of less than a year if the coursework is relevant",
+      "quote": "You may upload copies of transcripts for attendance less than a year if you consider the coursework to be relevant for the program.",
+      "source_sha256": "a72bca1c1ec58e2a37a46a9049f225ffed1d7cb8262dc98019b73382078aa6c9",
+      "source_url": "https://icme.stanford.edu/academics-admission/icme-graduate-program-application",
+      "check": "ok"
+     },
+     {
+      "type": "cv",
+      "quote": "Additionally, ICME requires a CV/resume to be uploaded for a complete application.",
+      "source_sha256": "a72bca1c1ec58e2a37a46a9049f225ffed1d7cb8262dc98019b73382078aa6c9",
+      "source_url": "https://icme.stanford.edu/academics-admission/icme-graduate-program-application",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "count": 3,
+      "note": "academic or professional references; a letter from a university professor strongly recommended; an optional backup recommender may be registered",
+      "quote": "Three letters of recommendation are required.",
+      "source_sha256": "a72bca1c1ec58e2a37a46a9049f225ffed1d7cb8262dc98019b73382078aa6c9",
+      "source_url": "https://icme.stanford.edu/academics-admission/icme-graduate-program-application",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "statement of purpose (MS); maximum recommended length 1,000 words",
+      "quote": "Describe succinctly your reasons for applying to the proposed program at Stanford, preparation for this field of study, research interests, future career plans, and other aspects of your background and interests that may aid the admission committee in evaluating your aptitude and motivation for graduate study. The maximum recommended length is 1,000 words.",
+      "source_sha256": "a72bca1c1ec58e2a37a46a9049f225ffed1d7cb8262dc98019b73382078aa6c9",
+      "source_url": "https://icme.stanford.edu/academics-admission/icme-graduate-program-application",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "Enriching the Learning Community statement; not more than 500 words",
+      "quote": "Your statement should not exceed 500 words in length.",
+      "source_sha256": "a72bca1c1ec58e2a37a46a9049f225ffed1d7cb8262dc98019b73382078aa6c9",
+      "source_url": "https://icme.stanford.edu/academics-admission/icme-graduate-program-application",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "required short answer: explain your goals at Stanford to a relative",
+      "quote": "Select a relative and explain to them your goals and aspirations during your time at Stanford.",
+      "source_sha256": "a72bca1c1ec58e2a37a46a9049f225ffed1d7cb8262dc98019b73382078aa6c9",
+      "source_url": "https://icme.stanford.edu/academics-admission/icme-graduate-program-application",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "required short answer (MS): career goals and how the program helps",
+      "quote": "What are your career goals? How do you see the CME-MS program helping you achieve those goals?",
+      "source_sha256": "a72bca1c1ec58e2a37a46a9049f225ffed1d7cb8262dc98019b73382078aa6c9",
+      "source_url": "https://icme.stanford.edu/academics-admission/icme-graduate-program-application",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "MS in Computational and Mathematical Engineering (Imaging Sciences track)",
@@ -756,7 +920,67 @@
      }
     ]
    },
-   "status": "机器核对"
+   "status": "机器核对",
+   "materials": {
+    "snapshot_sha256": "92266dd66da1ce1daae02957c96a3e119a89773b5bb0ed8e1956d5d48c7a90b7",
+    "extractor": "claude-opus-5.5-subagent",
+    "extracted_at": "2026-12-02",
+    "rejected": 0,
+    "items": [
+     {
+      "type": "transcript",
+      "note": "unofficial copies; official copies only if admitted",
+      "quote": "Upload unofficial copies of your transcripts with your application and we will only request official copies if you’re admitted.",
+      "check": "ok"
+     },
+     {
+      "type": "test_score",
+      "note": "GMAT or GRE",
+      "quote": "All applicants must submit a valid GMAT or GRE score, and some applicants must also demonstrate English proficiency through the TOEFL, PTE, or IELTS.",
+      "check": "ok"
+     },
+     {
+      "type": "language_score",
+      "note": "TOEFL, IELTS or PTE, if any undergraduate courses were taught in a language other than English, unless a graduate program taught exclusively in English was completed afterwards",
+      "quote": "If your university taught any undergraduate courses (other than foreign language classes) in a language other than English, you will need to take the TOEFL, IELTS, or PTE unless you subsequently completed a graduate program taught exclusively in English.",
+      "check": "ok"
+     },
+     {
+      "type": "cv",
+      "note": "standard letter size",
+      "quote": "Your resume should be standard letter sized (A4/ 8.5” x 11”).",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "essay: What matters most to you, and why? (up to 650 words)",
+      "quote": "You may write up to 650 words for the first essay (“What matters most to you, and why?”) and up to 350 words for the second essay (“Why Stanford for you?”).",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "essay: Why Stanford for you? (350 words)",
+      "quote": "Essay 2: Why Stanford for you? (350 words)",
+      "source_sha256": "6f436d14fcf4b425c2659ad78f9640b3385091f6518e73d497420640c328002c",
+      "source_url": "https://www.gsb.stanford.edu/sites/default/files/2026-06/Stanford-Admissions-Checklist.pdf",
+      "check": "ok"
+     },
+     {
+      "type": "recommendation",
+      "note": "recommenders who know your work well and can speak to how you lead, collaborate and grow",
+      "quote": "Choose recommenders who can speak to how you lead, collaborate, and grow—they should know your work well enough to provide specific examples",
+      "check": "ok"
+     },
+     {
+      "type": "personal_statement",
+      "note": "optional short answer: a significant impact you created; up to 1,200 characters",
+      "quote": "Short Answer Question* – Think about a time in the last five years when you’ve created a significant impact, whether in professional, extracurricular, civic, or academic settings. What was the situation, what did you do, and what was the impact? (Up to 1,200 characters)",
+      "source_sha256": "6f436d14fcf4b425c2659ad78f9640b3385091f6518e73d497420640c328002c",
+      "source_url": "https://www.gsb.stanford.edu/sites/default/files/2026-06/Stanford-Admissions-Checklist.pdf",
+      "check": "ok"
+     }
+    ]
+   }
   },
   {
    "name": "Stanford MSx Program (one-year MS in Management for experienced leaders), Graduate School of Business",
