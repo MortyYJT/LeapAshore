@@ -152,6 +152,17 @@ From PR #102 (`api/app/agent/model_key.py`). Nothing is configured on the server
 - Do not turn on anything that records request headers or model calls in the api (an access log with headers, `LANGSMITH_TRACING`, `OPENAI_LOG=debug`) without checking it against `api/tests/test_model_key.py` first.
 - After a deploy: a signed-out `POST /api/advisor/chat` with `Authorization: Bearer <made-up key>` and `X-Model-Provider: deepseek` answers 401, and `... logs api` and `... logs caddy` do not contain the made-up key.
 
+## Observability
+
+From `openspec/changes/observability` (#110).
+
+- **Run records**: every advisor turn and confirm writes one row to `advisor_runs` (timing, outcome, error code, intent, tokens, estimated cost, tool names and failures, own-key flag, request id). No message text, no subject. The daily clean-up deletes rows older than 180 days. `select outcome, error_code, count(*) from advisor_runs where started_at > now() - interval '1 day' group by 1, 2;`
+- **Request ids**: every API response has `X-Request-ID`, and the api's warnings and errors print it in brackets. A run record's `request_id` finds its log lines: `... logs api | grep <id>`.
+- **Admin status**: `https://leapashore.mortyyjt.site/admin` shows "运行状况" (`GET /api/admin/status`) to admins only. Grant the owner the role once they have signed in: `... exec -T api python -m app.roles grant <the owner's sign-in email>` (ask for the email; never write it into the repository).
+- **Alerts**: set `ALERT_EMAIL=<owner's address>` in `deploy/.env` and recreate api, worker and beat (`... up -d --force-recreate --no-deps api worker beat`). Mailed through the SMTP settings, at most once per kind per hour: `5xx` (10 responses ≥ 500 within 5 minutes, `ALERT_5XX_THRESHOLD`), `model_account` (the provider refused the site's account for money), `reminders` (the reminder run failed, or an email ended `failed` or `uncertain`). Without `ALERT_EMAIL` they are only logged (`alert <kind>:`) and listed on the status page (last 20, in Redis).
+- **Langfuse**: put `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and, for a US project, `LANGFUSE_BASE_URL=https://us.cloud.langfuse.com` in `deploy/.env`, then recreate api. Check without printing: `... exec -T api python -c "from app.telemetry import tracing; print(tracing.enabled())"`. The privacy page reads `GET /api/advisor/status` and says whether it is on. Only turns on the site's model account are traced; no account id, client id or email is sent, and emails and key-shaped strings are masked.
+- **Uptime**: `.github/workflows/uptime.yml` checks `/api/health` and `/` every 15 minutes from GitHub and opens one issue labelled `uptime` per outage (GitHub mails the owner), closing it when the site answers. Schedules can run late and pause after 60 days without repository activity.
+
 ## Pitfalls on the server
 
 - In a `while read` loop, `docker compose exec -T` needs `< /dev/null`, otherwise exec swallows the loop's input (on 10-30 the school merge first ran only the first group).

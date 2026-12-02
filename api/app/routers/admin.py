@@ -1,6 +1,7 @@
 """Admin endpoints. Admin accounts only: 401 without a session, 403 otherwise and in anonymous mode.
 
     GET  /api/admin/me
+    GET  /api/admin/status                       the running state: counts only (openspec observability)
     GET  /api/admin/verification?status=unverified|verified|all&q=&limit=&offset=
     GET  /api/admin/verification/{source_id}
     POST /api/admin/verification/{source_id}/verify  {"contentSha256": "<the version read>", "digest": "<the view's>"}
@@ -24,6 +25,7 @@ from app.db import get_session
 from app.deps import require_admin
 from app.models.account import Account
 from app.services import knowledge_gaps as kg
+from app.services import status as running
 from app.services import source_verification as sv
 from app.services.refusals import Refused
 
@@ -52,6 +54,11 @@ def _refused(error: Refused) -> HTTPException:
 def me(admin: Annotated[Account, Depends(require_admin)]) -> dict:
     """Whether this request is an admin's; the web app's admin pages answer 404 unless this is 200."""
     return {"email": admin.email, "role": admin.role}
+
+
+@router.get("/status")
+def status(_: Annotated[Account, Depends(require_admin)], session: Annotated[Session, Depends(get_session)]) -> dict:
+    return running.snapshot(session)
 
 
 @router.get("/verification")

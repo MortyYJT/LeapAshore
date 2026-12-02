@@ -1,3 +1,4 @@
+from app.models.advisor_run import AdvisorRun
 from app.models.application_plan import ApplicationPlan
 from app.models.account import Account, AuthSession, LoginCode
 from app.models.application import (
@@ -42,6 +43,7 @@ from app.models.task import (
 )
 
 __all__ = [
+    "AdvisorRun",
     "ReminderDelivery",
     "ReminderEmail",
     "ReminderSettings",

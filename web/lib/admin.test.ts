@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { adminErrorMessage, confirmGate, highlightQuotes, verificationQuery, type PageDetail } from "./admin.ts";
+import {
+  adminErrorMessage, confirmGate, highlightQuotes, outcomeRows, seconds, toolFailureRate, verificationQuery, type PageDetail,
+} from "./admin.ts";
 
 test("a quote is marked in the snapshot even when the whitespace differs", () => {
   const text = "Entry requirements\nIELTS 7.0 with\n6.5 in each   component\nApply now";
@@ -60,4 +62,23 @@ test("a refusal reads as the server's sentence, or a plain one by status", () =>
   assert.equal(adminErrorMessage(403, null), "只有管理员账号能用这个页面。");
   assert.equal(adminErrorMessage(401, {}), "需要先登录。");
   assert.equal(adminErrorMessage(500, { detail: [{ msg: "x" }] }), "请求失败（HTTP 500）。");
+});
+
+test("the tool failure rate is unknown without tool calls, never 0%", () => {
+  assert.equal(toolFailureRate({ toolCalls7d: 0, toolFailures7d: 0 }), null);
+  assert.equal(toolFailureRate({ toolCalls7d: 8, toolFailures7d: 1 }), "12.5%");
+  assert.equal(toolFailureRate({ toolCalls7d: 3, toolFailures7d: 0 }), "0%");
+});
+
+test("outcomes read in a fixed order, with labels, and unknown ones keep their name", () => {
+  assert.deepEqual(outcomeRows({ error: 2, ok: 5, weird: 1 }), [
+    { key: "ok", label: "完成", count: 5 },
+    { key: "error", label: "出错", count: 2 },
+    { key: "weird", label: "weird", count: 1 },
+  ]);
+});
+
+test("a latency is shown in seconds, and an unknown one as a dash", () => {
+  assert.equal(seconds(null), "—");
+  assert.equal(seconds(2350), "2.4 秒");
 });

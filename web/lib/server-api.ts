@@ -16,3 +16,16 @@ export function serverProgramPage(query: ProgramQuery) {
 export function serverUniversities() {
   return fetchUniversities(API_ORIGIN);
 }
+
+/** Whether advisor turns are traced in Langfuse now (openspec observability D2); null when the API does not say. */
+export async function serverTracing(): Promise<boolean | null> {
+  try {
+    // A hung API must not hold the privacy page: unknown after three seconds.
+    const response = await fetch(`${API_ORIGIN}/api/advisor/status`, { cache: "no-store", signal: AbortSignal.timeout(3000) });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { tracing?: unknown };
+    return typeof body.tracing === "boolean" ? body.tracing : null;
+  } catch {
+    return null;
+  }
+}

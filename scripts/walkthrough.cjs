@@ -182,6 +182,10 @@ async function adminPass(browser, email, errors) {
     await a.locator("tbody tr").first().waitFor({ timeout: 15000 });
     check("管理页：列出待核验的官方页面", (await a.locator("tbody tr").count()) > 0);
     check("管理页：同一页有知识缺口队列", (await a.getByRole("heading", { name: /知识缺口/ }).count()) === 1);
+    check("管理页：有运行状况一节，列出顾问耗时和每日花费",
+      (await a.getByRole("heading", { name: "运行状况" }).count()) === 1
+        && (await a.getByText("耗时 p50 / p95").count()) === 1
+        && (await a.getByText("每日花费（北京时间）").count()) === 1);
     await layout(a, "管理页");
     await screenshot(a, "admin");
 

@@ -2,11 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { DataAttribution } from "@/components/shell/DataAttribution";
+import { serverTracing } from "@/lib/server-api";
 
 export const metadata: Metadata = { title: "隐私政策 · 鱼跃彼岸" };
+// Whether Langfuse is on is read at request time, so the page says what the server does now.
+export const dynamic = "force-dynamic";
+
+const TRACING_STATE = { true: "目前已开启", false: "目前未开启", null: "目前状态无法读取，按已开启理解" } as const;
 
 /** Privacy policy and data-source attribution. */
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const tracing = await serverTracing();
   return (
     <main className="page privacy">
       <div className="title-row">
@@ -34,6 +40,9 @@ export default function PrivacyPage() {
             <b>和顾问的对话</b>：你发给顾问的消息和它的回答，以及等你确认的选校改动。对话保存在服务器的数据库里，这样服务重启后，等你确认的改动还在。为了限制使用频率和每日用量，服务器按账号（未登录时按匿名标识）和请求来源 IP 记录每次提问的时间和消耗的模型用量（token 数），不记录内容。
           </li>
           <li>
+            <b>顾问的运行记录</b>：每一轮对话记一行：开始时间、耗时、结果（完成、出错、拒答等）、模型用量和估算花费、调用了哪些工具。不记录消息内容，也不记录账号、邮箱或匿名标识，用来看顾问是否正常、花了多少钱。只有管理员能查看。
+          </li>
+          <li>
             <b>顾问答不上的问题</b>：顾问因为没有收录官方数据而拒答时，服务器记下这句提问（最多 500 字）和一个由你的账号（未登录时为匿名标识）加密钥算出的摘要，用来统计哪些学校和项目缺数据、安排补采；不记录账号、邮箱或 IP。只有管理员能查看。
           </li>
           <li>
@@ -57,6 +66,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             <b>DeepSeek（深度求索）</b>：你发给顾问的消息，以及顾问为回答而读取的你的背景、选校组合及个人申请记录（包括轮次、截止日期、来源和材料准备备注），会发送给 DeepSeek 的模型接口生成回答。
+          </li>
+          <li>
+            <b>Langfuse</b>（{TRACING_STATE[String(tracing) as keyof typeof TRACING_STATE]}）：开启时，用本站密钥的顾问对话，每一轮的模型调用、工具调用和检索步骤会发送给 Langfuse（langfuse.com）的云服务，用来排查顾问答错或出错的原因。内容包括你的消息、顾问为回答读取的背景和申请记录，以及它的回答。不发送账号、邮箱或匿名标识；消息里出现的邮箱地址和密钥样式的字符串，发送前替换成「[masked]」。用你自己的模型密钥时不发送。
           </li>
           <li>
             <b>硅基流动（SiliconFlow）</b>：你向顾问问官方录取要求、学费、推荐信或面试时，你发的这条消息的文字会发送给硅基流动的向量接口（模型 BAAI/bge-m3），换成一组数字，用来在已收录的项目和官方页面里找最相关的条目。只发送这条消息的文字，不发送你的背景、选校组合、邮箱或账号信息。
@@ -101,6 +113,7 @@ export default function PrivacyPage() {
           <li>顾问答不上的问题：90 天后删除提问原文和摘要；注销账号时一并删除。只保留不含个人信息的统计（哪所学校、哪个方向、被问了几次）。</li>
           <li>截止提醒的发送记录：截止日期过去 30 天后删除，邮件的发送结果保留 180 天；注销账号时一并删除。</li>
           <li>验证码记录：2 天后删除。过期的登录会话会被定期清理。</li>
+          <li>顾问的运行记录：180 天后删除。发给 Langfuse 的记录按运营者在 Langfuse 的设置保存。</li>
           <li>顾问的限流记录：提问时间在限流窗口过后自动删除（按默认设置最长约 2 小时），每日用量 2 天后自动删除。</li>
         </ul>
       </section>

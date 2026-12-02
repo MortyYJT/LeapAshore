@@ -1,0 +1,54 @@
+name: Uptime
+
+# An outside check of production (openspec/changes/observability D6): a probe on the server cannot see
+# the server down. Every 15 minutes, read /api/health and the home page; when both tries of a run fail,
+# open an issue labelled `uptime` (GitHub mails the owner), and close it once the site answers again.
+# GitHub runs schedules late at busy times and pauses them after 60 days without repository activity.
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: https://leapashore.mortyyjt.site
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check the site
+        id: check
+        run: |
+          check() {
+            [ "$(curl -fsS --max-time 20 "$SITE/api/health" || true)" = '{"status":"ok"}' ] &&
+              curl -fsS --max-time 30 -o /dev/null "$SITE/"
+          }
+          if check; then echo "up=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          sleep 60
+          if check; then echo "up=true" >> "$GITHUB_OUTPUT"; else echo "up=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Open or close the uptime issue
+        env:
+          UP: ${{ steps.check.outputs.up }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh issue list --label uptime --state open --json number -q '.[0].number')
+          now=$(date -u +%Y-%m-%dT%H:%MZ)
+          if [ "$UP" = "true" ]; then
+            [ -z "$open" ] || gh issue close "$open" --comment "Answering again at $now ($RUN_URL)."
+          elif [ -z "$open" ]; then
+            # One issue per outage: no comment every 15 minutes, which would mail the owner each time.
+            gh label create uptime --color B60205 --description "Production did not answer" 2>/dev/null || true
+            gh issue create --label uptime --title "Production is not answering" \
+              --body "$SITE/api/health or $SITE/ failed twice, a minute apart, at $now ($RUN_URL). See docs/deploy.md."
+          fi

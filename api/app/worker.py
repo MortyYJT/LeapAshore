@@ -182,9 +182,14 @@ def embed_programs() -> dict:
 def send_due_reminders() -> dict:
     """Claim today's deadline reminders, then queue one delivery per email (`app.services.reminders`)."""
     from app.services import reminders
+    from app.telemetry import alerts
 
-    with SessionLocal() as session:
-        report = reminders.plan(session, datetime.now(UTC))
+    try:
+        with SessionLocal() as session:
+            report = reminders.plan(session, datetime.now(UTC))
+    except Exception as error:
+        alerts.alert("reminders", f"今天的截止提醒没有排出来：{type(error).__name__}。看 worker 日志。")
+        raise
     for email_id in report["emails"] + report["waiting"]:
         deliver_reminder.delay(email_id)
     return {**report, "emails": len(report["emails"]), "waiting": len(report["waiting"])}
@@ -199,6 +204,10 @@ def deliver_reminder(email_id: str) -> str:
         status = reminders.deliver(session, email_id, datetime.now(UTC))
         if status == "retry":
             deliver_reminder.apply_async((email_id,), countdown=reminders.backoff_delay(reminders.attempts_of(session, email_id)))
+    if status in ("failed", "uncertain"):
+        from app.telemetry import alerts
+
+        alerts.alert("reminders", f"一封提醒邮件 {status}（reminder_emails {email_id}）。看 worker 日志里的 last_error。")
     return status
 
 

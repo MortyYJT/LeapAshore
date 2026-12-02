@@ -43,7 +43,7 @@ from app.agent import halt, model_key, stated, steps
 from app.agent.application_tools import material_names
 from app.agent.checkpoint import TurnLock, thread_id
 from app.agent.graph import graph
-from app.agent.llm import UNAVAILABLE, model_configured, outage
+from app.agent.llm import ACCOUNT, UNAVAILABLE, model_configured, outage
 from app.agent.tools import wrote
 from app.config import settings
 from app.db import SessionLocal
@@ -51,6 +51,7 @@ from app.deps import get_subject, set_client_cookie, subject_cookie_header
 from app.models.program import Program, ProgramDeadline
 from app.net import client_ip
 from app.services import application_records
+from app.telemetry import alerts, request_id, runs, tracing
 
 router = APIRouter(prefix="/api/advisor", tags=["advisor"])
 logger = logging.getLogger(__name__)
@@ -116,15 +117,29 @@ async def _admit(
     return outcome
 
 
-def _config(client_id: str, conversation_id: str, ticket: limits.Ticket | None = None) -> dict:
+def _config(
+    client_id: str, conversation_id: str, ticket: limits.Ticket | None = None, run: runs.Run | None = None
+) -> dict:
     if not _CONVERSATION_ID.match(conversation_id):
         raise HTTPException(422, "conversationId must be 1-40 letters, digits, '-' or '_'")
     # The thread is scoped by the cookie's client id, so one applicant cannot resume another's thread
     # by guessing a conversation id; tools read the same client id from here.
     config: dict = {"configurable": {"thread_id": thread_id(client_id, conversation_id), "client_id": client_id}}
+    callbacks: list = []
     if ticket is not None:
         # Every model call in the turn is charged to the ticket's subject, IP and the site.
-        config["callbacks"] = [limits.UsageRecorder(ticket.subject, ticket.ip)]
+        callbacks.append(limits.UsageRecorder(ticket.subject, ticket.ip))
+    if run is not None:
+        # ... and counted into the turn's run record (openspec observability D1).
+        callbacks.append(runs.RunUsage(run))
+        if not run.own_key:
+            # Traced in Langfuse when keys are set; never on an applicant's own key (D2).
+            traced, metadata = tracing.handler(config["configurable"]["thread_id"], run.kind)
+            if traced is not None:
+                callbacks.append(traced)
+                config["metadata"] = metadata
+    if callbacks:
+        config["callbacks"] = callbacks
     return config
 
 
@@ -142,8 +157,18 @@ async def _on_own_key(key: model_key.ApplicantKey, events: AsyncIterator[str]) -
 _turns: set[asyncio.Task] = set()
 
 
+def _background(work) -> None:
+    """Run `work` without waiting for it, holding the task until it ends."""
+    task = asyncio.ensure_future(work)
+    _turns.add(task)
+    task.add_done_callback(_turns.discard)
+
+
 def _detached(
-    events: AsyncIterator[str], ticket: limits.Ticket, after: Callable[[], Awaitable[None]] | None = None
+    events: AsyncIterator[str],
+    ticket: limits.Ticket,
+    after: Callable[[], Awaitable[None]] | None = None,
+    record: runs.Run | None = None,
 ) -> AsyncIterator[str]:
     """Start the turn now, in its own task, and return a generator that relays its events.
 
@@ -154,19 +179,24 @@ def _detached(
     that disconnects before the response starts streaming means the generator is never read at all,
     and its reservation would then stay on today's counters. A dropped client's events are not read.
     ``after`` runs once the turn has ended and been settled, whatever happened (pruning the thread,
-    releasing a confirm's lock).
+    releasing a confirm's lock). ``record`` reads every event of the turn and is written once it has
+    ended, before ``after``.
     """
     queue: asyncio.Queue[str | None] = asyncio.Queue()
 
     async def run() -> None:
         try:
             async for event in events:
+                if record is not None:
+                    record.see(event)
                 queue.put_nowait(event)
         finally:
             try:
                 await limits.settle(ticket)
             finally:
                 try:
+                    if record is not None:
+                        await runs.save(record)
                     if after is not None:
                         await after()
                 finally:
@@ -468,10 +498,17 @@ async def _stream(graph_input, config: dict, resumed: Resumed | None = None) -> 
                 logger.error("advisor stream failed on an applicant's key: %s\n%s",
                              model_key.kinds(error), model_key.frames(error))
                 yield _event({"type": "error", "code": "advisor_failed", "message": FAILED})
-        elif outage(error):
+        elif kind := outage(error):
             # Expected while the provider is down (an account out of money answers every call with 402):
             # one line, no traceback per turn.
             logger.warning("advisor model unavailable: %s: %s", type(error).__name__, str(error)[:300])
+            if kind == ACCOUNT:
+                # The site's account refused for money: every turn fails until someone tops it up.
+                # Not awaited: the applicant's error event must not wait for the alert's mail.
+                _background(asyncio.to_thread(
+                    alerts.alert, "model_account",
+                    f"顾问的模型账户拒绝了请求（{type(error).__name__}），充值前每一轮都会失败。",
+                ))
             message = UNAVAILABLE + (SAVED_BEFORE_OUTAGE if wrote_something else "")
             yield _event({"type": "error", "code": "model_unavailable", "message": message})
         else:
@@ -596,7 +633,8 @@ async def chat(
         _release(thread, ended)
         raise
     # A turn on the applicant's key is not charged to the owner's counters.
-    config = _config(client_id, body.conversation_id, ticket if key is None else None)
+    record = runs.Run(kind="chat", own_key=key is not None, request_id=request_id.current())
+    config = _config(client_id, body.conversation_id, ticket if key is None else None, record)
     tidy = _tidy(config)
 
     async def after() -> None:
@@ -609,7 +647,7 @@ async def chat(
     turn = _stream({"messages": [HumanMessage(content=body.message, additional_kwargs=stated.stamp())], "trace": None}, config)
     if key is not None:
         turn = _on_own_key(key, turn)
-    return _sse(_detached(turn, ticket, after=after), client_id)
+    return _sse(_detached(turn, ticket, after=after, record=record), client_id)
 
 
 @router.post("/stop")
@@ -671,7 +709,8 @@ async def confirm(
             _release(thread, ended)
         await lock.release()
         raise
-    config = _config(client_id, body.conversation_id, ticket if key is None else None)
+    record = runs.Run(kind="confirm", own_key=key is not None, request_id=request_id.current())
+    config = _config(client_id, body.conversation_id, ticket if key is None else None, record)
     tidy = _tidy(config)
 
     async def after() -> None:
@@ -688,7 +727,7 @@ async def confirm(
     turn = _stream(Command(resume=resume), config, Resumed(approved=body.approved, calls=calls, asked=asked))
     if key is not None:
         turn = _on_own_key(key, turn)
-    return _sse(_detached(turn, ticket, after=after), client_id)
+    return _sse(_detached(turn, ticket, after=after, record=record), client_id)
 
 
 @router.post("/key/check")
@@ -714,4 +753,5 @@ async def check_key(request: Request, response: Response, client_id: Annotated[s
 
 @router.get("/status")
 def status() -> dict:
-    return {"configured": model_configured()}
+    # `tracing`: whether turns on the site's account go to Langfuse now; the privacy page says so.
+    return {"configured": model_configured(), "tracing": tracing.enabled()}

@@ -31,6 +31,9 @@ dependencies = [
   "pgvector",
   # The embeddings client (openspec hybrid-retrieval); already installed through langchain-openai.
   "httpx",
+  # Langfuse Cloud tracing of advisor turns (openspec observability D2); off without its keys. Pinned:
+  # its LangChain callback and span masking hooks are what the tests check.
+  "langfuse==5.2.0",
 ]
 
 [project.optional-dependencies]
