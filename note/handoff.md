@@ -12,6 +12,9 @@
 
 ## 进行中
 
+- **留出集评估（分支 `claude/resume-evals`，工作树 `../leapashore-resume-evals`，未推送、未开 PR、未合并）**：检索分场景（`fts` 基线，`hybrid` 在跨语言 0.438→0.735、口语模糊 0.285→0.650、复杂多条件 0.622→0.747、精确名对照 0.751→0.761）和工具选择留出集（PR #106 修改前提示词 52/84，当前 82–83/84，各两次）。数字、命令、注意事项在 `docs/measurements.md`「Held-out evaluations (2026-12-05)」，决定在 decisions 12-05。DeepSeek 花费上界 2.279 元（含丢掉的 0.55 元）。
+  - 下一步：MortyYJT 看过后决定是否开 PR；合并前按惯例跑 `make verify` 和新上下文审查。这次只跑了四个评估测试文件（`test_tool_eval_heldout`、`test_retrieval_slices`、`test_tool_eval`、`test_advisor_eval`，92 个通过）；整套后端单测跑到一半停掉了（本机同时在跑 Java 压测，单测的数据库负载会干扰它），构建和走查都没跑。
+  - 待 MortyYJT：新写的 40 道检索题和 84 道工具题都是模型写的、没人复核；`h-multi-step-03` 的标签事后看是错的（数字照原标签报）。
 - **#111 材料提取（热门专业 × QS 前 200，共 2,113 个项目）**：工具已上线（PR #133：PDF 转文字、`targets --hot`、`links`、`accept --unread`）。第一波在分支 `claude/materials-wave-1`（已推送，未开 PR）：读完 77 个（原有 19 + 新增 58）。batch-002 剩 4 个、batch-003 剩 30 个，读的子代理因用量上限停了。批次文件和报告在本机 `api/var/work/materials/waves/`。实测每个项目约 5–6k token、每批 3–5 分钟；全部 73 批估计约 1,200 万 token。
   - 下一步：补完 002/003 → 新上下文审查 → `make verify` → PR → 合并后在生产 `importer --materials-only` 导入（见 deploy.md「Import extracted materials」）→ 下一波。
   - 读者报告里拿不准的约定（视频类陈述、Imperial 商学院 3 个 404 链接标了 `--unread` 等）在各 batch 报告里，合 PR 前汇总进 decisions。
@@ -28,11 +31,13 @@
 
 ## 本地
 
-- 只有 `leapashore/` 一个文件夹；本地分支 `main`、`claude/routes-line-map`、`claude/materials-wave-1`，以及本 PR 的分支。`interview-prep/` 只在本机（`.git/info/exclude`）。
+- `leapashore/` 之外还有本次评估的工作树 `leapashore-resume-evals/`（分支 `claude/resume-evals`，合并或放弃后 `git worktree remove`）；本地分支 `main`、`claude/routes-line-map`、`claude/materials-wave-1`、`claude/resume-evals`。
+- 本地库 `leapashore_evalresume`：`leapashore_evalci`（9,744 个项目、全部有 bge-m3 向量）的副本，迁移到当前 head，两项留出集评估都在它上面跑。`interview-prep/` 只在本机（`.git/info/exclude`）。
 - `api/var/`（快照约 3G、提取草稿、批次报告）不进 git。
 
 ## 坑
 
+- 评估标签里的正则，`(?i)` 必须放在最前面：放在中间时 Python 3.11+ 只在打分那一刻报错，钱已经花了（12-05 丢了 0.55 元）。原集 `manual-add-05` 也有这个问题，还没触发。
 - 本机 shell 导出了 `NODE_ENV`、`NODE_DEBUG`，构建前 unset。Docker Desktop 会自己停，测试前看 `docker ps`。
 - `make api-dev-bg` 不要接管道（会挂住）；从某个后台 shell 启动的 uvicorn 会随那个 shell 被停掉。
 - 测试里 `with TestClient(app)` 会跑应用的关闭钩子，关掉共享的顾问 checkpointer，后面的测试会挂；不要用上下文管理器。

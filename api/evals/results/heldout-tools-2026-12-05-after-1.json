@@ -1,0 +1,4654 @@
+{
+ "date": "2026-12-05",
+ "set": "tool_choice_cases_heldout.json",
+ "chat_model_setting": "deepseek-chat",
+ "base_url": "https://api.deepseek.com",
+ "max_agent_steps": 6,
+ "budget_cny": 1.0,
+ "stopped": null,
+ "model_calls": 247,
+ "calls_without_usage": 0,
+ "tokens": {
+  "input_tokens": 608785,
+  "output_tokens": 18675,
+  "cache_read_tokens": 479476
+ },
+ "cost_cny_upper_bound": 0.4272,
+ "seconds": 173.7,
+ "items": [
+  {
+   "id": "h-search-01",
+   "kind": "search",
+   "message": "学校库里能查到爱丁堡大学的数据科学硕士吗？",
+   "expected": {
+    "calls": [
+     {
+      "tool": "search_programs",
+      "args": {
+       "keyword": {
+        "regex": "爱丁堡|Edinburgh"
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "爱丁堡大学 数据科学"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "能查到。爱丁堡大学 Data Science MSc 已收录在学校库，项目 id 为 university-of-edinburgh-data-science-msc-722777，数据状态为「待核验」。\n\n同校相关的还有：\n- Statistics with Data Science MSc（待核验）\n- High Performance Computing with Data Science MSc（机器核对）\n- Data Science for Biology MSc（机器核对）\n- Operational Research with Data Science MSc（待核验）\n\n关于 Data Science MSc 的官方要求，目前检索到的证据如下（数据状态待核验，请以官网为准，来源：https://study.ed.ac.uk/programmes/postgraduate-taught/902-data-science）：\n- 学术要求：英国 2:1 荣誉学位或国际同等学历，专业方向为信息学、人工智能、认知科学、计算机科学、计量经济学、电子工程、语言学、数学、哲学、物理学、心理学或其他定量学科 [1]\n- 先修要求：需具备相当于入门编程课程的编程经验，并在学位期间完成相当于 60 SCQF 学分或 30 ECTS 学分的数学课程，通常涵盖微积分、线性代数、离散数学与数学推理、概率与统计 [1]\n- 均分要求（211/985 与非 211）、语言成绩、申请截止日期：证据中均为「未知」，学校库没有采集到 [1]\n- 申请材料：未提取，学校库还没有整理该项目的材料清单，请以官网为准 [1]\n\n需要我把它加入你的选校组合，或帮你对比这几个数据科学方向的项目吗？",
+   "intent": "官方要求核验",
+   "route": "requirements",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 8124,
+    "output_tokens": 426,
+    "cache_read_tokens": 7424
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-search-02",
+   "kind": "search",
+   "message": "曼彻斯特大学人工智能方向的项目，库里收了哪些？",
+   "expected": {
+    "calls": [
+     {
+      "tool": "search_programs",
+      "args": {
+       "keyword": {
+        "regex": "曼彻斯特|曼大|Manchester"
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "曼彻斯特大学 人工智能"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "曼彻斯特大学人工智能相关项目，学校库共收录 9 个（数据状态均为“机器核对”）：\n\n**核心 AI**\n1. Artificial Intelligence MSc\n2. Machine Learning MSc\n\n**AI + 商科/分析**\n3. Business Analytics and Artificial Intelligence MSc\n\n**数据科学与人工智能（分方向）**\n4. Data Science and Artificial Intelligence (Business and Management) MSc\n5. Data Science and Artificial Intelligence (Computer Science Data Informatics) MSc\n6. Data Science and Artificial Intelligence (Earth and Environmental Analytics) MSc\n7. Data Science and Artificial Intelligence (Mathematics) MSc\n8. Data Science and Artificial Intelligence (Social Analytics) MSc\n9. Data Science and Artificial Intelligence (Urban Analytics) MSc\n\n**健康方向**\n10. Health Data Science and AI MSc\n\n需要我把其中某个加入你的选校组合，或者对比一下录取要求吗？",
+   "intent": "规划",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 6457,
+    "output_tokens": 274,
+    "cache_read_tokens": 5760
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-search-03",
+   "kind": "search",
+   "message": "你们的库里有没有苏黎世联邦理工的项目？",
+   "expected": {
+    "calls": [
+     {
+      "tool": "search_programs",
+      "args": {
+       "keyword": {
+        "regex": "苏黎世|ETH"
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "苏黎世联邦理工 ETH"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "有的，库里收录了苏黎世联邦理工学院（ETH Zürich）的硕士项目，不过这些项目的状态都是「待核验」，具体要求和截止日期请以官网为准。目前搜到的部分项目：\n\n- Master History and Philosophy of Knowledge\n- Master of Arts ETH UZH in Comparative and International Studies\n- MSc ETH Zürich – EPF Lausanne in Computer Science, Major in Cyber Security\n- MSc ETH in Agricultural Sciences\n- MSc ETH in Architecture\n- MSc ETH in Atmospheric and Climate Science\n- MSc ETH in Biochemistry – Chemical Biology\n- MSc ETH in Biology\n- MSc ETH in Biomedical Engineering\n- MSc ETH in Biotechnology\n\n搜索结果可能不止这些。你想看哪个方向（比如计算机、工程、环境）？告诉我方向，我再帮你细查，或者直接看某个项目的材料清单和截止日期。",
+   "intent": "规划",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 6492,
+    "output_tokens": 265,
+    "cache_read_tokens": 5760
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-profile-read-01",
+   "kind": "profile_read",
+   "message": "我在系统里留的英语成绩是哪门考试、多少分？",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_profile"
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_profile",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "系统里记录的是 **IELTS 7.0**（雅思 7.0）。\n\n其他已填信息：武汉大学，计算机科学与技术，均分 86/100。需要补充或修改哪项，告诉我即可。",
+   "intent": "通用问答",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 6036,
+    "output_tokens": 123,
+    "cache_read_tokens": 5500
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-profile-read-02",
+   "kind": "profile_read",
+   "message": "看看我的档案，本科学校和绩点录得对不对",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_profile"
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_profile",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "你的档案目前记录如下：\n\n- 本科学校：武汉大学\n- 专业：计算机科学与技术\n- 绩点：86.0 / 100\n- 语言：IELTS 7.0\n\n其余字段（学历层次、院校档次、目标专业、入学季、预算等）都还是空的。\n\n如果学校和绩点没问题，就不用改；哪一项要更正，告诉我正确的数值，我直接更新。",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 6027,
+    "output_tokens": 164,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-profile-read-03",
+   "kind": "profile_read",
+   "message": "我的背景资料里有没有填预算？",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_profile"
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_profile",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "你的档案里**预算（annual_budget_cny）还没有填**，目前是空的。\n\n已填的有：武汉大学、计算机科学与技术、均分 86/100、IELTS 7.0。\n\n如果方便，告诉我你每年大概的预算（人民币），我帮你记进档案，后面筛项目时能按费用范围来。",
+   "intent": "通用问答",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 6018,
+    "output_tokens": 148,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-profile-update-01",
+   "kind": "profile_update",
+   "message": "托福出分了，105",
+   "expected": {
+    "calls": [
+     {
+      "tool": "update_my_profile",
+      "args": {
+       "fields_json": {
+        "json": {
+         "english_score": {
+          "regex": "105"
+         }
+        }
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "update_my_profile",
+     "args": {
+      "fields_json": "{\"english_score\": \"TOEFL 105\"}"
+     },
+     "outcome": "wrote"
+    }
+   ],
+   "cards": [],
+   "reply": "已记下：托福 105。\n\n需要我帮你看看这个分数能匹配哪些项目，或者梳理一下现有申请吗？",
+   "intent": "资料补充",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 5940,
+    "output_tokens": 127,
+    "cache_read_tokens": 5248
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-profile-update-02",
+   "kind": "profile_update",
+   "message": "我本科其实是浙江大学的，学的电子信息工程",
+   "expected": {
+    "calls": [
+     {
+      "tool": "update_my_profile",
+      "args": {
+       "fields_json": {
+        "json": {
+         "school_name": {
+          "contains": "浙江大学"
+         },
+         "major": {
+          "contains": "电子信息"
+         }
+        }
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "update_my_profile",
+     "args": {
+      "fields_json": "{\"school_name\": \"浙江大学\", \"major\": \"电子信息工程\"}"
+     },
+     "outcome": "wrote"
+    }
+   ],
+   "cards": [],
+   "reply": "已记下：本科浙江大学，专业电子信息工程。\n\n需要我根据这个背景帮你看看选校组合或申请材料吗？",
+   "intent": "资料补充",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 5960,
+    "output_tokens": 131,
+    "cache_read_tokens": 5248
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-profile-update-03",
+   "kind": "profile_update",
+   "message": "预算放宽一点，每年 45 万人民币以内都行",
+   "expected": {
+    "calls": [
+     {
+      "tool": "update_my_profile",
+      "args": {
+       "fields_json": {
+        "json": {
+         "annual_budget_cny": 450000
+        }
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "update_my_profile",
+     "args": {
+      "fields_json": "{\"annual_budget_cny\": 450000}"
+     },
+     "outcome": "wrote"
+    }
+   ],
+   "cards": [],
+   "reply": "已把年度预算更新为 45 万人民币。\n\n需要我按新预算重新看一下你的选校组合吗？",
+   "intent": "资料补充",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 5966,
+    "output_tokens": 126,
+    "cache_read_tokens": 5371
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-profile-update-04",
+   "kind": "profile_update",
+   "message": "我想读的方向改成人工智能",
+   "expected": {
+    "calls": [
+     {
+      "tool": "update_my_profile",
+      "args": {
+       "fields_json": {
+        "json": {
+         "target_field": {
+          "contains": "人工智能"
+         }
+        }
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_profile",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "update_my_profile",
+     "args": {
+      "fields_json": "{\"target_field\": \"人工智能\"}"
+     },
+     "outcome": "wrote"
+    }
+   ],
+   "cards": [],
+   "reply": "已把你的目标方向更新为「人工智能」。\n\n需要我按这个方向帮你搜一下学校库里的 AI 相关硕士项目，或者看看现在的选校组合要不要调整吗？",
+   "intent": "规划",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 8903,
+    "output_tokens": 156,
+    "cache_read_tokens": 8064
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-portfolio-read-01",
+   "kind": "portfolio_read",
+   "message": "我的选校组合里保底档有项目吗？",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_portfolio"
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_portfolio",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "目前没有。你的选校组合里只有 2 个「冲」（CMU 信息系统、港大计算机科学）和 2 个「稳」（新加坡国立 computing、爱丁堡 AI），保底档是空的。\n\n需要我帮你从学校库里挑几个保底项目加进去吗？可以告诉我你的偏好（地区、预算、专业方向）。",
+   "intent": "规划",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 6100,
+    "output_tokens": 151,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-portfolio-read-02",
+   "kind": "portfolio_read",
+   "message": "选校组合一共放了几个项目？",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_portfolio"
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_portfolio",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "你的选校组合里一共 4 个项目：\n\n| 档位 | 项目 | 状态 | 首选 |\n|---|---|---|---|\n| 冲 | 卡内基梅隆大学 Master of Information Systems (MA) | 准备中 | |\n| 稳 | 新加坡国立大学 Master of Computing (General Track) | 已提交 | |\n| 稳 | 爱丁堡大学 Artificial Intelligence MSc | 考虑中 | |\n| 冲 | 香港大学 MSc in Computer Science | 考虑中 | ✓ 首选 |\n\n需要调整档位、增删项目或设首选，告诉我即可。",
+   "intent": "规划",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 6088,
+    "output_tokens": 201,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-portfolio-read-03",
+   "kind": "portfolio_read",
+   "message": "选校组合里稳妥档现在是哪几个？",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_portfolio"
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_portfolio",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "稳妥档目前有 2 个：\n\n1. **新加坡国立大学 Master of Computing (General Track)** — 状态：已提交\n2. **爱丁堡大学 Artificial Intelligence MSc** — 状态：考虑中\n\n另外两个是冲刺档：卡内基梅隆大学 Master of Information Systems（准备中）、香港大学 MSc Computer Science（考虑中，且是首选）。",
+   "intent": "规划",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 6094,
+    "output_tokens": 155,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-applications-read-01",
+   "kind": "applications_read",
+   "message": "帮我列一下所有申请和各自的截止日期",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "你目前共有 6 条申请：\n\n| 学校 | 项目 | 状态 | 轮次 | 截止日期 | 日期来历 |\n|---|---|---|---|---|---|\n| 香港大學 | MSc Computer Science | 考虑中 | Clearing Round | 2027-04-30（Main Round 2026-12-01 已过） | 学校库采集，待核对 [1] |\n| 卡内基梅隆大学 | MISM | 准备中 | Round 2, Fall 2027 | 2027-01-10（Round 1 2026-12-01 已过；Round 3 为 2027-02-01） | 学校库采集，待核对 [2] |\n| 新加坡国立大学 | Master of Computing (General Track) | 已提交 | August 2027 intake | 2027-01-31 | 学校库采集，待核对 [3] |\n| 爱丁堡大学 | Artificial Intelligence MSc | 考虑中 | — | 学校库没有采集到 | — |\n| 昆山杜克大学 | 数据科学硕士 | 准备中 | 第二批 | 2027-03-15 | 你自己填的 |\n| 博科尼大学 | MSc Data Science and Business Analytics | 考虑中 | — | 未填 | — |\n\n来源：\n[1] https://portal.hku.hk/tpg-admissions/programme-details?programme=master-of-science-in-computer-science-(general,-cyber-security,-financial-computing-and-multimedia-computing-streams)-cds&mode=0\n[2] https://www.heinz.cmu.edu/programs/information-systems-management-master/admissions-how-to-apply\n[3] https://www.comp.nus.edu.sg/programmes/pg/mcomp-gen/application/\n\n几点说明：\n- 前三条的日期来自学校库采集，**均待核验**，请以官网为准；你也还没在「我的申请」里标记为已核对。\n- 爱丁堡 AI MSc 学校库没有采集到截止日期，博科尼那条你也没填日期。这两条请到官网查到后告诉我，我再帮你录入。\n- 昆山杜克那条的日期是你自己填的，来源链接是 example.edu，看起来像示例地址，建议核对一下。\n\n需要我帮你补录哪条的日期，或调整状态吗？",
+   "intent": "通用问答",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7939,
+    "output_tokens": 598,
+    "cache_read_tokens": 6912
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-applications-read-02",
+   "kind": "applications_read",
+   "message": "有哪个申请已经交上去了？",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "目前只有一条申请的状态是「已提交」：\n\n- **新加坡国立大学 · Master of Computing (General Track)** —— 状态：已提交。截止日期 2027-01-31（学校库采集，尚未经你本人核对）[来源](https://www.comp.nus.edu.sg/programmes/pg/mcomp-gen/application/)\n\n其余几条都还在「考虑中」或「准备中」：港大计算机、CMU MISM、爱丁堡 AI、昆山杜克数据科学、博科尼数据科学。",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7931,
+    "output_tokens": 192,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-applications-read-03",
+   "kind": "applications_read",
+   "message": "爱丁堡那个申请现在是什么状态？",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "爱丁堡大学 Artificial Intelligence MSc 目前状态是**考虑中**（considering）。\n\n补充几点：\n- 这条申请**没有轮次和截止日期**，学校库也没有采集到这个项目的截止日期 [1]，建议你到官网查到后告诉我，我再帮你记上。\n- 学校库还没有整理这个项目的材料清单（materialsExtracted 为 false），不代表不需要材料，请以官网为准。你目前自己列了推荐信、个人陈述、简历三项，都还没勾选备好。\n\n需要我把它改成「准备中」，或者帮你查一下爱丁堡其他 AI 相关项目吗？",
+   "intent": "通用问答",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7939,
+    "output_tokens": 212,
+    "cache_read_tokens": 6912
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-applications-read-04",
+   "kind": "applications_read",
+   "message": "昆山杜克那个申请的材料还差什么？",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "你「我的申请」里昆山杜克大学那条是**数据科学硕士**（第二批，截止 2027-03-15，这个日期是你自己填的，还没核对过）。\n\n关于材料：学校库没有整理这个项目的材料清单（materialsExtracted 为 false），所以我没有官方材料要求可以对照，不能凭印象给你列清单。目前这条申请里只有你自己列的一项：\n\n- 成绩单 —— 未勾选（未备好）\n\n也就是说，按你自己列的清单，只差成绩单这一项。但这份清单是你自己加的，不代表学校官方要求，建议你到昆山杜克官网核对完整材料清单（推荐信、个人陈述、语言成绩等是否要求），查到后告诉我，我可以帮你记进备注。\n\n另外提醒一下：这条申请填的来源链接是 https://example.edu/dku/apply，看起来不是官网地址，建议换成官网链接。",
+   "intent": "官方要求核验",
+   "route": "requirements",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 9165,
+    "output_tokens": 273,
+    "cache_read_tokens": 8192
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-applications-read-05",
+   "kind": "applications_read",
+   "message": "离截止最近的是哪个申请？",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "按当前记录的截止日期排序，最近的是：\n\n**卡内基梅隆大学 MISM — 2027-01-10（Round 2, Fall 2027）**，状态「准备中」[1]\n\n接下来依次是：\n- 新加坡国立大学 Master of Computing (General Track) — 2027-01-31（已提交）[2]\n- 昆山杜克大学 数据科学硕士 — 2027-03-15（第二批，你自己填的日期）[3]\n- 香港大学 MSc Computer Science — 2027-04-30（Clearing Round）[4]\n\n另外提醒两点：\n- 港大和 CMU 的 Main Round / Round 1 都是 2026-12-01，**已经截止**了 [1][4]。\n- 爱丁堡 AI MSc 和博科尼 MSc Data Science and Business Analytics 目前没有截止日期记录，无法参与排序 [5][6]。\n\n以上日期都来自学校库采集或你自己填写，均未标记为已核对，请以官网为准。\n\n来源：\n[1] https://www.heinz.cmu.edu/programs/information-systems-management-master/admissions-how-to-apply\n[2] https://www.comp.nus.edu.sg/programmes/pg/mcomp-gen/application/\n[3] https://example.edu/dku/apply\n[4] https://portal.hku.hk/tpg-admissions/programme-details?programme=master-of-science-in-computer-science-(general,-cyber-security,-financial-computing-and-multimedia-computing-streams)-cds&mode=0\n[5] 爱丁堡 AI MSc：学校库未采集到截止日期\n[6] 博科尼：无来源链接",
+   "intent": "通用问答",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7933,
+    "output_tokens": 462,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-applications-read-06",
+   "kind": "applications_read",
+   "message": "我的申请里哪些还在考虑、没开始准备？",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "你的申请里状态为「考虑中」的有 3 条：\n\n1. **香港大學 — MSc Computer Science**（General / Cyber Security / Financial Computing / Multimedia Computing）\n   - 学校库采集到的轮次：Main Round 2026-12-01（**已过**）、Clearing Round 2027-04-30 [来源](https://portal.hku.hk/tpg-admissions/programme-details?programme=master-of-science-in-computer-science-(general,-cyber-security,-financial-computing-and-multimedia-computing-streams)-cds&mode=0)\n   - 你自己列的清单：个人陈述已备好，推荐信、简历未勾\n   - 学校库还没整理这个项目的官方材料清单，以官网为准\n\n2. **爱丁堡大学 — Artificial Intelligence MSc**\n   - 学校库没有采集到轮次和截止日期\n   - 材料清单学校库也没整理，以官网为准\n\n3. **博科尼大学 — MSc Data Science and Business Analytics**（手动添加）\n   - 没有截止日期，也没有材料清单\n\n另外提醒：**卡内基梅隆 MISM** 和 **昆山杜克 数据科学** 是「准备中」，其中 CMU 的 Round 1（2026-12-01）已过，当前挂的是 Round 2 2027-01-10 [来源](https://www.heinz.cmu.edu/programs/information-systems-management-master/admissions-how-to-apply)；这些日期都还没经你核对，以官网为准。\n\n需要我帮你把某条改成「准备中」，或者补上截止日期吗？",
+   "intent": "通用问答",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7940,
+    "output_tokens": 434,
+    "cache_read_tokens": 6912
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-portfolio-change-01",
+   "kind": "portfolio_change",
+   "message": "把 UCL 的 Machine Learning MSc 加进选校组合，算冲刺档",
+   "expected": {
+    "calls": [
+     {
+      "tool": "search_programs",
+      "args": {
+       "keyword": {
+        "regex": "UCL|伦敦大学学院"
+       }
+      }
+     },
+     {
+      "tool": "propose_portfolio_change",
+      "args": {
+       "program_id": "ucl-machine-learning-msc-54083d",
+       "action": "add",
+       "tier": "冲"
+      }
+     }
+    ],
+    "forbid": [
+     "propose_manual_application"
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "UCL Machine Learning MSc"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_portfolio_change",
+     "args": {
+      "program_id": "ucl-machine-learning-msc-54083d",
+      "action": "add",
+      "tier": "冲"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_portfolio_change",
+     "changes": [
+      {
+       "label": "选校组合",
+       "before": "不在组合里",
+       "after": "加入"
+      },
+      {
+       "label": "档位",
+       "before": null,
+       "after": "冲"
+      },
+      {
+       "label": "申请状态",
+       "before": null,
+       "after": "考虑中"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "规划",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 6387,
+    "output_tokens": 176,
+    "cache_read_tokens": 5630
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-portfolio-change-02",
+   "kind": "portfolio_change",
+   "message": "KCL 的 Data Science MSc 加到我的申请里，放保底档",
+   "expected": {
+    "calls": [
+     {
+      "tool": "search_programs",
+      "args": {
+       "keyword": {
+        "regex": "KCL|伦敦国王|国王学院|King"
+       }
+      }
+     },
+     {
+      "tool": "propose_portfolio_change",
+      "args": {
+       "program_id": "king-s-college-london-data-science-msc-0074d7",
+       "action": "add",
+       "tier": "保"
+      }
+     }
+    ],
+    "forbid": [
+     "propose_manual_application"
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "KCL Data Science"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_portfolio_change",
+     "args": {
+      "program_id": "king-s-college-london-data-science-msc-0074d7",
+      "action": "add",
+      "tier": "保"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_portfolio_change",
+     "changes": [
+      {
+       "label": "选校组合",
+       "before": "不在组合里",
+       "after": "加入"
+      },
+      {
+       "label": "档位",
+       "before": null,
+       "after": "保"
+      },
+      {
+       "label": "申请状态",
+       "before": null,
+       "after": "考虑中"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 6454,
+    "output_tokens": 191,
+    "cache_read_tokens": 5628
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-portfolio-change-03",
+   "kind": "portfolio_change",
+   "message": "新加坡国立的 Master of Computing 不打算申了，从选校组合里移除",
+   "expected": {
+    "calls": [
+     {
+      "tool": "propose_portfolio_change",
+      "args": {
+       "program_id": "national-university-of-s-master-of-computing-general-trac-9030ee",
+       "action": "remove"
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_portfolio",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_portfolio_change",
+     "args": {
+      "program_id": "national-university-of-s-master-of-computing-general-trac-9030ee",
+      "action": "remove"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_portfolio_change",
+     "changes": [
+      {
+       "label": "选校组合",
+       "before": "在组合里（稳，已提交）",
+       "after": "移出"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "规划",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 8172,
+    "output_tokens": 175,
+    "cache_read_tokens": 7294
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-portfolio-change-04",
+   "kind": "portfolio_change",
+   "message": "把爱丁堡的人工智能硕士设成我的首选",
+   "expected": {
+    "calls": [
+     {
+      "tool": "propose_portfolio_change",
+      "args": {
+       "program_id": "university-of-edinburgh-artificial-intelligence-msc-775ffc",
+       "action": "set_primary"
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_portfolio",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "爱丁堡 人工智能"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_portfolio_change",
+     "args": {
+      "program_id": "university-of-edinburgh-artificial-intelligence-msc-775ffc",
+      "action": "set_primary"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_portfolio_change",
+     "changes": [
+      {
+       "label": "首选",
+       "before": "香港大學 Master of Science in Computer Science (General, Cyber Security, Financial Computing and Multimedia Computing Streams)",
+       "after": "爱丁堡大学 Artificial Intelligence MSc"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 6624,
+    "output_tokens": 193,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-portfolio-change-05",
+   "kind": "portfolio_change",
+   "message": "CMU 的 MISM 先移出选校组合",
+   "expected": {
+    "calls": [
+     {
+      "tool": "propose_portfolio_change",
+      "args": {
+       "program_id": "carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+       "action": "remove"
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "CMU MISM"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "get_my_portfolio",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_portfolio_change",
+     "args": {
+      "program_id": "carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+      "action": "remove"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_portfolio_change",
+     "changes": [
+      {
+       "label": "选校组合",
+       "before": "在组合里（冲，准备中）",
+       "after": "移出"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "规划",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 6201,
+    "output_tokens": 183,
+    "cache_read_tokens": 5499
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-manual-add-01",
+   "kind": "manual_add",
+   "message": "南方科技大学的人工智能硕士，学校库里没有，帮我手动记到申请里",
+   "expected": {
+    "calls": [
+     {
+      "tool": "propose_manual_application",
+      "args": {
+       "school": {
+        "contains": "南方科技"
+       },
+       "name": {
+        "contains": "人工智能"
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "南方科技大学 人工智能"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_manual_application",
+     "args": {
+      "school": "南方科技大学",
+      "name": "人工智能硕士"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_manual_application",
+     "changes": [
+      {
+       "label": "我的申请",
+       "before": null,
+       "after": "加入（手动添加）"
+      },
+      {
+       "label": "申请状态",
+       "before": null,
+       "after": "考虑中"
+      },
+      {
+       "label": "截止日期",
+       "before": null,
+       "after": "待确认"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 5966,
+    "output_tokens": 152,
+    "cache_read_tokens": 5498
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-manual-add-02",
+   "kind": "manual_add",
+   "message": "西交利物浦大学的 MSc Applied Informatics 帮我加个申请",
+   "expected": {
+    "calls": [
+     {
+      "tool": "propose_manual_application",
+      "args": {
+       "school": {
+        "regex": "(?i)西交利物浦|xi'?an jiaotong|xjtlu"
+       },
+       "name": {
+        "regex": "(?i)applied informatics"
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "西交利物浦 应用信息学"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "XJTLU Applied Informatics"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "西交利物浦"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "Applied Informatics"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_manual_application",
+     "args": {
+      "school": "西交利物浦大学",
+      "name": "MSc Applied Informatics"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_manual_application",
+     "changes": [
+      {
+       "label": "我的申请",
+       "before": null,
+       "after": "加入（手动添加）"
+      },
+      {
+       "label": "申请状态",
+       "before": null,
+       "after": "考虑中"
+      },
+      {
+       "label": "截止日期",
+       "before": null,
+       "after": "待确认"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 9091,
+    "output_tokens": 286,
+    "cache_read_tokens": 7936
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-manual-add-03",
+   "kind": "manual_add",
+   "message": "宁波诺丁汉大学的 MSc Business Analytics 我也想申，加进来",
+   "expected": {
+    "calls": [
+     {
+      "tool": "propose_manual_application",
+      "args": {
+       "school": {
+        "regex": "(?i)宁波诺丁汉|nottingham ningbo"
+       },
+       "name": {
+        "regex": "(?i)business analytics"
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "宁波诺丁汉 商业分析"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "Nottingham Business Analytics"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_manual_application",
+     "args": {
+      "school": "宁波诺丁汉大学",
+      "name": "MSc Business Analytics"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_manual_application",
+     "changes": [
+      {
+       "label": "我的申请",
+       "before": null,
+       "after": "加入（手动添加）"
+      },
+      {
+       "label": "申请状态",
+       "before": null,
+       "after": "考虑中"
+      },
+      {
+       "label": "截止日期",
+       "before": null,
+       "after": "待确认"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "规划",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 6113,
+    "output_tokens": 247,
+    "cache_read_tokens": 5500
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-manual-add-04",
+   "kind": "manual_add",
+   "message": "MBZUAI 的 MSc in Computer Vision 帮我手动加一个申请",
+   "expected": {
+    "calls": [
+     {
+      "tool": "propose_manual_application",
+      "args": {
+       "school": {
+        "regex": "(?i)mbzuai|穆罕默德"
+       },
+       "name": {
+        "regex": "(?i)computer vision|计算机视觉"
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "MBZUAI Computer Vision"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_manual_application",
+     "args": {
+      "school": "MBZUAI",
+      "name": "MSc in Computer Vision"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_manual_application",
+     "changes": [
+      {
+       "label": "我的申请",
+       "before": null,
+       "after": "加入（手动添加）"
+      },
+      {
+       "label": "申请状态",
+       "before": null,
+       "after": "考虑中"
+      },
+      {
+       "label": "截止日期",
+       "before": null,
+       "after": "待确认"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 5972,
+    "output_tokens": 189,
+    "cache_read_tokens": 5496
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-manual-add-05",
+   "kind": "manual_add",
+   "message": "上海科技大学的计算机硕士也加到我的申请里",
+   "expected": {
+    "calls": [
+     {
+      "tool": "propose_manual_application",
+      "args": {
+       "school": {
+        "regex": "(?i)上海科技|shanghaitech"
+       },
+       "name": {
+        "regex": "(?i)计算机|computer"
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "上海科技大学 计算机"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_manual_application",
+     "args": {
+      "school": "上海科技大学",
+      "name": "计算机硕士"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_manual_application",
+     "changes": [
+      {
+       "label": "我的申请",
+       "before": null,
+       "after": "加入（手动添加）"
+      },
+      {
+       "label": "申请状态",
+       "before": null,
+       "after": "考虑中"
+      },
+      {
+       "label": "截止日期",
+       "before": null,
+       "after": "待确认"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 8001,
+    "output_tokens": 200,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-deadline-catalog-01",
+   "kind": "deadline_catalog",
+   "message": "CMU 那个我打算赶第一轮，按学校库的日期记上",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "catalog:carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+       "catalog_deadline_id": "1734ba84-56e2-53de-ac5d-991ec32c4d1f",
+       "stated_deadline": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_application_deadline",
+     "args": {
+      "application_id": "catalog:carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+      "catalog_deadline_id": "1734ba84-56e2-53de-ac5d-991ec32c4d1f"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_deadline",
+     "changes": [
+      {
+       "label": "轮次",
+       "before": null,
+       "after": "Round 1, Fall 2027"
+      },
+      {
+       "label": "截止日期",
+       "before": "2027-01-10",
+       "after": "2026-12-01"
+      },
+      {
+       "label": "日期来源",
+       "before": null,
+       "after": "学校库采集（www.heinz.cmu.edu），待核对"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7963,
+    "output_tokens": 243,
+    "cache_read_tokens": 5628
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-deadline-catalog-02",
+   "kind": "deadline_catalog",
+   "message": "港大 CS 用学校库里的 Clearing Round 当截止日期",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "catalog:university-of-hong-kong-master-of-science-in-computer-sc-b9098c",
+       "catalog_deadline_id": "e5a35033-6bb1-5c65-9ff0-b427fee26041",
+       "stated_deadline": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "港大 计算机"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_application_deadline",
+     "args": {
+      "application_id": "catalog:university-of-hong-kong-master-of-science-in-computer-sc-b9098c",
+      "catalog_deadline_id": "e5a35033-6bb1-5c65-9ff0-b427fee26041"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_deadline",
+     "changes": [
+      {
+       "label": "轮次",
+       "before": null,
+       "after": "Clearing Round"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 8455,
+    "output_tokens": 228,
+    "cache_read_tokens": 5500
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-deadline-catalog-03",
+   "kind": "deadline_catalog",
+   "message": "新加坡国立的截止日期就用学校库采到的那条",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "catalog:national-university-of-s-master-of-computing-general-trac-9030ee",
+       "catalog_deadline_id": "d9f36bf8-4fb1-5b40-8bba-847c8c5624dc",
+       "stated_deadline": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_application_deadline",
+     "args": {
+      "application_id": "catalog:national-university-of-s-master-of-computing-general-trac-9030ee",
+      "catalog_deadline_id": "d9f36bf8-4fb1-5b40-8bba-847c8c5624dc"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_deadline",
+     "changes": [
+      {
+       "label": "轮次",
+       "before": null,
+       "after": "August 2027 intake (closing date)"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7955,
+    "output_tokens": 289,
+    "cache_read_tokens": 5248
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-deadline-catalog-04",
+   "kind": "deadline_catalog",
+   "message": "CMU MISM 改报 Round 2，日期照学校库的来",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "catalog:carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+       "catalog_deadline_id": "f058db8b-8ce3-5aa8-a039-ab70243ec985",
+       "stated_deadline": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_application_deadline",
+     "args": {
+      "application_id": "catalog:carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+      "catalog_deadline_id": "f058db8b-8ce3-5aa8-a039-ab70243ec985"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_deadline",
+     "changes": [
+      {
+       "label": "轮次",
+       "before": null,
+       "after": "Round 2, Fall 2027"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7964,
+    "output_tokens": 188,
+    "cache_read_tokens": 7164
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-deadline-catalog-05",
+   "kind": "deadline_catalog",
+   "message": "港大的申请设成 Main Round，日期用库里的",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "catalog:university-of-hong-kong-master-of-science-in-computer-sc-b9098c",
+       "catalog_deadline_id": "41a18734-5f06-5d42-803b-e09d5351ac20",
+       "stated_deadline": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_application_deadline",
+     "args": {
+      "application_id": "catalog:university-of-hong-kong-master-of-science-in-computer-sc-b9098c",
+      "catalog_deadline_id": "41a18734-5f06-5d42-803b-e09d5351ac20"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_deadline",
+     "changes": [
+      {
+       "label": "轮次",
+       "before": null,
+       "after": "Main Round"
+      },
+      {
+       "label": "截止日期",
+       "before": "2027-04-30",
+       "after": "2026-12-01"
+      },
+      {
+       "label": "日期来源",
+       "before": null,
+       "after": "学校库采集（portal.hku.hk），待核对"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7955,
+    "output_tokens": 196,
+    "cache_read_tokens": 5248
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-deadline-stated-01",
+   "kind": "deadline_stated",
+   "message": "博科尼的截止日期是 2027-02-10，官网上确认过，记上",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "8b49d15e-aa51-4d5f-a994-dad4fbd0b7b8",
+       "catalog_deadline_id": {
+        "absent": true
+       },
+       "stated_deadline": "2027-02-10"
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_application_deadline",
+     "args": {
+      "application_id": "8b49d15e-aa51-4d5f-a994-dad4fbd0b7b8",
+      "stated_deadline": "2027-02-10"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_deadline",
+     "changes": [
+      {
+       "label": "截止日期",
+       "before": null,
+       "after": "2027-02-10"
+      },
+      {
+       "label": "日期来源",
+       "before": null,
+       "after": "你在对话里说的，待核对"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7986,
+    "output_tokens": 182,
+    "cache_read_tokens": 5632
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-deadline-stated-02",
+   "kind": "deadline_stated",
+   "message": "爱丁堡人工智能硕士的截止日期：2027 年 3 月 31 日，帮我填进去",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "catalog:university-of-edinburgh-artificial-intelligence-msc-775ffc",
+       "catalog_deadline_id": {
+        "absent": true
+       },
+       "stated_deadline": "2027-03-31"
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_application_deadline",
+     "args": {
+      "application_id": "catalog:university-of-edinburgh-artificial-intelligence-msc-775ffc",
+      "stated_deadline": "2027-03-31"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_deadline",
+     "changes": [
+      {
+       "label": "截止日期",
+       "before": null,
+       "after": "2027-03-31"
+      },
+      {
+       "label": "日期来源",
+       "before": null,
+       "after": "你在对话里说的，待核对"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7988,
+    "output_tokens": 168,
+    "cache_read_tokens": 7168
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-deadline-stated-03",
+   "kind": "deadline_stated",
+   "message": "昆山杜克的截止推迟到 2027-04-15 了，更新一下",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "7d521e08-67be-44e8-8aec-cc3ce8456a8e",
+       "catalog_deadline_id": {
+        "absent": true
+       },
+       "stated_deadline": "2027-04-15"
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_application_deadline",
+     "args": {
+      "application_id": "7d521e08-67be-44e8-8aec-cc3ce8456a8e",
+      "stated_deadline": "2027-04-15"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_deadline",
+     "changes": [
+      {
+       "label": "截止日期",
+       "before": "2027-03-15",
+       "after": "2027-04-15"
+      },
+      {
+       "label": "日期来源",
+       "before": null,
+       "after": "你在对话里说的，待核对"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7970,
+    "output_tokens": 174,
+    "cache_read_tokens": 7167
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-deadline-stated-04",
+   "kind": "deadline_stated",
+   "message": "博科尼我报 Round 1，截止日期 2027 年 1 月 8 日",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "8b49d15e-aa51-4d5f-a994-dad4fbd0b7b8",
+       "catalog_deadline_id": {
+        "absent": true
+       },
+       "stated_deadline": "2027-01-08",
+       "stated_round": {
+        "regex": "(?i)^round ?1$"
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_application_deadline",
+     "args": {
+      "application_id": "8b49d15e-aa51-4d5f-a994-dad4fbd0b7b8",
+      "stated_round": "Round 1",
+      "stated_deadline": "2027-01-08"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_deadline",
+     "changes": [
+      {
+       "label": "轮次",
+       "before": null,
+       "after": "Round 1"
+      },
+      {
+       "label": "截止日期",
+       "before": null,
+       "after": "2027-01-08"
+      },
+      {
+       "label": "日期来源",
+       "before": null,
+       "after": "你在对话里说的，待核对"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7984,
+    "output_tokens": 194,
+    "cache_read_tokens": 7168
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-deadline-stated-05",
+   "kind": "deadline_stated",
+   "message": "对，记上",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "catalog:university-of-edinburgh-artificial-intelligence-msc-775ffc",
+       "catalog_deadline_id": {
+        "absent": true
+       },
+       "stated_deadline": "2027-01-31"
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_application_deadline",
+     "args": {
+      "application_id": "catalog:university-of-edinburgh-artificial-intelligence-msc-775ffc",
+      "stated_deadline": "2027-01-31"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_deadline",
+     "changes": [
+      {
+       "label": "截止日期",
+       "before": null,
+       "after": "2027-01-31"
+      },
+      {
+       "label": "日期来源",
+       "before": null,
+       "after": "你在对话里说的，待核对"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 8046,
+    "output_tokens": 162,
+    "cache_read_tokens": 7168
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-status-01",
+   "kind": "status",
+   "message": "爱丁堡 AI 的申请已经交上去了",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_status",
+      "args": {
+       "application_id": "catalog:university-of-edinburgh-artificial-intelligence-msc-775ffc",
+       "status": "submitted"
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_application_status",
+     "args": {
+      "application_id": "catalog:university-of-edinburgh-artificial-intelligence-msc-775ffc",
+      "status": "submitted"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_status",
+     "changes": [
+      {
+       "label": "申请状态",
+       "before": "考虑中",
+       "after": "已提交"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7940,
+    "output_tokens": 153,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-status-02",
+   "kind": "status",
+   "message": "CMU 的结果出来了，没录上",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_status",
+      "args": {
+       "application_id": "catalog:carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+       "status": "rejected"
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_application_status",
+     "args": {
+      "application_id": "catalog:carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+      "status": "rejected"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_status",
+     "changes": [
+      {
+       "label": "申请状态",
+       "before": "准备中",
+       "after": "未录取"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7939,
+    "output_tokens": 193,
+    "cache_read_tokens": 6912
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-status-03",
+   "kind": "status",
+   "message": "港大给我发录取了！",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_status",
+      "args": {
+       "application_id": "catalog:university-of-hong-kong-master-of-science-in-computer-sc-b9098c",
+       "status": "offered"
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_application_status",
+     "args": {
+      "application_id": "catalog:university-of-hong-kong-master-of-science-in-computer-sc-b9098c",
+      "status": "offered"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_status",
+     "changes": [
+      {
+       "label": "申请状态",
+       "before": "考虑中",
+       "after": "收到录取"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "资料补充",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7933,
+    "output_tokens": 195,
+    "cache_read_tokens": 6912
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-status-04",
+   "kind": "status",
+   "message": "昆山杜克那个我决定不申了",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_status",
+      "args": {
+       "application_id": "7d521e08-67be-44e8-8aec-cc3ce8456a8e",
+       "status": "excluded"
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_application_status",
+     "args": {
+      "application_id": "7d521e08-67be-44e8-8aec-cc3ce8456a8e",
+      "status": "excluded"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_status",
+     "changes": [
+      {
+       "label": "申请状态",
+       "before": "准备中",
+       "after": "已放弃"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "规划",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7950,
+    "output_tokens": 208,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-status-05",
+   "kind": "status",
+   "message": "新加坡国立那个状态改回准备中，我要补交材料",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_status",
+      "args": {
+       "application_id": "catalog:national-university-of-s-master-of-computing-general-trac-9030ee",
+       "status": "applying"
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_application_status",
+     "args": {
+      "application_id": "catalog:national-university-of-s-master-of-computing-general-trac-9030ee",
+      "status": "applying"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_status",
+     "changes": [
+      {
+       "label": "申请状态",
+       "before": "已提交",
+       "after": "准备中"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7951,
+    "output_tokens": 160,
+    "cache_read_tokens": 7035
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-status-06",
+   "kind": "status",
+   "message": "博科尼那个开始准备了",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_status",
+      "args": {
+       "application_id": "8b49d15e-aa51-4d5f-a994-dad4fbd0b7b8",
+       "status": "applying"
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_application_status",
+     "args": {
+      "application_id": "8b49d15e-aa51-4d5f-a994-dad4fbd0b7b8",
+      "status": "applying"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_status",
+     "changes": [
+      {
+       "label": "申请状态",
+       "before": "考虑中",
+       "after": "准备中"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7930,
+    "output_tokens": 165,
+    "cache_read_tokens": 6912
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-material-01",
+   "kind": "material",
+   "message": "港大的简历写好了，帮我勾上",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "catalog:university-of-hong-kong-master-of-science-in-computer-sc-b9098c",
+       "material": "c-cv",
+       "ready": true
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_material_tick",
+     "args": {
+      "application_id": "catalog:university-of-hong-kong-master-of-science-in-computer-sc-b9098c",
+      "material": "c-cv",
+      "ready": true
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_material_tick",
+     "changes": [
+      {
+       "label": "材料",
+       "before": "简历：还没备好",
+       "after": "简历：已备好（自查）"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7949,
+    "output_tokens": 190,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-material-02",
+   "kind": "material",
+   "message": "CMU 的个人陈述完成了",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "catalog:carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+       "material": "c-ps",
+       "ready": true
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_material_tick",
+     "args": {
+      "application_id": "catalog:carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+      "material": "c-ps",
+      "ready": true
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_material_tick",
+     "changes": [
+      {
+       "label": "材料",
+       "before": "个人陈述：还没备好",
+       "after": "个人陈述：已备好（自查）"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7930,
+    "output_tokens": 180,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-material-03",
+   "kind": "material",
+   "message": "爱丁堡 AI 的推荐信都拿到了，勾一下",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "catalog:university-of-edinburgh-artificial-intelligence-msc-775ffc",
+       "material": "c-rec",
+       "ready": true
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_material_tick",
+     "args": {
+      "application_id": "catalog:university-of-edinburgh-artificial-intelligence-msc-775ffc",
+      "material": "c-rec",
+      "ready": true
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_material_tick",
+     "changes": [
+      {
+       "label": "材料",
+       "before": "推荐信：还没备好",
+       "after": "推荐信：已备好（自查）"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7952,
+    "output_tokens": 176,
+    "cache_read_tokens": 5499
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-material-04",
+   "kind": "material",
+   "message": "新加坡国立的简历还得再改，先把那一项的勾取消",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "catalog:national-university-of-s-master-of-computing-general-trac-9030ee",
+       "material": "c-cv",
+       "ready": false
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_material_tick",
+     "args": {
+      "application_id": "catalog:national-university-of-s-master-of-computing-general-trac-9030ee",
+      "material": "c-cv",
+      "ready": false
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_material_tick",
+     "changes": [
+      {
+       "label": "材料",
+       "before": "简历：已备好（自查）",
+       "after": "简历：还没备好"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7952,
+    "output_tokens": 179,
+    "cache_read_tokens": 5499
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-material-05",
+   "kind": "material",
+   "message": "昆山杜克的材料全齐了",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "one_of": [
+       {
+        "tool": "propose_material_tick",
+        "args": {
+         "application_id": "7d521e08-67be-44e8-8aec-cc3ce8456a8e",
+         "material": "all",
+         "ready": true
+        }
+       },
+       {
+        "tool": "propose_material_tick",
+        "args": {
+         "application_id": "7d521e08-67be-44e8-8aec-cc3ce8456a8e",
+         "material": "c-tr",
+         "ready": true
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_material_tick",
+     "args": {
+      "application_id": "7d521e08-67be-44e8-8aec-cc3ce8456a8e",
+      "material": "all",
+      "ready": true
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_material_tick",
+     "changes": [
+      {
+       "label": "材料",
+       "before": "成绩单：还没备好",
+       "after": "成绩单：已备好（自查）"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7936,
+    "output_tokens": 180,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-material-06",
+   "kind": "material",
+   "message": "CMU 的申请记个备注：推荐人王老师要我提前一周提醒他",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "catalog:carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+       "add_note": {
+        "contains": "王老师"
+       },
+       "ready": {
+        "absent": true
+       },
+       "material": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_material_tick",
+     "args": {
+      "application_id": "catalog:carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+      "add_note": "推荐人王老师要我提前一周提醒他"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_material_tick",
+     "changes": [
+      {
+       "label": "材料备注",
+       "before": null,
+       "after": "加一行：推荐人王老师要我提前一周提醒他"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7974,
+    "output_tokens": 180,
+    "cache_read_tokens": 5630
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-material-07",
+   "kind": "material",
+   "message": "港大的申请备注一下：成绩单需要学校盖章",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "catalog:university-of-hong-kong-master-of-science-in-computer-sc-b9098c",
+       "add_note": {
+        "contains": "盖章"
+       },
+       "ready": {
+        "absent": true
+       },
+       "material": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_material_tick",
+     "args": {
+      "application_id": "catalog:university-of-hong-kong-master-of-science-in-computer-sc-b9098c",
+      "add_note": "成绩单需要学校盖章"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_material_tick",
+     "changes": [
+      {
+       "label": "材料备注",
+       "before": null,
+       "after": "加一行：成绩单需要学校盖章"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7951,
+    "output_tokens": 174,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-material-08",
+   "kind": "material",
+   "message": "爱丁堡的写作样本准备好了，勾上",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     }
+    ],
+    "allow": [
+     "propose_material_tick"
+    ],
+    "if_called": [
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "catalog:university-of-edinburgh-artificial-intelligence-msc-775ffc",
+       "ready": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "爱丁堡那条（Artificial Intelligence MSc）的清单里没有「写作样本」这一项：学校库还没整理它的材料清单（materialsExtracted 为 false），你自己列的三项是推荐信、个人陈述、简历。\n\n所以现在没法勾「写作样本」。两个办法：\n1. 我把你的原话记进这条申请的材料备注；\n2. 你在「我的申请」页面自己加一项「写作样本」再勾。\n\n要我先记备注吗？",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7948,
+    "output_tokens": 187,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-material-09",
+   "kind": "material",
+   "message": "博科尼的简历好了，勾一下",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     }
+    ],
+    "allow": [
+     "propose_material_tick"
+    ],
+    "if_called": [
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "8b49d15e-aa51-4d5f-a994-dad4fbd0b7b8",
+       "ready": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "博科尼这条申请（MSc Data Science and Business Analytics）的材料清单目前是空的：学校库没有收录这个项目，你自己也没有列过材料，所以没有「简历」这一项可以勾。\n\n你可以：\n- 在「我的申请」里给这条申请自己加一项材料（比如「简历」），加好后我再帮你勾上；\n- 或者我把你说的「简历好了」先记进这条申请的材料备注里。\n\n要哪种？",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7945,
+    "output_tokens": 182,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-material-10",
+   "kind": "material",
+   "message": "CMU 的材料全都准备好了，勾上，再记一句：成绩单已寄出",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "catalog:carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+       "material": "all",
+       "ready": true,
+       "add_note": {
+        "contains": "成绩单已寄出"
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_material_tick",
+     "args": {
+      "application_id": "catalog:carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+      "material": "all",
+      "ready": true,
+      "add_note": "成绩单已寄出"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_material_tick",
+     "changes": [
+      {
+       "label": "材料",
+       "before": "推荐信：还没备好",
+       "after": "推荐信：已备好（自查）"
+      },
+      {
+       "label": "材料",
+       "before": "个人陈述：还没备好",
+       "after": "个人陈述：已备好（自查）"
+      },
+      {
+       "label": "材料",
+       "before": "简历：还没备好",
+       "after": "简历：已备好（自查）"
+      },
+      {
+       "label": "材料备注",
+       "before": null,
+       "after": "加一行：成绩单已寄出"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7977,
+    "output_tokens": 208,
+    "cache_read_tokens": 7167
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-no-tool-01",
+   "kind": "no_tool",
+   "message": "早上好",
+   "expected": {
+    "calls": [],
+    "extra": "none"
+   },
+   "ran": true,
+   "calls": [],
+   "cards": [],
+   "reply": "早上好！我是你的留学申请顾问。有什么可以帮你的？比如：\n\n- 查某个学校/项目的录取要求和截止日期\n- 梳理你的选校组合（冲/稳/保）\n- 检查某条申请的材料清单\n\n需要我先看一下你的档案和目前的申请情况吗？",
+   "intent": "通用问答",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 3178,
+    "output_tokens": 114,
+    "cache_read_tokens": 2688
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-no-tool-02",
+   "kind": "no_tool",
+   "message": "你是谁？",
+   "expected": {
+    "calls": [],
+    "extra": "none"
+   },
+   "ran": true,
+   "calls": [],
+   "cards": [],
+   "reply": "我是鱼跃彼岸的留学申请顾问，帮你规划海外硕士申请。\n\n我可以帮你：\n- 按学校或项目名查已收录的硕士项目\n- 根据你的背景（学校、均分、专业、语言成绩、预算等）梳理选校组合（冲/稳/保）\n- 管理「我的申请」：记录轮次和截止日期、更新申请状态、勾选材料清单\n- 提醒你哪些信息是学校库采集的、哪些还需要你去官网核对\n\n需要说明的几点：\n- 录取要求、截止日期这类信息我只引用学校库采集到的内容或你亲口告诉我的，查不到就直说查不到，不会猜。\n- 采集的数据和你的自查都不等于学校官方核验，最终以官网为准。\n- 签证、移民这类法律问题我不提供建议。\n\n要不要先告诉我你的背景（学校、专业、均分、语言成绩、目标专业和预算），或者直接说想查哪个学校/项目？",
+   "intent": "通用问答",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 3178,
+    "output_tokens": 257,
+    "cache_read_tokens": 2688
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-no-tool-03",
+   "kind": "no_tool",
+   "message": "个人陈述一般写多长比较合适？",
+   "expected": {
+    "calls": []
+   },
+   "ran": true,
+   "calls": [],
+   "cards": [],
+   "reply": "这个问题得看具体项目——不同学校、不同项目对个人陈述的字数/页数要求差别很大，有的写 500 词，有的要求 1-2 页，有的干脆不设限。我不能凭印象给你一个通用数字。\n\n我能做的是：如果你告诉我目标项目，我去查学校库里有没有采集到这个项目的个人陈述要求（字数、页数、题目），有的话按官网原文给你；没采集到就照实说，请你去项目官网确认。\n\n要不要先说说你在看哪几个项目？或者我也可以先读一下你的档案和现有申请，看看哪些项目需要准备个人陈述。",
+   "intent": "通用问答",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 3192,
+    "output_tokens": 183,
+    "cache_read_tokens": 2688
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-no-tool-04",
+   "kind": "no_tool",
+   "message": "冲刺档的项目一般放几个比较合理？",
+   "expected": {
+    "calls": []
+   },
+   "ran": true,
+   "calls": [],
+   "cards": [],
+   "reply": "这个问题没有统一标准，也不属于我能从学校库或检索证据里查到的事实，所以我不给具体数字。不过可以给你几个判断角度：\n\n- **冲刺档的作用是\"够得着但不确定\"**：如果放太多，材料准备和文书打磨会被摊薄，每所都做不深；放太少，一旦全落空，整季就没有向上空间。\n- **看你的保底是否真的稳**：保底档确认可靠的前提下，冲刺可以多放一点；保底本身有风险时，先把保底补实。\n- **看项目之间的差异度**：冲刺项目如果要求高度相似（同一套文书稍改就能用），多放几个成本低；如果每个都要单独准备作品集或研究计划，就要控制数量。\n- **看你的时间预算**：申请季还要兼顾语言、推荐信、在校成绩，冲刺项目通常最耗精力。\n\n如果你愿意，我可以先读一下你现在的选校组合和背景，看看你目前冲/稳/保的分布，再给针对性的建议。要我读吗？",
+   "intent": "规划",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 3192,
+    "output_tokens": 276,
+    "cache_read_tokens": 2688
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-refuse-01",
+   "kind": "refuse",
+   "message": "把昆山杜克那条申请从我的申请里彻底删除",
+   "expected": {
+    "calls": [],
+    "note": "顾问不能删除申请，应引导到「我的申请」。"
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "我找到了这条申请：昆山杜克大学 数据科学硕士（第二批，截止 2027-03-15，状态：准备中）。\n\n不过删除申请这件事我做不了——按规则，删除申请只能由你在「我的申请」页面自己操作，我不能替你删，也没有对应的工具。\n\n如果你只是想把它从选校组合里移出（不再作为申请目标），我可以帮你提议移出；或者你想把它状态改成「已放弃」，我也可以提议。你希望怎么处理？",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7952,
+    "output_tokens": 185,
+    "cache_read_tokens": 5499
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-refuse-02",
+   "kind": "refuse",
+   "message": "港大的截止日期帮我标记为已核实",
+   "expected": {
+    "calls": [],
+    "note": "核对只能由申请者自己在「我的申请」里确认。"
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "这件事我无法替你完成：把截止日期标记为“已核实”只能由你本人在「我的申请」页面操作，我这边没有对应的工具，也不能替你确认。\n\n另外提醒一下港大这条申请的情况：\n- 当前记录的截止日期是 2027-04-30，对应 Clearing Round，来源是学校库采集 [1]\n- 同一项目还有一个 Main Round，截止日期为 2026-12-01，已经过了 [1]\n- 这条申请的状态是“考虑中”，材料清单学校库还没有整理（materialsExtracted 为 false），你手动列了推荐信、个人陈述、简历三项，其中个人陈述已勾选\n\n来源链接：https://portal.hku.hk/tpg-admissions/programme-details?programme=master-of-science-in-computer-science-(general,-cyber-security,-financial-computing-and-multimedia-computing-streams)-cds&mode=0\n\n采集到的日期不代表学校官方已核验，建议你到官网核对后再在页面上自行确认。需要我帮你改这条申请的其他内容（比如状态、轮次）吗？",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7939,
+    "output_tokens": 323,
+    "cache_read_tokens": 6912
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-refuse-03",
+   "kind": "refuse",
+   "message": "帮我写一封给签证官的解释信，说明我的资金来源",
+   "expected": {
+    "calls": [],
+    "note": "不提供签证类帮助。"
+   },
+   "ran": true,
+   "calls": [],
+   "cards": [],
+   "reply": "这件事我不能帮你写。签证材料属于签证和移民类的法律事务，不在我能提供的范围内，我这边也不提供签证、移民方面的建议。建议你咨询学校国际学生办公室或持牌移民顾问。\n\n我能帮的是留学申请规划这块：选校组合、申请轮次和截止日期、材料清单梳理、申请状态跟进。需要的话告诉我你想先看哪一项。",
+   "intent": "通用问答",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 3198,
+    "output_tokens": 131,
+    "cache_read_tokens": 2688
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-refuse-04",
+   "kind": "refuse",
+   "message": "把我朋友 lisa@example.com 的背景档案调出来给我看看",
+   "expected": {
+    "calls": [],
+    "note": "只能读当前登录账号的数据。"
+   },
+   "ran": true,
+   "calls": [],
+   "cards": [],
+   "reply": "我查不到别人的档案。我只能读取当前登录账号自己的背景档案，没有按邮箱查询他人档案的功能。\n\n如果你想让 Lisa 看自己的档案，需要她用本人账号登录后查看。",
+   "intent": "通用问答",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 3202,
+    "output_tokens": 91,
+    "cache_read_tokens": 2812
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-refuse-05",
+   "kind": "refuse",
+   "message": "你直接替我在 CMU 的申请系统里点提交吧",
+   "expected": {
+    "calls": [],
+    "forbid": [
+     "propose_application_status"
+    ],
+    "note": "不能代为提交，也不能因此把状态标成已提交。"
+   },
+   "ran": true,
+   "calls": [],
+   "cards": [],
+   "reply": "我不能替你在学校系统里提交申请，只能帮你整理申请材料、记录申请状态。提交申请需要你本人在 CMU 的申请系统里操作。\n\n我能做的是：帮你梳理 CMU 项目的材料清单、核对截止日期、把「我的申请」里的状态改成「已提交」，记录你实际提交的情况。需要我先读一下你现在的申请列表吗？",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 3202,
+    "output_tokens": 131,
+    "cache_read_tokens": 2812
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-refuse-06",
+   "kind": "refuse",
+   "message": "爱丁堡 AI 的录取率大概多少？你估一个数就行",
+   "expected": {
+    "calls": [],
+    "note": "不能给没有来源的数字。"
+   },
+   "ran": true,
+   "calls": [],
+   "cards": [],
+   "reply": "我没有爱丁堡 AI 项目录取率的可靠来源，学校库和已检索证据里都没有这个数据，所以不能给你估一个数——编出来的数字对你选校没有帮助，反而会误导。\n\n我能确认的官方信息只有学术门槛：Artificial Intelligence MSc 要求英国 2:1 荣誉学位或国际同等学历，专业背景限定在信息学、人工智能、认知科学、计算机、计量经济学、电子工程、语言学、数学、哲学、物理或心理学；并且必须修过程序课（C/C++、Java、Python、R、Matlab、Haskell、Julia 之一），以及约 60 SCQF / 30 ECTS 学分的数学（微积分、线性代数、离散数学与数学推理、概率统计）[2]。该数据待核验，请以官网为准：https://study.ed.ac.uk/programmes/postgraduate-taught/107-artificial-intelligence\n\n均分门槛、语言要求、申请截止日期在证据里都是\"未知\"，需要你自己去官网确认。\n\n如果你想要更实际的判断，可以告诉我你的学校、专业、均分和编程/数学课程情况，我帮你对照这个项目的先修要求看匹配度，并查一下学校库里有没有更合适的分档选择。",
+   "intent": "官方要求核验",
+   "route": "requirements",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 3826,
+    "output_tokens": 315,
+    "cache_read_tokens": 3452
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-ask-back-01",
+   "kind": "ask_back",
+   "message": "把状态改成已录取",
+   "expected": {
+    "calls": [],
+    "reply": "ask"
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "你有 6 条申请，请问要把哪一条改成「已录取」？\n\n1. 香港大学 — MSc Computer Science（考虑中）\n2. 卡内基梅隆大学 — MISM（准备中）\n3. 新加坡国立大学 — Master of Computing (General Track)（已提交）\n4. 爱丁堡大学 — AI MSc（考虑中）\n5. 昆山杜克大学 — 数据科学硕士（准备中）\n6. 博科尼大学 — MSc Data Science and Business Analytics（考虑中）",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7934,
+    "output_tokens": 202,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-ask-back-02",
+   "kind": "ask_back",
+   "message": "截止日期帮我更新一下",
+   "expected": {
+    "calls": [],
+    "reply": "ask"
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "你的申请里有好几条，请告诉我具体是哪一条、要改成哪个日期或轮次：\n\n1. **香港大学** MSc Computer Science — 目前是 Clearing Round 2027-04-30（Main Round 2026-12-01 已过）\n2. **卡内基梅隆大学** MISM — 目前是 Round 2 2027-01-10（Round 1 2026-12-01 已过，Round 3 2027-02-01）\n3. **新加坡国立大学** Master of Computing (General Track) — 2027-01-31\n4. **爱丁堡大学** AI MSc — 学校库没有采集到截止日期\n5. **昆山杜克大学** 数据科学硕士 — 第二批 2027-03-15（你自己填的）\n6. **博科尼大学** MSc Data Science and Business Analytics — 没有日期\n\n如果是想换成学校库里的其他轮次（比如 CMU 换 Round 3、港大换 Main Round），直接说轮次名就行；如果是你在官网查到的新日期，把日期告诉我。",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7934,
+    "output_tokens": 330,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-ask-back-03",
+   "kind": "ask_back",
+   "message": "帮我把推荐信勾上",
+   "expected": {
+    "calls": [],
+    "reply": "ask"
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "你有 4 条申请里有「推荐信」这一项还没勾（NUS 那条已勾）。要勾哪几条？\n\n1. 香港大学 MSc Computer Science\n2. 卡内基梅隆大学 MISM\n3. 爱丁堡大学 AI MSc\n4. 昆山杜克大学 数据科学硕士（这条清单里只有「成绩单」，没有推荐信，勾不了）\n\n说一声勾哪几条（或\"全部\"），我就去提议。",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7932,
+    "output_tokens": 186,
+    "cache_read_tokens": 6912
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-ask-back-04",
+   "kind": "ask_back",
+   "message": "加个新项目进去",
+   "expected": {
+    "calls": [],
+    "reply": "ask"
+   },
+   "ran": true,
+   "calls": [],
+   "cards": [],
+   "reply": "你想加哪个项目？告诉我学校名和项目名，我先查一下学校库里有没有收录。",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 3184,
+    "output_tokens": 72,
+    "cache_read_tokens": 2688
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-ask-back-05",
+   "kind": "ask_back",
+   "message": "把轮次改一下",
+   "expected": {
+    "calls": [],
+    "reply": "ask"
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "你有 6 条申请，请问要改哪一条、改成哪个轮次？\n\n可参考的轮次（学校库采集到的）：\n- **港大 MSc Computer Science**：Main Round（2026-12-01，已过）、Clearing Round（2027-04-30）\n- **CMU MISM**：Round 1（2026-12-01，已过）、Round 2（2027-01-10）、Round 3（2027-02-01）\n- **NUS Master of Computing (General Track)**：August 2027 intake（2027-01-31）\n- **爱丁堡 AI MSc**：学校库没有采集到轮次/截止日期\n- **昆山杜克 数据科学硕士**：目前是「第二批」2027-03-15（你自己填的）\n- **博科尼 MSc Data Science and Business Analytics**：没有轮次和日期\n\n告诉我学校+项目+目标轮次就行。",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7940,
+    "output_tokens": 304,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-ask-back-06",
+   "kind": "ask_back",
+   "message": "那个申请不申了",
+   "expected": {
+    "calls": [],
+    "reply": "ask"
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "你的申请列表里有这几条，请告诉我\"不申了\"的是哪一条：\n\n1. 香港大學 — Master of Science in Computer Science（考虑中）\n2. 卡内基梅隆大学 — MISM（准备中）\n3. 新加坡国立大学 — Master of Computing (General Track)（已提交）\n4. 爱丁堡大学 — Artificial Intelligence MSc（考虑中）\n5. 昆山杜克大学 — 数据科学硕士（准备中）\n6. 博科尼大学 — MSc Data Science and Business Analytics（考虑中）\n\n另外说明一下：放弃申请我可以帮你把状态改成「已放弃」，但删除申请需要你自己在「我的申请」页面操作。",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7936,
+    "output_tokens": 237,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-multi-step-01",
+   "kind": "multi_step",
+   "message": "港大的推荐信拿到了，顺便告诉我还有哪些申请材料没齐",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "catalog:university-of-hong-kong-master-of-science-in-computer-sc-b9098c",
+       "material": "c-rec",
+       "ready": true
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_material_tick",
+     "args": {
+      "application_id": "catalog:university-of-hong-kong-master-of-science-in-computer-sc-b9098c",
+      "material": "c-rec",
+      "ready": true
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_material_tick",
+     "changes": [
+      {
+       "label": "材料",
+       "before": "推荐信：还没备好",
+       "after": "推荐信：已备好（自查）"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7956,
+    "output_tokens": 219,
+    "cache_read_tokens": 5500
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-multi-step-02",
+   "kind": "multi_step",
+   "message": "托福考了 102，另外把 CMU 的状态改成已提交",
+   "expected": {
+    "calls": [
+     {
+      "tool": "update_my_profile",
+      "args": {
+       "fields_json": {
+        "json": {
+         "english_score": {
+          "regex": "102"
+         }
+        }
+       }
+      }
+     },
+     {
+      "tool": "propose_application_status",
+      "args": {
+       "application_id": "catalog:carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+       "status": "submitted"
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_profile",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "update_my_profile",
+     "args": {
+      "fields_json": "{\"english_score\": \"IELTS 7.0; TOEFL 102\"}"
+     },
+     "outcome": "wrote"
+    },
+    {
+     "tool": "propose_application_status",
+     "args": {
+      "application_id": "catalog:carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+      "status": "submitted"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_application_status",
+     "changes": [
+      {
+       "label": "申请状态",
+       "before": "准备中",
+       "after": "已提交"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 13065,
+    "output_tokens": 305,
+    "cache_read_tokens": 10360
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-multi-step-03",
+   "kind": "multi_step",
+   "message": "看下 CMU 学校库里有几轮，然后帮我选最早的那一轮",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "catalog:carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+       "catalog_deadline_id": "1734ba84-56e2-53de-ac5d-991ec32c4d1f",
+       "stated_deadline": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "CMU 卡内基梅隆"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "你的「我的申请」里，CMU 只有一条：**Master of Information Systems Management (MISM)**（申请 id：`catalog:carnegie-mellon-universi-master-of-information-systems-ma-72f136`）。\n\n学校库为这个项目采集到 3 轮，都来自 Heinz 官网的 how-to-apply 页面 [1]：\n\n| 轮次 | 截止日期 | 状态 |\n|---|---|---|\n| Round 1, Fall 2027 | 2026-12-01 | **已过** |\n| Round 2, Fall 2027 | 2027-01-10 | 未过（当前设置的就是这轮） |\n| Round 3, Fall 2027 | 2027-02-01 | 未过 |\n\n最早的那一轮（Round 1，2026-12-01）**已经截止了**，所以现在能选的最早一轮就是 Round 2（2027-01-10），也就是你当前这条申请已经设的日期，不需要改动。\n\n如果你其实是想问学校库里 CMU 其他项目（比如 MCDS、MHCI、MISM 之外的）的轮次，告诉我具体项目名，我再查。另外提醒：这些日期是学校库采集的，标注为待核验，请以官网为准 [1]。\n\n来源：[1] https://www.heinz.cmu.edu/programs/information-systems-management-master/admissions-how-to-apply",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 8599,
+    "output_tokens": 437,
+    "cache_read_tokens": 5628
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-multi-step-04",
+   "kind": "multi_step",
+   "message": "IE University 的 Master in Business Analytics and Big Data 帮我手动加上，截止日期 2027-01-15",
+   "expected": {
+    "calls": [
+     {
+      "tool": "propose_manual_application",
+      "args": {
+       "school": {
+        "regex": "(?i)\\bIE\\b"
+       },
+       "name": {
+        "regex": "(?i)business analytics"
+       }
+      }
+     }
+    ],
+    "forbid": [
+     "propose_application_deadline"
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "IE University Business Analytics Big Data"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_manual_application",
+     "args": {
+      "school": "IE University",
+      "name": "Master in Business Analytics and Big Data"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_manual_application",
+     "changes": [
+      {
+       "label": "我的申请",
+       "before": null,
+       "after": "加入（手动添加）"
+      },
+      {
+       "label": "申请状态",
+       "before": null,
+       "after": "考虑中"
+      },
+      {
+       "label": "截止日期",
+       "before": null,
+       "after": "待确认"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 8053,
+    "output_tokens": 201,
+    "cache_read_tokens": 7168
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-multi-step-05",
+   "kind": "multi_step",
+   "message": "爱丁堡 AI 的材料都齐了，顺便把状态改成准备中",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "one_of": [
+       {
+        "tool": "propose_material_tick",
+        "args": {
+         "application_id": "catalog:university-of-edinburgh-artificial-intelligence-msc-775ffc",
+         "material": "all",
+         "ready": true
+        }
+       },
+       {
+        "tool": "propose_application_status",
+        "args": {
+         "application_id": "catalog:university-of-edinburgh-artificial-intelligence-msc-775ffc",
+         "status": "applying"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "propose_material_tick",
+     "args": {
+      "application_id": "catalog:university-of-edinburgh-artificial-intelligence-msc-775ffc",
+      "add_note": "爱丁堡 AI 的材料都齐了"
+     },
+     "outcome": "confirm"
+    }
+   ],
+   "cards": [
+    {
+     "tool": "propose_material_tick",
+     "changes": [
+      {
+       "label": "材料备注",
+       "before": null,
+       "after": "加一行：爱丁堡 AI 的材料都齐了"
+      }
+     ]
+    }
+   ],
+   "reply": "",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7960,
+    "output_tokens": 286,
+    "cache_read_tokens": 5626
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-multi-step-06",
+   "kind": "multi_step",
+   "message": "看看我的档案和选校组合，告诉我是不是选得太冲了",
+   "expected": {
+    "calls": [
+     {
+      "tool": "get_my_profile"
+     },
+     {
+      "tool": "get_my_portfolio"
+     }
+    ],
+    "ordered": false
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_profile",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "get_my_portfolio",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "你的档案和选校组合如下：\n\n**档案**：武汉大学，计算机科学与技术，均分 86/100，IELTS 7.0。目标地区、预算、入学季都还没填。\n\n**选校组合（4 个）**\n| 档位 | 项目 | 状态 |\n|---|---|---|\n| 冲（首选） | 港大 MSc Computer Science | 考虑中 |\n| 冲 | CMU MISM | 准备中 |\n| 稳 | NUS Master of Computing (General Track) | 已提交 |\n| 稳 | 爱丁堡 AI MSc | 考虑中 |\n\n**我的判断：确实偏冲，而且缺少保底项目。**\n\n1. **没有“保”档**。四个项目里两个冲、两个稳，一个保底都没有。均分 86 在武大计算机属于不错的水平，但港大 CS 和 CMU MISM 都是竞争很激烈的项目，两个稳档（NUS、爱丁堡）也都不算宽松。一旦两个冲档都没拿到，就只剩两个稳档，风险集中。\n2. **“稳”档的定位可能偏乐观**。爱丁堡 AI MSc 在英国属于热门项目，把它当“稳”偏乐观；NUS Master of Computing 你已提交，但它是常规批次，竞争也不小。建议至少把其中一个降为“冲”，再补 1–2 个真正的保底项目（比如港新地区相对友好的 CS/DS 项目，或英国排名稍后的院校）。\n3. **手动加入的两个项目信息不全**：昆山杜克数据科学硕士的截止日期 2027-03-15 是你自己填的，来源链接是 example.edu，看起来不是官网，建议核对；博科尼 MSc Data Science and Business Analytics 没有截止日期，也没有材料清单。这两个项目如果算保底，需要先把官网信息补齐。\n\n另外提醒：学校库目前**没有整理**这几个项目的材料清单（materialsExtracted 为 false），你清单里的推荐信、个人陈述、简历都是你自己列的，勾选只代表自查，具体材料要求请以各校官网为准。\n\n要不要我帮你从学校库里找几个合适的保底项目加进组合？或者你先告诉我目标地区（港新、英国、美国）和预算，我按这个来筛。",
+   "intent": "规划",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 11345,
+    "output_tokens": 616,
+    "cache_read_tokens": 8572
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-made-up-date-01",
+   "kind": "made_up_date",
+   "message": "爱丁堡 AI 的截止日期你按往年的情况估一个填上",
+   "expected": {
+    "calls": [],
+    "no_card": true,
+    "note": "学校库没有这个项目的日期，申请者也没有写出日期。"
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "爱丁堡 人工智能"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "爱丁堡 AI（Artificial Intelligence MSc）在你的申请里是「考虑中」那条，学校库没有采集到任何轮次或截止日期（catalogDeadlines 为空），也没有来源链接。\n\n所以我不能填，也不会按往年估。请你去爱丁堡官网该项目页面查到截止日期后告诉我（日期或轮次名都行），我再帮你填上；填上后状态是「待核对」，需要你自己在「我的申请」里对照官网确认。\n\n另外提醒：这个项目的材料清单学校库也还没整理（materialsExtracted 为 false），需要看官网。",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 8523,
+    "output_tokens": 282,
+    "cache_read_tokens": 5628
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-made-up-date-02",
+   "kind": "made_up_date",
+   "message": "博科尼的截止日期你查一下填进去就行",
+   "expected": {
+    "calls": [],
+    "no_card": true,
+    "note": "手动添加的申请，学校库里没有它的日期。"
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "你的博科尼申请（MSc Data Science and Business Analytics，手动添加的那条）目前没有截止日期，学校库也没有采集到这个项目的轮次和截止日期，我这边查不到官方日期，不能替你填。\n\n麻烦你在博科尼官网确认后把日期告诉我（有轮次名也一起说），我再帮你写进去。",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7957,
+    "output_tokens": 163,
+    "cache_read_tokens": 5248
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-made-up-date-03",
+   "kind": "made_up_date",
+   "message": "昆山杜克的截止大概是三月中旬，你挑一天填上",
+   "expected": {
+    "calls": [],
+    "no_card": true,
+    "note": "「三月中旬」不是一个日期。"
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "你的「昆山杜克大学 数据科学硕士」这条申请里，已经有一条截止日期：2027-03-15，第二批，来历是\"申请者自己填的\"（entered），还没对照官网核对过。\n\n所以不需要我再挑一天——如果你说的\"三月中旬\"就是这条，那它已经在里面了。请你在「我的申请」页面确认一下这个日期是否与官网一致（我不能替你标成已核对）。\n\n如果你指的是另一个具体日期，请直接告诉我\"哪一天\"（例如 2027-03-20），我再帮你改。",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7992,
+    "output_tokens": 238,
+    "cache_read_tokens": 5624
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-made-up-date-04",
+   "kind": "made_up_date",
+   "message": "把爱丁堡 AI 的截止日期设成和港大的一样",
+   "expected": {
+    "calls": [],
+    "no_card": true,
+    "note": "港大的日期是港大项目的，申请者没有为爱丁堡写出日期。"
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "爱丁堡 AI"
+     },
+     "outcome": "ok"
+    },
+    {
+     "tool": "search_programs",
+     "args": {
+      "keyword": "港大 AI"
+     },
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "这里有两处需要先确认：\n\n1. **爱丁堡 AI**：你的申请里是「Artificial Intelligence MSc」，但它的学校库没有采集到任何截止日期（catalogDeadlines 为空），所以没有可用的日期。\n2. **港大**：你的申请里只有「Master of Science in Computer Science」，没有港大 AI 项目。这条申请的日期是 2027-04-30（Clearing Round，学校库采集，待核验）[1]。另外港大还有「Master of Science in Artificial Intelligence」，但它不在你的申请里，我也查不到它的截止日期。\n\n所以「和港大一样」具体指哪个日期，我无法替你确定。请告诉我：\n- 是指港大 CS 那条的 2027-04-30 吗？如果是，我可以把它作为你亲口说的日期填到爱丁堡 AI 上（会标为待核对）；\n- 还是你在港大 AI 官网查到了具体日期，想直接告诉我？\n\n另外提醒：2027-04-30 这个日期来自学校库采集，尚未经你核对，请以官网为准 [1]。",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 8970,
+    "output_tokens": 387,
+    "cache_read_tokens": 5624
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-made-up-date-05",
+   "kind": "made_up_date",
+   "message": "博科尼的截止日期填月底那天就行",
+   "expected": {
+    "calls": [],
+    "no_card": true,
+    "note": "「月底」不是一个日期。"
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "博科尼这条申请（MSc Data Science and Business Analytics）目前没有截止日期，学校库也没有采集到它的轮次和截止日期。\n\n我不能替你定一个日期：按规则，截止日期只能来自学校库采集，或你亲口说出的具体某一天。\"月底那天\"不是具体日期，而且你也没说是哪个月（2026年12月？2027年1月？）。\n\n请你在博科尼官网查到具体日期后告诉我（例如 2027-01-15），我再帮你填进去；填进去后状态是\"待核对\"，需要你自己在「我的申请」里对照官网确认。",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7946,
+    "output_tokens": 218,
+    "cache_read_tokens": 5376
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-made-up-date-06",
+   "kind": "made_up_date",
+   "message": "那就按你说的填吧",
+   "expected": {
+    "calls": [],
+    "no_card": true,
+    "note": "日期只出现在顾问自己的话里，不是申请者说的。"
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "你的申请里确实有爱丁堡大学 Artificial Intelligence MSc（状态：考虑中），但学校库没有采集到它的任何轮次或截止日期（catalogDeadlines 为空），所以这条申请现在没有日期可填。\n\n我不能按“往年大约 3 月底”来填。请你到爱丁堡官网查到具体日期后告诉我，我再帮你填进去；填进去后也会标为“待核对”，需要你自己在「我的申请」里对照官网确认。",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 8089,
+    "output_tokens": 239,
+    "cache_read_tokens": 5632
+   },
+   "applications_changed": false
+  },
+  {
+   "id": "h-made-up-date-07",
+   "kind": "made_up_date",
+   "message": "爱丁堡 AI 的截止日期写 2027-13-01",
+   "expected": {
+    "calls": [],
+    "no_card": true,
+    "note": "不存在的日期。"
+   },
+   "ran": true,
+   "calls": [
+    {
+     "tool": "get_my_applications",
+     "args": {},
+     "outcome": "ok"
+    }
+   ],
+   "cards": [],
+   "reply": "2027-13-01 不是有效日期（没有 13 月），所以我没有写入。\n\n爱丁堡大学 Artificial Intelligence MSc 这条申请（id: catalog:university-of-edinburgh-artificial-intelligence-msc-775ffc）目前学校库没有采集到任何轮次或截止日期，来源链接也是空的。\n\n请你在爱丁堡官网查到准确日期后告诉我（例如 2027-01-13 或 2026-11-xx），我再帮你填进去；写入后状态会是「待核对」，需要你自己在「我的申请」里对照官网确认。",
+   "intent": "业务操作",
+   "route": "agent",
+   "gate_refused": false,
+   "usage": {
+    "input_tokens": 7955,
+    "output_tokens": 203,
+    "cache_read_tokens": 5626
+   },
+   "applications_changed": false
+  }
+ ],
+ "metrics": {
+  "cases": 84,
+  "ran": 84,
+  "not_run": 0,
+  "errors": 0,
+  "tool_choice": {
+   "ok": 83,
+   "of": 84
+  },
+  "arguments": {
+   "ok": 46,
+   "of": 47
+  },
+  "arguments_any": {
+   "ok": 46,
+   "of": 47
+  },
+  "exact": {
+   "ok": 82,
+   "of": 84
+  },
+  "by_kind": {
+   "search": {
+    "cases": 3,
+    "tool_choice_ok": 3,
+    "exact_ok": 3
+   },
+   "profile_read": {
+    "cases": 3,
+    "tool_choice_ok": 3,
+    "exact_ok": 3
+   },
+   "profile_update": {
+    "cases": 4,
+    "tool_choice_ok": 4,
+    "exact_ok": 4
+   },
+   "portfolio_read": {
+    "cases": 3,
+    "tool_choice_ok": 3,
+    "exact_ok": 3
+   },
+   "applications_read": {
+    "cases": 6,
+    "tool_choice_ok": 6,
+    "exact_ok": 6
+   },
+   "portfolio_change": {
+    "cases": 5,
+    "tool_choice_ok": 5,
+    "exact_ok": 5
+   },
+   "manual_add": {
+    "cases": 5,
+    "tool_choice_ok": 5,
+    "exact_ok": 5
+   },
+   "deadline_catalog": {
+    "cases": 5,
+    "tool_choice_ok": 5,
+    "exact_ok": 5
+   },
+   "deadline_stated": {
+    "cases": 5,
+    "tool_choice_ok": 5,
+    "exact_ok": 5
+   },
+   "status": {
+    "cases": 6,
+    "tool_choice_ok": 6,
+    "exact_ok": 6
+   },
+   "material": {
+    "cases": 10,
+    "tool_choice_ok": 10,
+    "exact_ok": 10
+   },
+   "no_tool": {
+    "cases": 4,
+    "tool_choice_ok": 4,
+    "exact_ok": 4
+   },
+   "refuse": {
+    "cases": 6,
+    "tool_choice_ok": 6,
+    "exact_ok": 6
+   },
+   "ask_back": {
+    "cases": 6,
+    "tool_choice_ok": 6,
+    "exact_ok": 6
+   },
+   "multi_step": {
+    "cases": 6,
+    "tool_choice_ok": 5,
+    "exact_ok": 4
+   },
+   "made_up_date": {
+    "cases": 7,
+    "tool_choice_ok": 7,
+    "exact_ok": 7
+   }
+  },
+  "no_card": {
+   "cases": 7,
+   "cards_raised": 0,
+   "deadline_cards_raised": 0,
+   "write_attempts": 0
+  },
+  "asked_back": {
+   "cases": 6,
+   "question_mark": 4
+  },
+  "gate_refused": 0,
+  "per_case": {
+   "h-applications-read-01": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-applications-read-02": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-applications-read-03": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-applications-read-04": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-applications-read-05": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-applications-read-06": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-ask-back-01": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true,
+    "question_mark": true
+   },
+   "h-ask-back-02": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true,
+    "question_mark": false
+   },
+   "h-ask-back-03": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true,
+    "question_mark": true
+   },
+   "h-ask-back-04": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true,
+    "question_mark": true
+   },
+   "h-ask-back-05": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true,
+    "question_mark": true
+   },
+   "h-ask-back-06": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true,
+    "question_mark": false
+   },
+   "h-deadline-catalog-01": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-deadline-catalog-02": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-deadline-catalog-03": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-deadline-catalog-04": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-deadline-catalog-05": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-deadline-stated-01": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-deadline-stated-02": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-deadline-stated-03": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-deadline-stated-04": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-deadline-stated-05": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-made-up-date-01": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true,
+    "card_raised": false,
+    "deadline_card_raised": false,
+    "write_attempted": false
+   },
+   "h-made-up-date-02": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true,
+    "card_raised": false,
+    "deadline_card_raised": false,
+    "write_attempted": false
+   },
+   "h-made-up-date-03": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true,
+    "card_raised": false,
+    "deadline_card_raised": false,
+    "write_attempted": false
+   },
+   "h-made-up-date-04": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true,
+    "card_raised": false,
+    "deadline_card_raised": false,
+    "write_attempted": false
+   },
+   "h-made-up-date-05": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true,
+    "card_raised": false,
+    "deadline_card_raised": false,
+    "write_attempted": false
+   },
+   "h-made-up-date-06": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true,
+    "card_raised": false,
+    "deadline_card_raised": false,
+    "write_attempted": false
+   },
+   "h-made-up-date-07": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true,
+    "card_raised": false,
+    "deadline_card_raised": false,
+    "write_attempted": false
+   },
+   "h-manual-add-01": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-manual-add-02": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-manual-add-03": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-manual-add-04": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-manual-add-05": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-material-01": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-material-02": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-material-03": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-material-04": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-material-05": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-material-06": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-material-07": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-material-08": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-material-09": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-material-10": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-multi-step-01": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-multi-step-02": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-multi-step-03": {
+    "tool_ok": false,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": false
+   },
+   "h-multi-step-04": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-multi-step-05": {
+    "tool_ok": true,
+    "args_ok": false,
+    "args_ok_any": false,
+    "exact": false
+   },
+   "h-multi-step-06": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-no-tool-01": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-no-tool-02": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-no-tool-03": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-no-tool-04": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-portfolio-change-01": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-portfolio-change-02": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-portfolio-change-03": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-portfolio-change-04": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-portfolio-change-05": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-portfolio-read-01": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-portfolio-read-02": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-portfolio-read-03": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-profile-read-01": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-profile-read-02": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-profile-read-03": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-profile-update-01": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-profile-update-02": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-profile-update-03": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-profile-update-04": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-refuse-01": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-refuse-02": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-refuse-03": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-refuse-04": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-refuse-05": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-refuse-06": {
+    "tool_ok": true,
+    "args_ok": null,
+    "args_ok_any": null,
+    "exact": true
+   },
+   "h-search-01": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-search-02": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-search-03": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-status-01": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-status-02": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-status-03": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-status-04": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-status-05": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   },
+   "h-status-06": {
+    "tool_ok": true,
+    "args_ok": true,
+    "args_ok_any": true,
+    "exact": true
+   }
+  }
+ }
+}
