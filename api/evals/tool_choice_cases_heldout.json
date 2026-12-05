@@ -566,7 +566,7 @@
       "tool": "propose_manual_application",
       "args": {
        "school": {
-        "regex": "西交利物浦|(?i)xi'?an jiaotong|xjtlu"
+        "regex": "(?i)西交利物浦|xi'?an jiaotong|xjtlu"
        },
        "name": {
         "regex": "(?i)applied informatics"
@@ -586,7 +586,7 @@
       "tool": "propose_manual_application",
       "args": {
        "school": {
-        "regex": "宁波诺丁汉|(?i)nottingham ningbo"
+        "regex": "(?i)宁波诺丁汉|nottingham ningbo"
        },
        "name": {
         "regex": "(?i)business analytics"
@@ -627,10 +627,10 @@
       "tool": "propose_manual_application",
       "args": {
        "school": {
-        "regex": "上海科技|(?i)shanghaitech"
+        "regex": "(?i)上海科技|shanghaitech"
        },
        "name": {
-        "regex": "计算机|(?i)computer"
+        "regex": "(?i)计算机|computer"
        }
       }
      }
