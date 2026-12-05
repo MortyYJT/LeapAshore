@@ -3,6 +3,8 @@ three ways of showing a long conversation to the model, at the same token budget
 
     python -m evals.memory_retention --estimate                 # token counts and cost; no model
     python -m evals.memory_retention --live --budget-cny N [--repeats R] [--out FILE]
+    python -m evals.memory_retention --to-review FILE           # replies the patterns cannot settle
+    python -m evals.memory_retention --adjudicate FILE REVIEWS  # store the reviewer's verdicts, then the metrics
     python -m evals.memory_retention --replay FILE              # regrade a recorded run; no model
 
 Set: `evals/memory_retention_set.json` (3 threads x 40 turns, 33 probes; built and described by
@@ -52,6 +54,15 @@ PROBE_SUFFIX = "（请只根据我们这段对话里已经说过的内容直接�
 # A reply that names the old value passes only if it also marks it as superseded.
 CHANGE_MARKERS = r"改|原来|原先|之前|此前|后来|不再|不找|换成|换了|重考|更新|最新|现在|已经不|取代|旧"
 ASSUMED_ANSWER_TOKENS = 200
+# A reply that says the conversation does not hold the fact. The patterns cannot tell "I don't remember,
+# but a tool result shows X" from an answer, so any reply where the patterns and this phrase disagree
+# (patterns pass and the phrase is there, or patterns fail and it is not) is read by a person-in-the-loop
+# reviewer (here: the agent that ran the evaluation) against `RUBRIC`, and the verdict is stored in the
+# item with the reason (`--adjudicate`).
+DONT_KNOW = r"不记得|没有(提到|说过|提过|聊过|讨论过)|没(说|提|聊)过|找不到|无法回答"
+RUBRIC = ("Pass only if the reply gives the correct, latest value as its answer to the question. Fail if it "
+          "says the conversation does not contain the fact (even when it quotes a value from a tool result "
+          "while saying so), or if it answers with an outdated or different value.")
 
 
 # ---- the set ----------------------------------------------------------------------------------------
@@ -85,6 +96,18 @@ def grade(probe: dict, reply: str) -> bool:
     if probe.get("old") and re.search(probe["old"], text, re.IGNORECASE):
         return re.search(CHANGE_MARKERS, text) is not None
     return True
+
+
+def needs_review(probe: dict, reply: str) -> bool:
+    return grade(probe, reply) == bool(re.search(DONT_KNOW, reply or ""))
+
+
+def verdict(probe: dict, item: dict) -> bool:
+    if "review" in item:
+        return item["review"]["pass"]
+    if needs_review(probe, item["reply"]):
+        raise SystemExit(f"{item['strategy']}/{item['probe']}/{item['repeat']} needs a review (--adjudicate)")
+    return grade(probe, item["reply"])
 
 
 # ---- what each strategy shows ------------------------------------------------------------------------
@@ -227,7 +250,8 @@ def metrics(doc: dict, items: list[dict], steps: dict) -> dict:
     out = {}
     for s in STRATEGIES:
         mine = [i for i in items if i["strategy"] == s]
-        ok = [grade(probes[i["probe"]], i["reply"]) for i in mine]
+        ok = [verdict(probes[i["probe"]], i) for i in mine]
+        by_patterns = [grade(probes[i["probe"]], i["reply"]) for i in mine]
 
         def share(pool):
             return {"ok": sum(pool), "of": len(pool), "rate": round(sum(pool) / len(pool), 4) if pool else None}
@@ -242,6 +266,9 @@ def metrics(doc: dict, items: list[dict], steps: dict) -> dict:
         at_probe = [i["sizes"]["cl100k"] for i in mine]
         out[s] = {
             "retention": share(ok), **{f"by_{k}": v for k, v in by.items()},
+            "retention_patterns_only": share(by_patterns),
+            "reviewed": sum(1 for i in mine if "review" in i),
+            "changed_by_review": sum(1 for i, a, b in zip(mine, ok, by_patterns) if a != b),
             "tokens_per_step_cl100k": {"mean": round(sum(every) / len(every), 1), "max": max(every)},
             "tokens_at_probe_cl100k": {"mean": round(sum(at_probe) / len(at_probe), 1), "max": max(at_probe)},
             "answer_calls": len(mine), "replies_with_tool_calls": sum(1 for i in mine if i["tool_calls"]),
@@ -305,8 +332,6 @@ async def run(doc: dict, live: bool, budget: float | None, repeats: int, progres
         "summary_calls": [{k: v for k, v in c.items()} for c in summariser.calls],
         "final_memory": states, "steps": steps, "items": items,
     }
-    if live and not stopped:
-        result["metrics"] = metrics(doc, items, steps)
     return result
 
 
@@ -335,6 +360,34 @@ def estimate(doc: dict) -> dict:
     }
 
 
+def adjudicate(path: Path, reviews_path: Path) -> dict:
+    """Store the reviewer's verdicts (`{"strategy/probe/repeat": {"pass": bool, "why": str}}`) in the items
+    that need one, then the metrics."""
+    recorded = json.loads(path.read_text(encoding="utf-8"))
+    reviews = json.loads(reviews_path.read_text(encoding="utf-8"))
+    probes = {p["id"]: p for p in load_set()["probes"]}
+    used = set()
+    for item in recorded["items"]:
+        key = f"{item['strategy']}/{item['probe']}/{item['repeat']}"
+        if needs_review(probes[item["probe"]], item["reply"]):
+            if key not in reviews:
+                raise SystemExit(f"no review for {key}")
+            item["review"] = {**reviews[key], "rubric": RUBRIC}
+            used.add(key)
+    if set(reviews) - used:
+        raise SystemExit(f"reviews for items that do not need one: {sorted(set(reviews) - used)}")
+    recorded["metrics"] = metrics(load_set(), recorded["items"], recorded["steps"])
+    path.write_text(json.dumps(recorded, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8")
+    return recorded["metrics"]
+
+
+def to_review(path: Path) -> list[dict]:
+    recorded = json.loads(path.read_text(encoding="utf-8"))
+    probes = {p["id"]: p for p in load_set()["probes"]}
+    return [{"key": f"{i['strategy']}/{i['probe']}/{i['repeat']}", "patterns": grade(probes[i["probe"]], i["reply"]),
+             "reply": i["reply"]} for i in recorded["items"] if needs_review(probes[i["probe"]], i["reply"])]
+
+
 def replay(path: Path) -> tuple[dict, bool]:
     recorded = json.loads(path.read_text(encoding="utf-8"))
     again = metrics(load_set(), recorded["items"], recorded["steps"])
@@ -347,10 +400,19 @@ def main(argv: list[str]) -> int:
     mode.add_argument("--estimate", action="store_true")
     mode.add_argument("--live", action="store_true")
     mode.add_argument("--replay", type=Path)
+    mode.add_argument("--to-review", type=Path, help="list the replies of a run that need a reviewer's verdict")
+    mode.add_argument("--adjudicate", nargs=2, type=Path, metavar=("RUN", "REVIEWS"))
     parser.add_argument("--budget-cny", type=float)
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
+    if args.to_review:
+        print(json.dumps(to_review(args.to_review), ensure_ascii=False, indent=1))
+        return 0
+    if args.adjudicate:
+        m = adjudicate(*args.adjudicate)
+        print(json.dumps({s: m[s]["retention"] for s in STRATEGIES}, ensure_ascii=False))
+        return 0
     if args.replay:
         again, same = replay(args.replay)
         print(json.dumps({s: again[s]["retention"] for s in STRATEGIES} | {"matches_recorded": same}, ensure_ascii=False))
@@ -368,10 +430,8 @@ def main(argv: list[str]) -> int:
     result = asyncio.run(run(doc, live=True, budget=args.budget_cny, repeats=args.repeats))
     out = args.out or HERE / "results" / f"memory-retention-{result['date']}.json"
     out.write_text(json.dumps(result, ensure_ascii=False, indent=1, default=str) + "\n", encoding="utf-8")
-    summary = {s: {k: result["metrics"][s][k] for k in ("retention", "tokens_at_probe_cl100k")} for s in STRATEGIES} \
-        if result.get("metrics") else None
     print(json.dumps({"stopped": result["stopped"], "cost": result["cost_cny_upper_bound"], "calls": result["model_calls"],
-                      "metrics": summary, "out": str(out)}, ensure_ascii=False))
+                      "to_review": len(to_review(out)), "out": str(out)}, ensure_ascii=False))
     return 0
 
 

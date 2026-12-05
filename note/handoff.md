@@ -13,6 +13,7 @@
 ## 进行中
 
 - **留出集评估（分支 `claude/resume-evals`，工作树 `../leapashore-resume-evals`，未推送、未开 PR、未合并）**：检索分场景（`fts` 基线，`hybrid` 在跨语言 0.438→0.735、口语模糊 0.285→0.650、复杂多条件 0.622→0.747、精确名对照 0.751→0.761）和工具选择留出集（PR #106 修改前提示词 52/84，当前 82–83/84，各两次）。数字、命令、注意事项在 `docs/measurements.md`「Held-out evaluations (2026-12-05)」，决定在 decisions 12-05。DeepSeek 花费上界 2.279 元（含丢掉的 0.55 元）。
+  - 记忆保留评估（12-06）：3 条 40 轮合成对话、33 个探针、各跑 3 次。同等 token 预算下，滑动窗口保留 27.3%，分层记忆 97.0%；8k 窗口 47.5%；完整历史 100%（token 约 3.6 倍）。花费 0.7124 元。见 measurements「Memory retention」。对话、探针和复核都是模型做的。
   - 下一步：MortyYJT 看过后决定是否开 PR；合并前按惯例跑 `make verify` 和新上下文审查。这次只跑了四个评估测试文件（`test_tool_eval_heldout`、`test_retrieval_slices`、`test_tool_eval`、`test_advisor_eval`，92 个通过）；整套后端单测跑到一半停掉了（本机同时在跑 Java 压测，单测的数据库负载会干扰它），构建和走查都没跑。
   - 待 MortyYJT：新写的 40 道检索题和 84 道工具题都是模型写的、没人复核；`h-multi-step-03` 的标签事后看是错的（数字照原标签报）。
 - **#111 材料提取（热门专业 × QS 前 200，共 2,113 个项目）**：工具已上线（PR #133：PDF 转文字、`targets --hot`、`links`、`accept --unread`）。第一波在分支 `claude/materials-wave-1`（已推送，未开 PR）：读完 77 个（原有 19 + 新增 58）。batch-002 剩 4 个、batch-003 剩 30 个，读的子代理因用量上限停了。批次文件和报告在本机 `api/var/work/materials/waves/`。实测每个项目约 5–6k token、每批 3–5 分钟；全部 73 批估计约 1,200 万 token。
