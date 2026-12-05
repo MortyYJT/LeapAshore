@@ -1,0 +1,1078 @@
+{
+ "description": "Complex / multi-condition requirement questions for the retrieval-by-scenario evaluation (2026-12-05). Held-out only: never used to tune anything. Each question names one or two schools and adds at least one more condition beyond the program: the applicant's background or scores, a second program or school to compare, or a program described by two attributes. Written by a model (Claude) and NOT reviewed by a person. Labels use the same graded scheme as advisor_questions.json (2 = the program the question names or clearly means, 1 = same school and same discipline but not the meant one, 0 = any other row), resolved from the meant/related rules against the catalogue of the CI-like evaluation database (9,744 programs, built from 6fb121c), restricted to rows the gate can return. 'type' is the closest existing question type (how the program is referred to); 'slice' is 'complex' for all.",
+ "questions": [
+  {
+   "id": "c01",
+   "split": "heldout",
+   "type": "synonym",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "我本科是211的电子信息工程，均分84，雅思6.5，想申港大偏通信方向的工科硕士，这个项目的入学要求是什么？",
+   "schools": [
+    "university-of-hong-kong"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Communications Engineering"
+   },
+   "related": {
+    "name": "Electrical and Electronic Engineering|Intelligent Networks|Integrated Circuits|Microelectronics"
+   },
+   "grades": {
+    "university-of-hong-kong-master-of-science-in-engineering-1f3c8f": 2,
+    "university-of-hong-kong-master-of-science-in-engineering-0e735b": 1,
+    "university-of-hong-kong-master-of-science-in-engineering-6dadb0": 1,
+    "university-of-hong-kong-master-of-science-in-engineering-8ca8c9": 1,
+    "university-of-hong-kong-master-of-science-in-engineering-910ff5": 1,
+    "university-of-hong-kong-master-of-science-in-engineering-9f809b": 1
+   }
+  },
+  {
+   "id": "c02",
+   "split": "heldout",
+   "type": "vague",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "我本科学的是英语，没学过编程，想在 UCL 读一个给零基础转码的人开的计算机硕士，雅思要几分、对本科专业有限制吗？",
+   "schools": [
+    "ucl"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "^Computer Science MSc"
+   },
+   "related": {
+    "field": "计算机与数据"
+   },
+   "grades": {
+    "ucl-computer-science-msc-9d29ee": 2,
+    "ucl-artificial-intelligence-and-data-ae8595": 1,
+    "ucl-computational-statistics-and-mac-ee8de2": 1,
+    "ucl-computer-graphics-vision-and-ima-ba7085": 1,
+    "ucl-data-science-and-machine-learnin-edd835": 1,
+    "ucl-data-science-msc-e672f2": 1,
+    "ucl-finance-with-data-science-msc-bfa244": 1,
+    "ucl-health-data-science-msc-68bfe3": 1,
+    "ucl-human-computer-interaction-msc-f4470c": 1,
+    "ucl-machine-learning-msc-54083d": 1,
+    "ucl-robotics-and-artificial-intellig-13fe04": 1,
+    "ucl-scientific-and-data-intensive-co-824071": 1,
+    "ucl-software-systems-engineering-msc-c4afca": 1,
+    "ucl-spatio-temporal-analytics-and-bi-3ecac4": 1,
+    "ucl-systems-engineering-for-the-inte-8f0372": 1
+   }
+  },
+  {
+   "id": "c03",
+   "split": "heldout",
+   "type": "synonym",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "我数学本科、GPA 3.6，想读 UCL 统计和机器学习结合得最紧的那个硕士，背景和语言要求分别是什么",
+   "schools": [
+    "ucl"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Computational Statistics and Machine Learning"
+   },
+   "related": {
+    "name": "Machine Learning|Statistics|Data Science"
+   },
+   "grades": {
+    "ucl-computational-statistics-and-mac-ee8de2": 2,
+    "ucl-data-science-and-machine-learnin-edd835": 1,
+    "ucl-data-science-msc-e672f2": 1,
+    "ucl-finance-with-data-science-msc-bfa244": 1,
+    "ucl-health-data-science-msc-68bfe3": 1,
+    "ucl-machine-learning-msc-54083d": 1,
+    "ucl-social-and-geographic-data-scien-1e8091": 1,
+    "ucl-statistics-msc-796991": 1
+   }
+  },
+  {
+   "id": "c04",
+   "split": "heldout",
+   "type": "vague",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "曼大有没有既学人工智能、又偏商业管理的数据类硕士？我本科工商管理，没有编程基础，能申吗",
+   "schools": [
+    "university-of-manchester"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Business Analytics and Artificial Intelligence|Data Science and Artificial Intelligence \\(Business and Management\\)"
+   },
+   "related": {
+    "name": "Data Science and Artificial Intelligence|Business Analysis"
+   },
+   "grades": {
+    "university-of-manchester-business-analytics-and-artificia-ab2afb": 2,
+    "university-of-manchester-data-science-and-artificial-inte-789cb3": 2,
+    "university-of-manchester-business-analysis-and-strategic-31f9b7": 1,
+    "university-of-manchester-data-science-and-artificial-inte-202091": 1,
+    "university-of-manchester-data-science-and-artificial-inte-9ae0e8": 1,
+    "university-of-manchester-data-science-and-artificial-inte-9c231b": 1,
+    "university-of-manchester-data-science-and-artificial-inte-d2f8cb": 1,
+    "university-of-manchester-data-science-and-artificial-inte-f96a0c": 1
+   }
+  },
+  {
+   "id": "c05",
+   "split": "heldout",
+   "type": "synonym",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "我是物理本科，想去 KCL 读把人工智能用在科研上的那种硕士，对数学和编程有什么先修要求",
+   "schools": [
+    "king-s-college-london"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Artificial Intelligence for Science"
+   },
+   "related": {
+    "name": "Artificial Intelligence|Data Science|Computing"
+   },
+   "grades": {
+    "king-s-college-london-artificial-intelligence-for-scie-97d614": 2,
+    "king-s-college-london-advanced-computing-msc-a5e5a8": 1,
+    "king-s-college-london-artificial-intelligence-msc-f8d855": 1,
+    "king-s-college-london-data-science-msc-0074d7": 1,
+    "king-s-college-london-financial-mathematics-with-data-1afd09": 1,
+    "king-s-college-london-health-data-science-msc-pgdip-pg-5faa36": 1
+   }
+  },
+  {
+   "id": "c06",
+   "split": "heldout",
+   "type": "zh_named",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "华威计算机硕士里专攻数据分析的那个方向，GPA 要求多少？雅思小分有没有要求？",
+   "schools": [
+    "university-of-warwick"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Computer Science with specialism in Data Analytics"
+   },
+   "related": {
+    "name": "Computer Science"
+   },
+   "grades": {
+    "university-of-warwick-computer-science-with-specialism-42760d": 2,
+    "university-of-warwick-computer-science-msc-4e73b8": 1,
+    "university-of-warwick-computer-science-with-specialism-717c16": 1,
+    "university-of-warwick-computer-science-with-specialism-bf3df7": 1
+   }
+  },
+  {
+   "id": "c07",
+   "split": "heldout",
+   "type": "multi_school",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "华威和曼大有没有金融科技或者量化金融方向的硕士？我是数学本科，想知道两边对数学背景要求高不高",
+   "schools": [
+    "university-of-warwick",
+    "university-of-manchester"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Financial Technology|Quantitative Finance|Mathematical Finance"
+   },
+   "related": {
+    "name": "Financ"
+   },
+   "grades": {
+    "university-of-manchester-mathematical-finance-msc-d28a4a": 2,
+    "university-of-manchester-quantitative-finance-msc-7b5b3b": 2,
+    "university-of-warwick-financial-technology-msc-ff4246": 2,
+    "university-of-warwick-mathematical-finance-msc-f64655": 2,
+    "university-of-manchester-accounting-and-finance-msc-852751": 1,
+    "university-of-manchester-finance-msc-dab405": 1,
+    "university-of-manchester-financial-economics-msc-9244b4": 1,
+    "university-of-manchester-financial-management-msc-7208c1": 1,
+    "university-of-warwick-accounting-financial-management-b69faf": 1,
+    "university-of-warwick-business-with-finance-msc-0dcd09": 1,
+    "university-of-warwick-economics-and-international-fina-9987dc": 1,
+    "university-of-warwick-finance-economics-msc-3c9ec8": 1,
+    "university-of-warwick-finance-msc-de0b28": 1,
+    "university-of-warwick-statistics-with-finance-msc-dd9578": 1
+   }
+  },
+  {
+   "id": "c08",
+   "split": "heldout",
+   "type": "vague",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "港中文有没有一年制、教英语方向、接受非英语专业本科的硕士？雅思要多少",
+   "schools": [
+    "chinese-university-of-hong-kong"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "English Language Teaching"
+   },
+   "related": {
+    "field": "教育与社会科学",
+    "name": "Education"
+   },
+   "grades": {
+    "chinese-university-of-ho-ma-in-english-language-teaching-2c16f5": 2,
+    "chinese-university-of-ho-ma-in-chinese-language-education-c28429": 1,
+    "chinese-university-of-ho-ma-in-early-childhood-education-23be78": 1,
+    "chinese-university-of-ho-ma-in-professional-educational-p-9d0511": 1,
+    "chinese-university-of-ho-master-of-education-c9c7dd": 1,
+    "chinese-university-of-ho-msc-in-mathematics-education-3b6877": 1
+   }
+  },
+  {
+   "id": "c09",
+   "split": "heldout",
+   "type": "zh_named",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "港科大的金融科技硕士和金融数学硕士，哪个对编程要求更高？两个分别要什么本科背景",
+   "schools": [
+    "hong-kong-university-of-science-and-technology"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Financial Technology|Financial Mathematics"
+   },
+   "related": {
+    "name": "Financ"
+   },
+   "grades": {
+    "hong-kong-university-of-master-of-science-program-in-fin-01347f": 2,
+    "hong-kong-university-of-master-of-science-program-in-fin-370e2d": 2,
+    "hong-kong-university-of-master-of-science-program-in-fin-805a58": 1,
+    "hong-kong-university-of-master-of-science-program-in-glo-c39b97": 1
+   }
+  },
+  {
+   "id": "c10",
+   "split": "heldout",
+   "type": "synonym",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "我是会计本科，已经工作两年，想去港大读会计和数据分析结合的硕士，入学要求是什么",
+   "schools": [
+    "university-of-hong-kong"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Accounting Analytics"
+   },
+   "related": {
+    "name": "Accounting"
+   },
+   "grades": {
+    "university-of-hong-kong-master-of-accounting-analytics-971c83": 2,
+    "university-of-hong-kong-master-of-accounting-1ed765": 1,
+    "university-of-hong-kong-master-of-sustainable-accounting-c803b3": 1
+   }
+  },
+  {
+   "id": "c11",
+   "split": "heldout",
+   "type": "vague",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "爱丁堡有没有把气候变化和金融投资结合起来的硕士？对本科专业和雅思有什么要求",
+   "schools": [
+    "university-of-edinburgh"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Climate Change Finance"
+   },
+   "related": {
+    "name": "Financ|Invest|Banking"
+   },
+   "grades": {
+    "university-of-edinburgh-climate-change-finance-and-inves-438080": 2,
+    "university-of-edinburgh-accounting-and-financial-managem-33239d": 1,
+    "university-of-edinburgh-banking-innovation-and-risk-anal-380c10": 1,
+    "university-of-edinburgh-computational-mathematical-finan-d59e3d": 1,
+    "university-of-edinburgh-economics-economics-econometrics-d1adfd": 1,
+    "university-of-edinburgh-finance-and-investment-msc-594ccc": 1,
+    "university-of-edinburgh-finance-technology-and-policy-ms-781874": 1,
+    "university-of-edinburgh-financial-modelling-and-optimiza-324872": 1
+   }
+  },
+  {
+   "id": "c12",
+   "split": "heldout",
+   "type": "zh_named",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "南洋理工的人工智能硕士好像有偏学术的和偏企业应用的两个，申请要求分别是什么，非计算机本科能申吗",
+   "schools": [
+    "nanyang-technological-university-singapore"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Artificial Intelligence \\(MSAI\\)|Enterprise Artificial Intelligence"
+   },
+   "related": {
+    "field": "计算机与数据"
+   },
+   "grades": {
+    "nanyang-technological-un-master-of-science-in-artificial-e7fb81": 2,
+    "nanyang-technological-un-master-of-science-in-enterprise-d5fd70": 2,
+    "nanyang-technological-un-master-of-computing-in-applied-a-a34ef1": 1,
+    "nanyang-technological-un-master-of-science-in-computer-co-5c48e3": 1,
+    "nanyang-technological-un-master-of-science-in-cybersecuri-18a87a": 1,
+    "nanyang-technological-un-master-of-science-in-cybersecuri-d18557": 1,
+    "nanyang-technological-un-master-of-science-in-data-scienc-226578": 1,
+    "nanyang-technological-un-master-of-science-in-information-187afc": 1,
+    "nanyang-technological-un-master-of-science-in-signal-proc-66a4ef": 1
+   }
+  },
+  {
+   "id": "c13",
+   "split": "heldout",
+   "type": "zh_named",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "利兹的计算机硕士里有没有专门做云计算的方向？本科是电子信息能不能申，雅思多少",
+   "schools": [
+    "university-of-leeds"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Cloud Computing"
+   },
+   "related": {
+    "name": "Computer Science"
+   },
+   "grades": {
+    "university-of-leeds-advanced-computer-science-cloud-0ec0d3": 2,
+    "university-of-leeds-advanced-computer-science-artifi-f71a6b": 1,
+    "university-of-leeds-advanced-computer-science-data-a-a19644": 1,
+    "university-of-leeds-advanced-computer-science-msc-f052e0": 1,
+    "university-of-leeds-computer-science-msc-0e4691": 1,
+    "university-of-leeds-computer-science-with-artificial-21108c": 1,
+    "university-of-leeds-computer-science-with-software-e-b14744": 1
+   }
+  },
+  {
+   "id": "c14",
+   "split": "heldout",
+   "type": "multi_school",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "利兹和爱丁堡都有 TESOL 硕士吗？我英语专业、雅思 7，想比较两边的语言和背景要求",
+   "schools": [
+    "university-of-leeds",
+    "university-of-edinburgh"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "TESOL"
+   },
+   "related": {
+    "field": "教育与社会科学",
+    "name": "Educat"
+   },
+   "grades": {
+    "university-of-edinburgh-teaching-english-to-speakers-of-71bedb": 2,
+    "university-of-leeds-tesol-studies-ma-5b29a6": 2,
+    "university-of-edinburgh-comparative-education-and-intern-7c75f7": 1,
+    "university-of-edinburgh-education-msc-5a33ad": 1,
+    "university-of-edinburgh-language-education-msc-b105e0": 1,
+    "university-of-leeds-education-ma-2c0933": 1,
+    "university-of-leeds-global-development-and-education-86ad6d": 1,
+    "university-of-leeds-inclusive-and-special-education-ff9334": 1
+   }
+  },
+  {
+   "id": "c15",
+   "split": "heldout",
+   "type": "vague",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "城大有没有把商科和数据分析结合起来、不要求 GMAT 的硕士？本科工商管理能申吗",
+   "schools": [
+    "city-university-of-hong-kong"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Business and Data Analytics"
+   },
+   "related": {
+    "name": "Artificial Intelligence in Business|Business Information Systems|Data Science"
+   },
+   "grades": {
+    "city-university-of-hong-msc-business-and-data-analytics-923039": 2,
+    "city-university-of-hong-msc-artificial-intelligence-in-b-5aecae": 1,
+    "city-university-of-hong-msc-business-information-systems-248469": 1,
+    "city-university-of-hong-msc-business-information-systems-f1ebe1": 1,
+    "city-university-of-hong-msc-data-science-693e53": 1
+   }
+  },
+  {
+   "id": "c16",
+   "split": "heldout",
+   "type": "vague",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "悉尼大学有没有做城市规划、对本科专业没有硬性要求的硕士，要什么条件",
+   "schools": [
+    "usyd"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Urban and Regional Planning|Urban Design"
+   },
+   "grades": {
+    "cricos-000677K": 2,
+    "cricos-000681C": 2
+   }
+  },
+  {
+   "id": "c17",
+   "split": "heldout",
+   "type": "zh_named",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "新南威尔士的 IT 硕士，非计算机背景能申吗？语言和均分要求多少",
+   "schools": [
+    "unsw"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Master of Information Technology"
+   },
+   "related": {
+    "field": "计算机与数据"
+   },
+   "grades": {
+    "cricos-061294J": 2
+   }
+  },
+  {
+   "id": "c18",
+   "split": "heldout",
+   "type": "synonym",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "哥大师范学院有没有研究学习数据分析的硕士？要不要 GRE，本科背景要求是什么",
+   "schools": [
+    "columbia-university"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Learning Analytics"
+   },
+   "related": {
+    "name": "Applied Statistics|Applied Analytics"
+   },
+   "grades": {
+    "columbia-university-learning-analytics-ms-teachers-c-3637ea": 2,
+    "columbia-university-applied-statistics-ms-teachers-c-4e5de6": 1,
+    "columbia-university-m-s-in-applied-analytics-sps-fa7aa7": 1
+   }
+  },
+  {
+   "id": "c19",
+   "split": "heldout",
+   "type": "vague",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "UCL 教育学院有没有研究教育和科技结合的 MA？我是应届生、没有教学经验，能申吗",
+   "schools": [
+    "ucl"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Education and Technology"
+   },
+   "related": {
+    "field": "教育与社会科学",
+    "name": "Education"
+   },
+   "grades": {
+    "ucl-education-and-technology-ma-5e8ae1": 2,
+    "ucl-comparative-education-ma-863fb5": 1,
+    "ucl-early-years-education-ma-ec5b49": 1,
+    "ucl-education-ma-c97945": 1,
+    "ucl-educational-neuroscience-msc-664c82": 1,
+    "ucl-english-education-ma-c3ce10": 1,
+    "ucl-higher-education-studies-ma-a4122c": 1,
+    "ucl-mathematics-education-ma-832cd5": 1
+   }
+  },
+  {
+   "id": "c20",
+   "split": "heldout",
+   "type": "zh_named",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "KCL 有没有既学公共政策、又偏管理的硕士？本科行政管理，雅思 6.5 够不够",
+   "schools": [
+    "king-s-college-london"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Public Policy & Management"
+   },
+   "related": {
+    "name": "^Public Policy"
+   },
+   "grades": {
+    "king-s-college-london-public-policy-management-msc-d9041d": 2,
+    "king-s-college-london-public-policy-ma-1a56f0": 1
+   }
+  },
+  {
+   "id": "c21",
+   "split": "heldout",
+   "type": "zh_named",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "港大的计算机硕士分好几个方向，网络安全那个方向的要求是什么？非 CS 本科能读吗",
+   "schools": [
+    "university-of-hong-kong"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Computer Science \\(General, Cyber Security"
+   },
+   "related": {
+    "name": "Computer Science|Electronic Commerce and Internet Computing"
+   },
+   "grades": {
+    "university-of-hong-kong-master-of-science-in-computer-sc-760391": 2,
+    "university-of-hong-kong-master-of-science-in-computer-sc-b9098c": 2,
+    "university-of-hong-kong-master-of-science-in-computer-sc-d36e99": 1,
+    "university-of-hong-kong-master-of-science-in-electronic-f1e4c3": 1
+   }
+  },
+  {
+   "id": "c22",
+   "split": "heldout",
+   "type": "multi_school",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "我是自动化本科，想同时申港中文和港科大的人工智能硕士，两边的入学要求有什么不同",
+   "schools": [
+    "chinese-university-of-hong-kong",
+    "hong-kong-university-of-science-and-technology"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Artificial Intelligence"
+   },
+   "related": {
+    "field": "计算机与数据"
+   },
+   "grades": {
+    "chinese-university-of-ho-master-of-science-in-digital-eco-7b65d8": 2,
+    "chinese-university-of-ho-msc-in-artificial-intelligence-278eff": 2,
+    "chinese-university-of-ho-msc-in-artificial-intelligence-a-b05c87": 2,
+    "chinese-university-of-ho-msc-in-artificial-intelligence-f-f0130d": 2,
+    "hong-kong-university-of-master-of-science-program-in-art-d508f8": 2,
+    "chinese-university-of-ho-msc-in-advanced-studies-in-stati-4b75b7": 1,
+    "chinese-university-of-ho-msc-in-computer-science-402b13": 1,
+    "chinese-university-of-ho-msc-in-data-science-and-business-eedf23": 1,
+    "chinese-university-of-ho-msc-in-risk-management-science-a-e72028": 1,
+    "hong-kong-university-of-master-of-science-program-in-big-c5b76c": 1,
+    "hong-kong-university-of-master-of-science-program-in-bio-254b46": 1,
+    "hong-kong-university-of-master-of-science-program-in-dat-f3656e": 1,
+    "hong-kong-university-of-master-of-science-program-in-inf-529f49": 1,
+    "hong-kong-university-of-master-of-science-program-in-inf-6328b1": 1,
+    "hong-kong-university-of-master-of-science-program-in-inf-af13b7": 1
+   }
+  },
+  {
+   "id": "c23",
+   "split": "heldout",
+   "type": "multi_school",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "曼大和利兹的 TESOL，哪个对非英语专业的申请人更友好？雅思要求分别多少",
+   "schools": [
+    "university-of-manchester",
+    "university-of-leeds"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "TESOL"
+   },
+   "related": {
+    "field": "教育与社会科学",
+    "name": "Educat"
+   },
+   "grades": {
+    "university-of-leeds-tesol-studies-ma-5b29a6": 2,
+    "university-of-manchester-international-education-tesol-ma-a87e9d": 2,
+    "university-of-manchester-tesol-ma-2c20e7": 2,
+    "university-of-leeds-education-ma-2c0933": 1,
+    "university-of-leeds-global-development-and-education-86ad6d": 1,
+    "university-of-leeds-inclusive-and-special-education-ff9334": 1,
+    "university-of-manchester-educational-leadership-ma-b45e49": 1,
+    "university-of-manchester-international-education-ma-f523e5": 1
+   }
+  },
+  {
+   "id": "c24",
+   "split": "heldout",
+   "type": "synonym",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "华威商学院有个商科加咨询的硕士，还有个商科加营销的，我两个都想申，要求分别是多少",
+   "schools": [
+    "university-of-warwick"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Business with Consulting|Business with Marketing"
+   },
+   "related": {
+    "name": "^Business with|Marketing"
+   },
+   "grades": {
+    "university-of-warwick-business-with-consulting-msc-ad4361": 2,
+    "university-of-warwick-business-with-marketing-msc-2fc3cd": 2,
+    "university-of-warwick-business-with-artificial-intelli-c2a054": 1,
+    "university-of-warwick-business-with-finance-msc-0dcd09": 1,
+    "university-of-warwick-business-with-operations-managem-542ac2": 1,
+    "university-of-warwick-business-with-sustainability-msc-823661": 1,
+    "university-of-warwick-marketing-consumer-behaviour-msc-e7ff6b": 1,
+    "university-of-warwick-marketing-strategy-msc-753aeb": 1
+   }
+  },
+  {
+   "id": "c25",
+   "split": "heldout",
+   "type": "vague",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "爱丁堡有没有电力或者能源系统方向、电气工程本科可以申的硕士？雅思单项要多少",
+   "schools": [
+    "university-of-edinburgh"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Power Engineering|Sustainable Energy Systems"
+   },
+   "related": {
+    "name": "Signal Processing and Communications"
+   },
+   "grades": {
+    "university-of-edinburgh-advanced-power-engineering-msc-519fdc": 2,
+    "university-of-edinburgh-electrical-power-engineering-msc-416e4e": 2,
+    "university-of-edinburgh-sustainable-energy-systems-msc-5679ff": 2,
+    "university-of-edinburgh-signal-processing-and-communicat-3acf0a": 1
+   }
+  },
+  {
+   "id": "c26",
+   "split": "heldout",
+   "type": "synonym",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "南洋理工有没有金融工程或者金融科技的硕士？我数学本科，想知道哪个更适合、要求是什么",
+   "schools": [
+    "nanyang-technological-university-singapore"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Financial Engineering|Financial Technology"
+   },
+   "related": {
+    "name": "Financ|Asset & Wealth"
+   },
+   "grades": {
+    "nanyang-technological-un-master-of-science-in-financial-e-2954b6": 2,
+    "nanyang-technological-un-master-of-science-in-financial-t-25a8a2": 2,
+    "nanyang-technological-un-master-of-science-in-asset-wealt-ed0a7e": 1,
+    "nanyang-technological-un-master-of-science-in-finance-eec0c7": 1
+   }
+  },
+  {
+   "id": "c27",
+   "split": "heldout",
+   "type": "synonym",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "港科大有没有偏大数据技术的硕士，本科统计专业能申吗，雅思多少",
+   "schools": [
+    "hong-kong-university-of-science-and-technology"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Big Data Technology"
+   },
+   "related": {
+    "field": "计算机与数据"
+   },
+   "grades": {
+    "hong-kong-university-of-master-of-science-program-in-big-c5b76c": 2,
+    "hong-kong-university-of-master-of-science-program-in-art-d508f8": 1,
+    "hong-kong-university-of-master-of-science-program-in-bio-254b46": 1,
+    "hong-kong-university-of-master-of-science-program-in-dat-f3656e": 1,
+    "hong-kong-university-of-master-of-science-program-in-inf-529f49": 1,
+    "hong-kong-university-of-master-of-science-program-in-inf-6328b1": 1,
+    "hong-kong-university-of-master-of-science-program-in-inf-af13b7": 1
+   }
+  },
+  {
+   "id": "c28",
+   "split": "heldout",
+   "type": "zh_named",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "我在国内做了三年市场营销，想去曼大读数字营销硕士，工作经验能弥补本科专业不对口吗？语言要多少",
+   "schools": [
+    "university-of-manchester"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Digital Marketing"
+   },
+   "related": {
+    "name": "Marketing"
+   },
+   "grades": {
+    "university-of-manchester-digital-marketing-msc-843fb6": 2,
+    "university-of-manchester-marketing-msc-6e62cc": 1
+   }
+  },
+  {
+   "id": "c29",
+   "split": "heldout",
+   "type": "multi_school",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "KCL 和 UCL 的数据科学硕士，我是经济学本科、数学一般，两边背景要求哪个更宽松",
+   "schools": [
+    "king-s-college-london",
+    "ucl"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "^Data Science"
+   },
+   "related": {
+    "name": "Data Science|Machine Learning|Statistics"
+   },
+   "grades": {
+    "king-s-college-london-data-science-msc-0074d7": 2,
+    "ucl-data-science-and-machine-learnin-edd835": 2,
+    "ucl-data-science-msc-e672f2": 2,
+    "king-s-college-london-financial-mathematics-with-data-1afd09": 1,
+    "king-s-college-london-health-data-science-msc-pgdip-pg-5faa36": 1,
+    "king-s-college-london-statistics-msc-dd0f31": 1,
+    "ucl-computational-statistics-and-mac-ee8de2": 1,
+    "ucl-finance-with-data-science-msc-bfa244": 1,
+    "ucl-health-data-science-msc-68bfe3": 1,
+    "ucl-machine-learning-msc-54083d": 1,
+    "ucl-social-and-geographic-data-scien-1e8091": 1,
+    "ucl-statistics-msc-796991": 1
+   }
+  },
+  {
+   "id": "c30",
+   "split": "heldout",
+   "type": "zh_named",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "港中文的金融科技硕士，对编程和数学有什么先修课要求？雅思要几分",
+   "schools": [
+    "chinese-university-of-hong-kong"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Financial Technology"
+   },
+   "related": {
+    "name": "Financ"
+   },
+   "grades": {
+    "chinese-university-of-ho-msc-in-financial-technology-30afab": 2,
+    "chinese-university-of-ho-mba-in-finance-fbe075": 1,
+    "chinese-university-of-ho-msc-in-finance-bf0664": 1
+   }
+  },
+  {
+   "id": "c31",
+   "split": "heldout",
+   "type": "vague",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "格拉斯哥大学有没有给非计算机本科转行做软件开发的硕士？我学的是生物，雅思 6.5",
+   "schools": [
+    "university-of-glasgow"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Software Development \\(Conversion\\)"
+   },
+   "related": {
+    "field": "计算机与数据"
+   },
+   "grades": {
+    "university-of-glasgow-software-development-conversion-9e0403": 2,
+    "university-of-glasgow-computer-systems-engineering-msc-15a643": 1,
+    "university-of-glasgow-computing-science-msc-03844f": 1,
+    "university-of-glasgow-cybersecurity-msc-b6e6ce": 1,
+    "university-of-glasgow-data-analytics-msc-bfeb91": 1,
+    "university-of-glasgow-data-science-artificial-intellig-36e51d": 1,
+    "university-of-glasgow-ecology-epidemiology-data-scienc-de4acb": 1,
+    "university-of-glasgow-geospatial-data-science-ai-msc-50a69e": 1,
+    "university-of-glasgow-human-computer-interaction-msc-a60867": 1
+   }
+  },
+  {
+   "id": "c32",
+   "split": "heldout",
+   "type": "multi_school",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "格拉斯哥和爱丁堡的公共政策硕士，我本科是政治学，想对比一下两边的雅思和学术要求",
+   "schools": [
+    "university-of-glasgow",
+    "university-of-edinburgh"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "^Public Policy"
+   },
+   "related": {
+    "name": "Public Policy"
+   },
+   "grades": {
+    "university-of-edinburgh-public-policy-msc-755c51": 2,
+    "university-of-glasgow-public-policy-management-msc-c3f9cf": 2,
+    "university-of-glasgow-public-policy-msc-dad1e6": 2,
+    "university-of-glasgow-education-public-policy-equity-m-4059d5": 1
+   }
+  },
+  {
+   "id": "c33",
+   "split": "heldout",
+   "type": "vague",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "CMU 有没有面向非计算机背景、把人工智能和商业创新结合的硕士？对 GRE 和工作经验有要求吗",
+   "schools": [
+    "carnegie-mellon-university"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Artificial Intelligence and Innovation|Artificial Intelligence Systems Management"
+   },
+   "related": {
+    "field": "计算机与数据"
+   },
+   "grades": {
+    "carnegie-mellon-universi-master-of-science-in-artificial-4c1981": 2,
+    "carnegie-mellon-universi-master-of-science-in-artificial-63d6df": 2,
+    "carnegie-mellon-universi-master-of-computational-data-sci-d9f649": 1,
+    "carnegie-mellon-universi-master-of-human-computer-interac-026bb8": 1,
+    "carnegie-mellon-universi-master-of-information-systems-ma-72f136": 1,
+    "carnegie-mellon-universi-master-of-science-in-applied-dat-2ddf9b": 1,
+    "carnegie-mellon-universi-master-of-science-in-artificial-b8794b": 1,
+    "carnegie-mellon-universi-master-of-science-in-computer-vi-b68a4b": 1,
+    "carnegie-mellon-universi-master-of-science-in-data-analyt-5ca6c8": 1,
+    "carnegie-mellon-universi-master-of-science-in-information-67a43a": 1,
+    "carnegie-mellon-universi-master-of-science-in-information-958d93": 1,
+    "carnegie-mellon-universi-master-of-science-in-intelligent-91c7ec": 1,
+    "carnegie-mellon-universi-master-of-science-in-machine-lea-f750f8": 1,
+    "carnegie-mellon-universi-master-of-science-in-software-en-46f810": 1,
+    "carnegie-mellon-universi-master-s-in-artificial-intellige-e1f4a8": 1
+   }
+  },
+  {
+   "id": "c34",
+   "split": "heldout",
+   "type": "zh_named",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "CMU 的信息系统管理硕士和商业分析硕士，我是信管本科，两个项目的要求有什么区别",
+   "schools": [
+    "carnegie-mellon-university"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Information Systems Management \\(MISM\\)|Business Analytics \\(MSBA\\)"
+   },
+   "related": {
+    "name": "Information|Analytics"
+   },
+   "grades": {
+    "carnegie-mellon-universi-master-of-information-systems-ma-72f136": 2,
+    "carnegie-mellon-universi-master-of-science-in-business-an-b4b0d3": 2,
+    "carnegie-mellon-universi-master-of-science-in-artificial-b8794b": 1,
+    "carnegie-mellon-universi-master-of-science-in-data-analyt-5ca6c8": 1,
+    "carnegie-mellon-universi-master-of-science-in-health-care-1e57bc": 1,
+    "carnegie-mellon-universi-master-of-science-in-information-67a43a": 1,
+    "carnegie-mellon-universi-master-of-science-in-information-958d93": 1,
+    "carnegie-mellon-universi-master-of-science-in-information-a141d6": 1,
+    "carnegie-mellon-universi-master-of-science-in-intelligent-91c7ec": 1
+   }
+  },
+  {
+   "id": "c35",
+   "split": "heldout",
+   "type": "vague",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "港理工有没有把人工智能用在英语教学上的硕士？我英语师范本科，雅思 7 够吗",
+   "schools": [
+    "hong-kong-polytechnic-university"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "AI for Teaching English"
+   },
+   "related": {
+    "name": "English Studies for the Professions"
+   },
+   "grades": {
+    "hong-kong-polytechnic-un-master-of-science-in-ai-for-teac-71a7cb": 2,
+    "hong-kong-polytechnic-un-master-of-arts-in-english-studie-bf26ae": 1
+   }
+  },
+  {
+   "id": "c36",
+   "split": "heldout",
+   "type": "synonym",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "港理工有没有量化金融和金融科技结合的硕士？对数学和编程有什么要求",
+   "schools": [
+    "hong-kong-polytechnic-university"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Quantitative Finance and FinTech"
+   },
+   "related": {
+    "name": "Financ"
+   },
+   "grades": {
+    "hong-kong-polytechnic-un-master-of-science-in-quantitativ-673d4f": 2,
+    "hong-kong-polytechnic-un-master-of-finance-corporate-fina-77cae8": 1,
+    "hong-kong-polytechnic-un-master-of-finance-investment-man-fea4e9": 1,
+    "hong-kong-polytechnic-un-master-of-science-in-accounting-8549a2": 1
+   }
+  },
+  {
+   "id": "c37",
+   "split": "heldout",
+   "type": "zh_named",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "澳国立有没有专门做机器学习和计算机视觉的硕士？本科自动化能申吗，均分要求多少",
+   "schools": [
+    "cricos-00120C"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Machine Learning and Computer Vision"
+   },
+   "related": {
+    "name": "Computing|Applied Cybernetics|Data Analytics"
+   },
+   "grades": {
+    "cricos-099247C": 2,
+    "cricos-078940M": 1,
+    "cricos-097058B": 1,
+    "cricos-103368M": 1
+   }
+  },
+  {
+   "id": "c38",
+   "split": "heldout",
+   "type": "zh_named",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "LSE 有没有研究环境经济和气候变化的硕士？我本科经济学，GPA 3.5，要求能达到吗",
+   "schools": [
+    "london-school-of-economics-and-political-science"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Environmental Economics and Climate Change"
+   },
+   "related": {
+    "name": "Environmental Policy|Economics"
+   },
+   "grades": {
+    "london-school-of-economi-msc-environmental-economics-and-da2dca": 2,
+    "london-school-of-economi-msc-development-management-appli-3da1f8": 1,
+    "london-school-of-economi-msc-econometrics-and-mathematica-e1d31c": 1,
+    "london-school-of-economi-msc-economics-3ea5da": 1,
+    "london-school-of-economi-msc-economics-two-year-programme-42df3a": 1,
+    "london-school-of-economi-msc-environmental-policy-and-reg-6366e4": 1,
+    "london-school-of-economi-msc-finance-and-economics-272805": 1,
+    "london-school-of-economi-msc-international-health-policy-ce59a0": 1,
+    "london-school-of-economi-msc-real-estate-economics-and-fi-761063": 1
+   }
+  },
+  {
+   "id": "c39",
+   "split": "heldout",
+   "type": "synonym",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "LSE 有没有会计和数据分析结合的硕士？本科会计、没学过编程，能申吗",
+   "schools": [
+    "london-school-of-economics-and-political-science"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "Accounting and Data Analytics"
+   },
+   "related": {
+    "name": "Accounting"
+   },
+   "grades": {
+    "london-school-of-economi-msc-accounting-and-data-analytic-bcd573": 2,
+    "london-school-of-economi-msc-accounting-and-finance-e8ccb5": 1,
+    "london-school-of-economi-msc-accounting-organisations-and-9bbb19": 1
+   }
+  },
+  {
+   "id": "c40",
+   "split": "heldout",
+   "type": "zh_named",
+   "slice": "complex",
+   "intent": "官方要求核验",
+   "question": "城大的人工智能硕士和商业人工智能硕士，我是金融本科，两个项目的入学要求有什么不同",
+   "schools": [
+    "city-university-of-hong-kong"
+   ],
+   "answerable": true,
+   "meant": {
+    "name": "MSc Artificial Intelligence( in Business)?( MSc|$)"
+   },
+   "related": {
+    "field": "计算机与数据"
+   },
+   "grades": {
+    "city-university-of-hong-msc-artificial-intelligence-a0fa2d": 2,
+    "city-university-of-hong-msc-artificial-intelligence-in-b-5aecae": 2,
+    "city-university-of-hong-msc-artificial-intelligence-for-f92794": 1,
+    "city-university-of-hong-msc-business-and-data-analytics-923039": 1,
+    "city-university-of-hong-msc-business-information-systems-248469": 1,
+    "city-university-of-hong-msc-business-information-systems-f1ebe1": 1,
+    "city-university-of-hong-msc-computer-and-information-eng-09ebde": 1,
+    "city-university-of-hong-msc-computer-science-3bc376": 1,
+    "city-university-of-hong-msc-cybersecurity-edffa9": 1,
+    "city-university-of-hong-msc-data-science-693e53": 1,
+    "city-university-of-hong-msc-digital-commerce-and-computi-6e4aa6": 1,
+    "city-university-of-hong-msc-digital-transformation-and-t-05a2df": 1,
+    "city-university-of-hong-msc-physics-with-data-modelling-e5908b": 1
+   }
+  }
+ ]
+}
