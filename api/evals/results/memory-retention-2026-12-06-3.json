@@ -1,0 +1,5883 @@
+{
+ "date": "2026-12-06",
+ "set": "memory_retention_set.json",
+ "live": true,
+ "repeats": 1,
+ "chat_model_setting": "deepseek-chat",
+ "base_url": "https://api.deepseek.com",
+ "budget_cny": 1.5,
+ "stopped": null,
+ "seconds": 25.8,
+ "model_calls": 135,
+ "calls_without_usage": 0,
+ "tokens": {
+  "input_tokens": 1214692,
+  "output_tokens": 3436,
+  "cache_read_tokens": 1179520
+ },
+ "cost_cny_upper_bound": 0.145,
+ "summary_calls": [
+  {
+   "prompt_chars": 2972,
+   "summary": "- 现有6个申请：香港大學（考虑中，截止2027-04-30）；卡内基梅隆大学（准备中，截止2027-01-10）；新加坡国立大学（已提交，截止2027-01-31）；爱丁堡大学（考虑中，截止2027-03-31）；昆山杜克大学（准备中，截止2027-03-15）；博科尼大学（考虑中，无截止日期）。\n- 申请者托福98分，已更新档案；年度预算最多40万人民币（含学费生活费），不考虑贷款，超出部分家里无法补充，预算为硬上限。\n- 目标方向定为数据科学；国家只看英国和中国香港，美国因学费太高暂不考虑。\n- 已把香港大學 MSc Computer Science 的推荐信标为已备好（自查）。\n- 申请者计划报卡内基梅隆大学 MISM 第一轮，顾问提示要记到申请上时告知。\n- 申请者查到爱丁堡大学 Artificial Intelligence MSc 截止日期为2027-03-31，已记入。\n- 博科尼大学 MSc Data Science and Business Analytics 申请者决定不申，已标为已放弃。\n- 顾问答复：卡内基梅隆大学 MSCF 面试为受邀制；曼彻斯特大学 Commercial Project Management MSc 不需要面试；芝加哥大学 Master in Finance 面试为受邀制、线上进行；杜克大学 MIDS 因无项目页面无法回答。\n- 学校库搜索过帝国理工 Computing 相关项目、爱丁堡人工智能相关项目。",
+   "usage": {
+    "input_tokens": 1426,
+    "output_tokens": 336,
+    "total_tokens": 1762,
+    "input_token_details": {
+     "cache_read": 1280
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "prompt_chars": 2763,
+   "summary": "- 学校库检索：爱丁堡大学 Artificial Intelligence MSc、Data and Artificial Intelligence Ethics MSc、Statistics with Artificial Intelligence MSc、Bioinformatics MSc；香港大學 Master of Data Science、Master of Artificial Intelligence in Business、Master of Arts in Creative Artificial Intelligence Film and Media、Master of Science in Artificial Intelligence；伦敦大学学院 Artificial Intelligence and Data Engineering MSc、Computational Statistics and Machine Learning MSc、Data Science and Machine Learning MSc、Machine Learning MSc；曼彻斯特大学 Accounting and Finance MSc、Finance MSc、Financial Management MSc、Mathematical Finance MSc；帝国理工学院 MSc Advanced Computing、MSc Computing、MSc Computing (Artificial Intelligence and Machine Learning)、MSc Computing (Security and Reliability)。\n- 申请者偏好：想去新加坡或英国，离家近，新加坡优先；首选先定港大。\n- 申请者说雅思 6.5；生活费家里每月另给 8000 元，不算在预算里；推荐信打算找本科导师李老师写。\n- 已更新档案：英语成绩 IELTS 6.5。\n- 已执行：卡内基梅隆大学 Master of Information Systems Management (MISM) 申请状态改为已提交；博科尼大学 MSc Data Science and Business Analytics 截止日期记为 2027-02-10。\n- 顾问列出现有 6 个申请：香港大學（考虑中，截止 2027-04-30）；卡内基梅隆大学（已提交，截止 2027-01-10）；新加坡国立大学（已提交，截止 2027-01-31）；爱丁堡大学（考虑中，无截止日期）；昆山杜克大学（准备中，截止 2027-03-15）；博科尼大学（考虑中，无截止日期）。\n- 推荐信要求问答：加州大学戴维斯分校计算机科学硕士（M.S.）要求三封，电子提交；牛津大学环境变化与政策硕士（MSc in Environmental Change and Policy）要求注册三位推荐人，至少两位学术推荐人；曼彻斯特大学健康数据科学与人工智能硕士要求两封学术推荐信，须在提交申请前六个月内签署并注明日期。",
+   "usage": {
+    "input_tokens": 1152,
+    "output_tokens": 451,
+    "total_tokens": 1603,
+    "input_token_details": {
+     "cache_read": 896
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "prompt_chars": 2537,
+   "summary": "- 米兰大学移民研究硕士（Migration Studies and New Societies）学费每学年 4,500 欧元，分两期：1,500 欧元和 3,000 欧元。\n- 申请者背景：华中科技大学，软件工程；已更新档案。年度预算 35 万人民币；学费上限 25 万人民币。\n- 梦校：港大计算机硕士；港大计划报 Main Round。\n- 已记录：昆山杜克大学数据科学硕士截止日期改为 2027-04-15。\n- 申请列表：香港大學（考虑中，截止 2027-04-30）；卡内基梅隆大学（准备中，截止 2027-01-10）；新加坡国立大学（已提交，截止 2027-01-31）；爱丁堡大学（考虑中，无截止日期）；昆山杜克大学（准备中，截止 2027-04-15）；博科尼大学（考虑中，无截止日期）。\n- 已勾选：爱丁堡大学 Artificial Intelligence MSc 简历标为已备好（自查）。\n- 文书打算找中介写。\n- 学校库搜索：港大数据科学 8 个项目；UCL 机器学习 10 个项目；曼大金融 10 个项目；帝国理工 Computing 10 个项目；爱丁堡人工智能 10 个项目。\n- 莱顿大学书籍与数字媒体研究硕士学费：非 EU/EEA 每年 €22,900；第二个荷兰硕士项目每年 €17,800；法定学费 2027-2028 学年 €2,771。\n- 悉尼科技大学房地产投资硕士第一年学费：顾问称无项目页面，无法给出。",
+   "usage": {
+    "input_tokens": 1172,
+    "output_tokens": 360,
+    "total_tokens": 1532,
+    "input_token_details": {
+     "cache_read": 1024
+    },
+    "output_token_details": {}
+   }
+  }
+ ],
+ "final_memory": {
+  "A": {
+   "summary": "- 现有6个申请：香港大學（考虑中，截止2027-04-30）；卡内基梅隆大学（准备中，截止2027-01-10）；新加坡国立大学（已提交，截止2027-01-31）；爱丁堡大学（考虑中，截止2027-03-31）；昆山杜克大学（准备中，截止2027-03-15）；博科尼大学（考虑中，无截止日期）。\n- 申请者托福98分，已更新档案；年度预算最多40万人民币（含学费生活费），不考虑贷款，超出部分家里无法补充，预算为硬上限。\n- 目标方向定为数据科学；国家只看英国和中国香港，美国因学费太高暂不考虑。\n- 已把香港大學 MSc Computer Science 的推荐信标为已备好（自查）。\n- 申请者计划报卡内基梅隆大学 MISM 第一轮，顾问提示要记到申请上时告知。\n- 申请者查到爱丁堡大学 Artificial Intelligence MSc 截止日期为2027-03-31，已记入。\n- 博科尼大学 MSc Data Science and Business Analytics 申请者决定不申，已标为已放弃。\n- 顾问答复：卡内基梅隆大学 MSCF 面试为受邀制；曼彻斯特大学 Commercial Project Management MSc 不需要面试；芝加哥大学 Master in Finance 面试为受邀制、线上进行；杜克大学 MIDS 因无项目页面无法回答。\n- 学校库搜索过帝国理工 Computing 相关项目、爱丁堡人工智能相关项目。",
+   "covered": 19,
+   "failed_at": 0
+  },
+  "B": {
+   "summary": "- 学校库检索：爱丁堡大学 Artificial Intelligence MSc、Data and Artificial Intelligence Ethics MSc、Statistics with Artificial Intelligence MSc、Bioinformatics MSc；香港大學 Master of Data Science、Master of Artificial Intelligence in Business、Master of Arts in Creative Artificial Intelligence Film and Media、Master of Science in Artificial Intelligence；伦敦大学学院 Artificial Intelligence and Data Engineering MSc、Computational Statistics and Machine Learning MSc、Data Science and Machine Learning MSc、Machine Learning MSc；曼彻斯特大学 Accounting and Finance MSc、Finance MSc、Financial Management MSc、Mathematical Finance MSc；帝国理工学院 MSc Advanced Computing、MSc Computing、MSc Computing (Artificial Intelligence and Machine Learning)、MSc Computing (Security and Reliability)。\n- 申请者偏好：想去新加坡或英国，离家近，新加坡优先；首选先定港大。\n- 申请者说雅思 6.5；生活费家里每月另给 8000 元，不算在预算里；推荐信打算找本科导师李老师写。\n- 已更新档案：英语成绩 IELTS 6.5。\n- 已执行：卡内基梅隆大学 Master of Information Systems Management (MISM) 申请状态改为已提交；博科尼大学 MSc Data Science and Business Analytics 截止日期记为 2027-02-10。\n- 顾问列出现有 6 个申请：香港大學（考虑中，截止 2027-04-30）；卡内基梅隆大学（已提交，截止 2027-01-10）；新加坡国立大学（已提交，截止 2027-01-31）；爱丁堡大学（考虑中，无截止日期）；昆山杜克大学（准备中，截止 2027-03-15）；博科尼大学（考虑中，无截止日期）。\n- 推荐信要求问答：加州大学戴维斯分校计算机科学硕士（M.S.）要求三封，电子提交；牛津大学环境变化与政策硕士（MSc in Environmental Change and Policy）要求注册三位推荐人，至少两位学术推荐人；曼彻斯特大学健康数据科学与人工智能硕士要求两封学术推荐信，须在提交申请前六个月内签署并注明日期。",
+   "covered": 18,
+   "failed_at": 0
+  },
+  "C": {
+   "summary": "- 米兰大学移民研究硕士（Migration Studies and New Societies）学费每学年 4,500 欧元，分两期：1,500 欧元和 3,000 欧元。\n- 申请者背景：华中科技大学，软件工程；已更新档案。年度预算 35 万人民币；学费上限 25 万人民币。\n- 梦校：港大计算机硕士；港大计划报 Main Round。\n- 已记录：昆山杜克大学数据科学硕士截止日期改为 2027-04-15。\n- 申请列表：香港大學（考虑中，截止 2027-04-30）；卡内基梅隆大学（准备中，截止 2027-01-10）；新加坡国立大学（已提交，截止 2027-01-31）；爱丁堡大学（考虑中，无截止日期）；昆山杜克大学（准备中，截止 2027-04-15）；博科尼大学（考虑中，无截止日期）。\n- 已勾选：爱丁堡大学 Artificial Intelligence MSc 简历标为已备好（自查）。\n- 文书打算找中介写。\n- 学校库搜索：港大数据科学 8 个项目；UCL 机器学习 10 个项目；曼大金融 10 个项目；帝国理工 Computing 10 个项目；爱丁堡人工智能 10 个项目。\n- 莱顿大学书籍与数字媒体研究硕士学费：非 EU/EEA 每年 €22,900；第二个荷兰硕士项目每年 €17,800；法定学费 2027-2028 学年 €2,771。\n- 悉尼科技大学房地产投资硕士第一年学费：顾问称无项目页面，无法给出。",
+   "covered": 18,
+   "failed_at": 0
+  }
+ },
+ "steps": {
+  "A": [
+   {
+    "turn": 1,
+    "sizes": {
+     "full": {
+      "cl100k": 19,
+      "estimate": 20
+     },
+     "window": {
+      "cl100k": 19,
+      "estimate": 20
+     },
+     "window_8k": {
+      "cl100k": 19,
+      "estimate": 20
+     },
+     "tiered": {
+      "cl100k": 19,
+      "estimate": 20
+     }
+    }
+   },
+   {
+    "turn": 2,
+    "sizes": {
+     "full": {
+      "cl100k": 2187,
+      "estimate": 2255
+     },
+     "window": {
+      "cl100k": 2187,
+      "estimate": 2255
+     },
+     "window_8k": {
+      "cl100k": 2187,
+      "estimate": 2255
+     },
+     "tiered": {
+      "cl100k": 2187,
+      "estimate": 2255
+     }
+    }
+   },
+   {
+    "turn": 3,
+    "sizes": {
+     "full": {
+      "cl100k": 2289,
+      "estimate": 2361
+     },
+     "window": {
+      "cl100k": 2289,
+      "estimate": 2361
+     },
+     "window_8k": {
+      "cl100k": 2289,
+      "estimate": 2361
+     },
+     "tiered": {
+      "cl100k": 2289,
+      "estimate": 2361
+     }
+    }
+   },
+   {
+    "turn": 4,
+    "sizes": {
+     "full": {
+      "cl100k": 2382,
+      "estimate": 2467
+     },
+     "window": {
+      "cl100k": 2382,
+      "estimate": 2467
+     },
+     "window_8k": {
+      "cl100k": 2382,
+      "estimate": 2467
+     },
+     "tiered": {
+      "cl100k": 2382,
+      "estimate": 2467
+     }
+    }
+   },
+   {
+    "turn": 5,
+    "sizes": {
+     "full": {
+      "cl100k": 3061,
+      "estimate": 3238
+     },
+     "window": {
+      "cl100k": 3061,
+      "estimate": 3238
+     },
+     "window_8k": {
+      "cl100k": 3061,
+      "estimate": 3238
+     },
+     "tiered": {
+      "cl100k": 3061,
+      "estimate": 3238
+     }
+    }
+   },
+   {
+    "turn": 6,
+    "sizes": {
+     "full": {
+      "cl100k": 3153,
+      "estimate": 3347
+     },
+     "window": {
+      "cl100k": 1142,
+      "estimate": 1252
+     },
+     "window_8k": {
+      "cl100k": 3153,
+      "estimate": 3347
+     },
+     "tiered": {
+      "cl100k": 1161,
+      "estimate": 1272
+     }
+    }
+   },
+   {
+    "turn": 7,
+    "sizes": {
+     "full": {
+      "cl100k": 3211,
+      "estimate": 3404
+     },
+     "window": {
+      "cl100k": 1200,
+      "estimate": 1309
+     },
+     "window_8k": {
+      "cl100k": 3211,
+      "estimate": 3404
+     },
+     "tiered": {
+      "cl100k": 1219,
+      "estimate": 1329
+     }
+    }
+   },
+   {
+    "turn": 8,
+    "sizes": {
+     "full": {
+      "cl100k": 3881,
+      "estimate": 4117
+     },
+     "window": {
+      "cl100k": 1870,
+      "estimate": 2022
+     },
+     "window_8k": {
+      "cl100k": 3881,
+      "estimate": 4117
+     },
+     "tiered": {
+      "cl100k": 1889,
+      "estimate": 2042
+     }
+    }
+   },
+   {
+    "turn": 9,
+    "sizes": {
+     "full": {
+      "cl100k": 4021,
+      "estimate": 4288
+     },
+     "window": {
+      "cl100k": 2010,
+      "estimate": 2193
+     },
+     "window_8k": {
+      "cl100k": 4021,
+      "estimate": 4288
+     },
+     "tiered": {
+      "cl100k": 2029,
+      "estimate": 2213
+     }
+    }
+   },
+   {
+    "turn": 10,
+    "sizes": {
+     "full": {
+      "cl100k": 4090,
+      "estimate": 4351
+     },
+     "window": {
+      "cl100k": 2079,
+      "estimate": 2256
+     },
+     "window_8k": {
+      "cl100k": 4090,
+      "estimate": 4351
+     },
+     "tiered": {
+      "cl100k": 2098,
+      "estimate": 2276
+     }
+    }
+   },
+   {
+    "turn": 11,
+    "sizes": {
+     "full": {
+      "cl100k": 4278,
+      "estimate": 4600
+     },
+     "window": {
+      "cl100k": 2267,
+      "estimate": 2505
+     },
+     "window_8k": {
+      "cl100k": 4278,
+      "estimate": 4600
+     },
+     "tiered": {
+      "cl100k": 2286,
+      "estimate": 2525
+     }
+    }
+   },
+   {
+    "turn": 12,
+    "sizes": {
+     "full": {
+      "cl100k": 6471,
+      "estimate": 6857
+     },
+     "window": {
+      "cl100k": 4460,
+      "estimate": 4762
+     },
+     "window_8k": {
+      "cl100k": 6471,
+      "estimate": 6857
+     },
+     "tiered": {
+      "cl100k": 4479,
+      "estimate": 4782
+     }
+    }
+   },
+   {
+    "turn": 13,
+    "sizes": {
+     "full": {
+      "cl100k": 6614,
+      "estimate": 7011
+     },
+     "window": {
+      "cl100k": 3403,
+      "estimate": 3607
+     },
+     "window_8k": {
+      "cl100k": 6614,
+      "estimate": 7011
+     },
+     "tiered": {
+      "cl100k": 3404,
+      "estimate": 3602
+     }
+    }
+   },
+   {
+    "turn": 14,
+    "sizes": {
+     "full": {
+      "cl100k": 6692,
+      "estimate": 7108
+     },
+     "window": {
+      "cl100k": 3481,
+      "estimate": 3704
+     },
+     "window_8k": {
+      "cl100k": 6692,
+      "estimate": 7108
+     },
+     "tiered": {
+      "cl100k": 3482,
+      "estimate": 3699
+     }
+    }
+   },
+   {
+    "turn": 15,
+    "sizes": {
+     "full": {
+      "cl100k": 6744,
+      "estimate": 7160
+     },
+     "window": {
+      "cl100k": 3533,
+      "estimate": 3756
+     },
+     "window_8k": {
+      "cl100k": 6744,
+      "estimate": 7160
+     },
+     "tiered": {
+      "cl100k": 3534,
+      "estimate": 3751
+     }
+    }
+   },
+   {
+    "turn": 16,
+    "sizes": {
+     "full": {
+      "cl100k": 6897,
+      "estimate": 7326
+     },
+     "window": {
+      "cl100k": 3116,
+      "estimate": 3326
+     },
+     "window_8k": {
+      "cl100k": 6897,
+      "estimate": 7326
+     },
+     "tiered": {
+      "cl100k": 3647,
+      "estimate": 3867
+     }
+    }
+   },
+   {
+    "turn": 17,
+    "sizes": {
+     "full": {
+      "cl100k": 9095,
+      "estimate": 9586
+     },
+     "window": {
+      "cl100k": 5314,
+      "estimate": 5586
+     },
+     "window_8k": {
+      "cl100k": 7084,
+      "estimate": 7491
+     },
+     "tiered": {
+      "cl100k": 5845,
+      "estimate": 6127
+     }
+    }
+   },
+   {
+    "turn": 18,
+    "sizes": {
+     "full": {
+      "cl100k": 9151,
+      "estimate": 9642
+     },
+     "window": {
+      "cl100k": 2881,
+      "estimate": 2967
+     },
+     "window_8k": {
+      "cl100k": 7140,
+      "estimate": 7547
+     },
+     "tiered": {
+      "cl100k": 3810,
+      "estimate": 3962
+     }
+    }
+   },
+   {
+    "turn": 19,
+    "sizes": {
+     "full": {
+      "cl100k": 9235,
+      "estimate": 9730
+     },
+     "window": {
+      "cl100k": 2965,
+      "estimate": 3055
+     },
+     "window_8k": {
+      "cl100k": 7224,
+      "estimate": 7635
+     },
+     "tiered": {
+      "cl100k": 3894,
+      "estimate": 4050
+     }
+    }
+   },
+   {
+    "turn": 20,
+    "sizes": {
+     "full": {
+      "cl100k": 9372,
+      "estimate": 9876
+     },
+     "window": {
+      "cl100k": 3102,
+      "estimate": 3201
+     },
+     "window_8k": {
+      "cl100k": 7361,
+      "estimate": 7781
+     },
+     "tiered": {
+      "cl100k": 4031,
+      "estimate": 4196
+     }
+    }
+   },
+   {
+    "turn": 21,
+    "sizes": {
+     "full": {
+      "cl100k": 9504,
+      "estimate": 10017
+     },
+     "window": {
+      "cl100k": 3234,
+      "estimate": 3342
+     },
+     "window_8k": {
+      "cl100k": 7493,
+      "estimate": 7922
+     },
+     "tiered": {
+      "cl100k": 4122,
+      "estimate": 4288
+     }
+    }
+   },
+   {
+    "turn": 22,
+    "sizes": {
+     "full": {
+      "cl100k": 9574,
+      "estimate": 10086
+     },
+     "window": {
+      "cl100k": 3304,
+      "estimate": 3411
+     },
+     "window_8k": {
+      "cl100k": 7563,
+      "estimate": 7991
+     },
+     "tiered": {
+      "cl100k": 4192,
+      "estimate": 4357
+     }
+    }
+   },
+   {
+    "turn": 23,
+    "sizes": {
+     "full": {
+      "cl100k": 10188,
+      "estimate": 10825
+     },
+     "window": {
+      "cl100k": 3918,
+      "estimate": 4150
+     },
+     "window_8k": {
+      "cl100k": 7956,
+      "estimate": 8522
+     },
+     "tiered": {
+      "cl100k": 4806,
+      "estimate": 5096
+     }
+    }
+   },
+   {
+    "turn": 24,
+    "sizes": {
+     "full": {
+      "cl100k": 10323,
+      "estimate": 10970
+     },
+     "window": {
+      "cl100k": 1427,
+      "estimate": 1565
+     },
+     "window_8k": {
+      "cl100k": 7992,
+      "estimate": 8561
+     },
+     "tiered": {
+      "cl100k": 2945,
+      "estimate": 3172
+     }
+    }
+   },
+   {
+    "turn": 25,
+    "sizes": {
+     "full": {
+      "cl100k": 10518,
+      "estimate": 11163
+     },
+     "window": {
+      "cl100k": 1622,
+      "estimate": 1758
+     },
+     "window_8k": {
+      "cl100k": 7551,
+      "estimate": 8045
+     },
+     "tiered": {
+      "cl100k": 3140,
+      "estimate": 3365
+     }
+    }
+   },
+   {
+    "turn": 26,
+    "sizes": {
+     "full": {
+      "cl100k": 10718,
+      "estimate": 11377
+     },
+     "window": {
+      "cl100k": 1822,
+      "estimate": 1972
+     },
+     "window_8k": {
+      "cl100k": 7751,
+      "estimate": 8259
+     },
+     "tiered": {
+      "cl100k": 3340,
+      "estimate": 3579
+     }
+    }
+   },
+   {
+    "turn": 27,
+    "sizes": {
+     "full": {
+      "cl100k": 12915,
+      "estimate": 13628
+     },
+     "window": {
+      "cl100k": 4019,
+      "estimate": 4223
+     },
+     "window_8k": {
+      "cl100k": 6645,
+      "estimate": 6953
+     },
+     "tiered": {
+      "cl100k": 5537,
+      "estimate": 5830
+     }
+    }
+   },
+   {
+    "turn": 28,
+    "sizes": {
+     "full": {
+      "cl100k": 13564,
+      "estimate": 14328
+     },
+     "window": {
+      "cl100k": 4668,
+      "estimate": 4923
+     },
+     "window_8k": {
+      "cl100k": 7294,
+      "estimate": 7653
+     },
+     "tiered": {
+      "cl100k": 5554,
+      "estimate": 5766
+     }
+    }
+   },
+   {
+    "turn": 29,
+    "sizes": {
+     "full": {
+      "cl100k": 13620,
+      "estimate": 14379
+     },
+     "window": {
+      "cl100k": 4724,
+      "estimate": 4974
+     },
+     "window_8k": {
+      "cl100k": 7350,
+      "estimate": 7704
+     },
+     "tiered": {
+      "cl100k": 5370,
+      "estimate": 5552
+     }
+    }
+   },
+   {
+    "turn": 30,
+    "sizes": {
+     "full": {
+      "cl100k": 14301,
+      "estimate": 15101
+     },
+     "window": {
+      "cl100k": 5405,
+      "estimate": 5696
+     },
+     "window_8k": {
+      "cl100k": 7870,
+      "estimate": 8281
+     },
+     "tiered": {
+      "cl100k": 6051,
+      "estimate": 6274
+     }
+    }
+   },
+   {
+    "turn": 31,
+    "sizes": {
+     "full": {
+      "cl100k": 14467,
+      "estimate": 15286
+     },
+     "window": {
+      "cl100k": 4144,
+      "estimate": 4316
+     },
+     "window_8k": {
+      "cl100k": 7996,
+      "estimate": 8429
+     },
+     "tiered": {
+      "cl100k": 4171,
+      "estimate": 4314
+     }
+    }
+   },
+   {
+    "turn": 32,
+    "sizes": {
+     "full": {
+      "cl100k": 16662,
+      "estimate": 17539
+     },
+     "window": {
+      "cl100k": 6339,
+      "estimate": 6569
+     },
+     "window_8k": {
+      "cl100k": 7766,
+      "estimate": 8134
+     },
+     "tiered": {
+      "cl100k": 6366,
+      "estimate": 6567
+     }
+    }
+   },
+   {
+    "turn": 33,
+    "sizes": {
+     "full": {
+      "cl100k": 17355,
+      "estimate": 18323
+     },
+     "window": {
+      "cl100k": 4630,
+      "estimate": 4863
+     },
+     "window_8k": {
+      "cl100k": 7983,
+      "estimate": 8447
+     },
+     "tiered": {
+      "cl100k": 5866,
+      "estimate": 6085
+     }
+    }
+   },
+   {
+    "turn": 34,
+    "sizes": {
+     "full": {
+      "cl100k": 17448,
+      "estimate": 18423
+     },
+     "window": {
+      "cl100k": 3000,
+      "estimate": 3157
+     },
+     "window_8k": {
+      "cl100k": 7990,
+      "estimate": 8446
+     },
+     "tiered": {
+      "cl100k": 3074,
+      "estimate": 3234
+     }
+    }
+   },
+   {
+    "turn": 35,
+    "sizes": {
+     "full": {
+      "cl100k": 18119,
+      "estimate": 19138
+     },
+     "window": {
+      "cl100k": 3671,
+      "estimate": 3872
+     },
+     "window_8k": {
+      "cl100k": 7959,
+      "estimate": 8341
+     },
+     "tiered": {
+      "cl100k": 3745,
+      "estimate": 3949
+     }
+    }
+   },
+   {
+    "turn": 36,
+    "sizes": {
+     "full": {
+      "cl100k": 18235,
+      "estimate": 19253
+     },
+     "window": {
+      "cl100k": 3787,
+      "estimate": 3987
+     },
+     "window_8k": {
+      "cl100k": 7949,
+      "estimate": 8322
+     },
+     "tiered": {
+      "cl100k": 3861,
+      "estimate": 4064
+     }
+    }
+   },
+   {
+    "turn": 37,
+    "sizes": {
+     "full": {
+      "cl100k": 18317,
+      "estimate": 19342
+     },
+     "window": {
+      "cl100k": 3869,
+      "estimate": 4076
+     },
+     "window_8k": {
+      "cl100k": 7994,
+      "estimate": 8372
+     },
+     "tiered": {
+      "cl100k": 3943,
+      "estimate": 4153
+     }
+    }
+   },
+   {
+    "turn": 38,
+    "sizes": {
+     "full": {
+      "cl100k": 18937,
+      "estimate": 20081
+     },
+     "window": {
+      "cl100k": 4489,
+      "estimate": 4815
+     },
+     "window_8k": {
+      "cl100k": 6212,
+      "estimate": 6621
+     },
+     "tiered": {
+      "cl100k": 4563,
+      "estimate": 4892
+     }
+    }
+   },
+   {
+    "turn": 39,
+    "sizes": {
+     "full": {
+      "cl100k": 19003,
+      "estimate": 20148
+     },
+     "window": {
+      "cl100k": 4555,
+      "estimate": 4882
+     },
+     "window_8k": {
+      "cl100k": 6278,
+      "estimate": 6688
+     },
+     "tiered": {
+      "cl100k": 4629,
+      "estimate": 4959
+     }
+    }
+   },
+   {
+    "turn": 40,
+    "sizes": {
+     "full": {
+      "cl100k": 19652,
+      "estimate": 20844
+     },
+     "window": {
+      "cl100k": 5204,
+      "estimate": 5578
+     },
+     "window_8k": {
+      "cl100k": 6927,
+      "estimate": 7384
+     },
+     "tiered": {
+      "cl100k": 5278,
+      "estimate": 5655
+     }
+    }
+   }
+  ],
+  "B": [
+   {
+    "turn": 1,
+    "sizes": {
+     "full": {
+      "cl100k": 28,
+      "estimate": 26
+     },
+     "window": {
+      "cl100k": 28,
+      "estimate": 26
+     },
+     "window_8k": {
+      "cl100k": 28,
+      "estimate": 26
+     },
+     "tiered": {
+      "cl100k": 28,
+      "estimate": 26
+     }
+    }
+   },
+   {
+    "turn": 2,
+    "sizes": {
+     "full": {
+      "cl100k": 705,
+      "estimate": 749
+     },
+     "window": {
+      "cl100k": 705,
+      "estimate": 749
+     },
+     "window_8k": {
+      "cl100k": 705,
+      "estimate": 749
+     },
+     "tiered": {
+      "cl100k": 705,
+      "estimate": 749
+     }
+    }
+   },
+   {
+    "turn": 3,
+    "sizes": {
+     "full": {
+      "cl100k": 747,
+      "estimate": 795
+     },
+     "window": {
+      "cl100k": 747,
+      "estimate": 795
+     },
+     "window_8k": {
+      "cl100k": 747,
+      "estimate": 795
+     },
+     "tiered": {
+      "cl100k": 747,
+      "estimate": 795
+     }
+    }
+   },
+   {
+    "turn": 4,
+    "sizes": {
+     "full": {
+      "cl100k": 1347,
+      "estimate": 1519
+     },
+     "window": {
+      "cl100k": 1347,
+      "estimate": 1519
+     },
+     "window_8k": {
+      "cl100k": 1347,
+      "estimate": 1519
+     },
+     "tiered": {
+      "cl100k": 1347,
+      "estimate": 1519
+     }
+    }
+   },
+   {
+    "turn": 5,
+    "sizes": {
+     "full": {
+      "cl100k": 1439,
+      "estimate": 1615
+     },
+     "window": {
+      "cl100k": 1439,
+      "estimate": 1615
+     },
+     "window_8k": {
+      "cl100k": 1439,
+      "estimate": 1615
+     },
+     "tiered": {
+      "cl100k": 1439,
+      "estimate": 1615
+     }
+    }
+   },
+   {
+    "turn": 6,
+    "sizes": {
+     "full": {
+      "cl100k": 1488,
+      "estimate": 1663
+     },
+     "window": {
+      "cl100k": 1488,
+      "estimate": 1663
+     },
+     "window_8k": {
+      "cl100k": 1488,
+      "estimate": 1663
+     },
+     "tiered": {
+      "cl100k": 1488,
+      "estimate": 1663
+     }
+    }
+   },
+   {
+    "turn": 7,
+    "sizes": {
+     "full": {
+      "cl100k": 2113,
+      "estimate": 2341
+     },
+     "window": {
+      "cl100k": 2113,
+      "estimate": 2341
+     },
+     "window_8k": {
+      "cl100k": 2113,
+      "estimate": 2341
+     },
+     "tiered": {
+      "cl100k": 2113,
+      "estimate": 2341
+     }
+    }
+   },
+   {
+    "turn": 8,
+    "sizes": {
+     "full": {
+      "cl100k": 2152,
+      "estimate": 2380
+     },
+     "window": {
+      "cl100k": 2152,
+      "estimate": 2380
+     },
+     "window_8k": {
+      "cl100k": 2152,
+      "estimate": 2380
+     },
+     "tiered": {
+      "cl100k": 2152,
+      "estimate": 2380
+     }
+    }
+   },
+   {
+    "turn": 9,
+    "sizes": {
+     "full": {
+      "cl100k": 2814,
+      "estimate": 3091
+     },
+     "window": {
+      "cl100k": 2814,
+      "estimate": 3091
+     },
+     "window_8k": {
+      "cl100k": 2814,
+      "estimate": 3091
+     },
+     "tiered": {
+      "cl100k": 2814,
+      "estimate": 3091
+     }
+    }
+   },
+   {
+    "turn": 10,
+    "sizes": {
+     "full": {
+      "cl100k": 2933,
+      "estimate": 3232
+     },
+     "window": {
+      "cl100k": 2335,
+      "estimate": 2610
+     },
+     "window_8k": {
+      "cl100k": 2933,
+      "estimate": 3232
+     },
+     "tiered": {
+      "cl100k": 2360,
+      "estimate": 2630
+     }
+    }
+   },
+   {
+    "turn": 11,
+    "sizes": {
+     "full": {
+      "cl100k": 5105,
+      "estimate": 5476
+     },
+     "window": {
+      "cl100k": 4507,
+      "estimate": 4854
+     },
+     "window_8k": {
+      "cl100k": 5105,
+      "estimate": 5476
+     },
+     "tiered": {
+      "cl100k": 4532,
+      "estimate": 4874
+     }
+    }
+   },
+   {
+    "turn": 12,
+    "sizes": {
+     "full": {
+      "cl100k": 5159,
+      "estimate": 5527
+     },
+     "window": {
+      "cl100k": 2439,
+      "estimate": 2542
+     },
+     "window_8k": {
+      "cl100k": 5159,
+      "estimate": 5527
+     },
+     "tiered": {
+      "cl100k": 2927,
+      "estimate": 3089
+     }
+    }
+   },
+   {
+    "turn": 13,
+    "sizes": {
+     "full": {
+      "cl100k": 5251,
+      "estimate": 5624
+     },
+     "window": {
+      "cl100k": 2531,
+      "estimate": 2639
+     },
+     "window_8k": {
+      "cl100k": 5251,
+      "estimate": 5624
+     },
+     "tiered": {
+      "cl100k": 3019,
+      "estimate": 3186
+     }
+    }
+   },
+   {
+    "turn": 14,
+    "sizes": {
+     "full": {
+      "cl100k": 5955,
+      "estimate": 6420
+     },
+     "window": {
+      "cl100k": 3235,
+      "estimate": 3435
+     },
+     "window_8k": {
+      "cl100k": 5955,
+      "estimate": 6420
+     },
+     "tiered": {
+      "cl100k": 3723,
+      "estimate": 3982
+     }
+    }
+   },
+   {
+    "turn": 15,
+    "sizes": {
+     "full": {
+      "cl100k": 6044,
+      "estimate": 6513
+     },
+     "window": {
+      "cl100k": 1122,
+      "estimate": 1206
+     },
+     "window_8k": {
+      "cl100k": 6044,
+      "estimate": 6513
+     },
+     "tiered": {
+      "cl100k": 1786,
+      "estimate": 1953
+     }
+    }
+   },
+   {
+    "turn": 16,
+    "sizes": {
+     "full": {
+      "cl100k": 6191,
+      "estimate": 6658
+     },
+     "window": {
+      "cl100k": 1269,
+      "estimate": 1351
+     },
+     "window_8k": {
+      "cl100k": 6191,
+      "estimate": 6658
+     },
+     "tiered": {
+      "cl100k": 1933,
+      "estimate": 2098
+     }
+    }
+   },
+   {
+    "turn": 17,
+    "sizes": {
+     "full": {
+      "cl100k": 6879,
+      "estimate": 7388
+     },
+     "window": {
+      "cl100k": 1957,
+      "estimate": 2081
+     },
+     "window_8k": {
+      "cl100k": 6879,
+      "estimate": 7388
+     },
+     "tiered": {
+      "cl100k": 2621,
+      "estimate": 2828
+     }
+    }
+   },
+   {
+    "turn": 18,
+    "sizes": {
+     "full": {
+      "cl100k": 6975,
+      "estimate": 7487
+     },
+     "window": {
+      "cl100k": 2053,
+      "estimate": 2180
+     },
+     "window_8k": {
+      "cl100k": 6975,
+      "estimate": 7487
+     },
+     "tiered": {
+      "cl100k": 2717,
+      "estimate": 2927
+     }
+    }
+   },
+   {
+    "turn": 19,
+    "sizes": {
+     "full": {
+      "cl100k": 7593,
+      "estimate": 8227
+     },
+     "window": {
+      "cl100k": 2671,
+      "estimate": 2920
+     },
+     "window_8k": {
+      "cl100k": 7593,
+      "estimate": 8227
+     },
+     "tiered": {
+      "cl100k": 3335,
+      "estimate": 3667
+     }
+    }
+   },
+   {
+    "turn": 20,
+    "sizes": {
+     "full": {
+      "cl100k": 7693,
+      "estimate": 8334
+     },
+     "window": {
+      "cl100k": 2771,
+      "estimate": 3027
+     },
+     "window_8k": {
+      "cl100k": 7693,
+      "estimate": 8334
+     },
+     "tiered": {
+      "cl100k": 3435,
+      "estimate": 3774
+     }
+    }
+   },
+   {
+    "turn": 21,
+    "sizes": {
+     "full": {
+      "cl100k": 7779,
+      "estimate": 8422
+     },
+     "window": {
+      "cl100k": 2857,
+      "estimate": 3115
+     },
+     "window_8k": {
+      "cl100k": 7779,
+      "estimate": 8422
+     },
+     "tiered": {
+      "cl100k": 3521,
+      "estimate": 3862
+     }
+    }
+   },
+   {
+    "turn": 22,
+    "sizes": {
+     "full": {
+      "cl100k": 8420,
+      "estimate": 9115
+     },
+     "window": {
+      "cl100k": 3498,
+      "estimate": 3808
+     },
+     "window_8k": {
+      "cl100k": 7822,
+      "estimate": 8493
+     },
+     "tiered": {
+      "cl100k": 4162,
+      "estimate": 4555
+     }
+    }
+   },
+   {
+    "turn": 23,
+    "sizes": {
+     "full": {
+      "cl100k": 8494,
+      "estimate": 9195
+     },
+     "window": {
+      "cl100k": 3572,
+      "estimate": 3888
+     },
+     "window_8k": {
+      "cl100k": 7896,
+      "estimate": 8573
+     },
+     "tiered": {
+      "cl100k": 3647,
+      "estimate": 3976
+     }
+    }
+   },
+   {
+    "turn": 24,
+    "sizes": {
+     "full": {
+      "cl100k": 9161,
+      "estimate": 9909
+     },
+     "window": {
+      "cl100k": 4239,
+      "estimate": 4602
+     },
+     "window_8k": {
+      "cl100k": 7905,
+      "estimate": 8508
+     },
+     "tiered": {
+      "cl100k": 4314,
+      "estimate": 4690
+     }
+    }
+   },
+   {
+    "turn": 25,
+    "sizes": {
+     "full": {
+      "cl100k": 9299,
+      "estimate": 10079
+     },
+     "window": {
+      "cl100k": 3463,
+      "estimate": 3804
+     },
+     "window_8k": {
+      "cl100k": 7966,
+      "estimate": 8573
+     },
+     "tiered": {
+      "cl100k": 3835,
+      "estimate": 4218
+     }
+    }
+   },
+   {
+    "turn": 26,
+    "sizes": {
+     "full": {
+      "cl100k": 9380,
+      "estimate": 10171
+     },
+     "window": {
+      "cl100k": 3544,
+      "estimate": 3896
+     },
+     "window_8k": {
+      "cl100k": 7986,
+      "estimate": 8602
+     },
+     "tiered": {
+      "cl100k": 3916,
+      "estimate": 4310
+     }
+    }
+   },
+   {
+    "turn": 27,
+    "sizes": {
+     "full": {
+      "cl100k": 10075,
+      "estimate": 10954
+     },
+     "window": {
+      "cl100k": 4239,
+      "estimate": 4679
+     },
+     "window_8k": {
+      "cl100k": 7976,
+      "estimate": 8627
+     },
+     "tiered": {
+      "cl100k": 4611,
+      "estimate": 5093
+     }
+    }
+   },
+   {
+    "turn": 28,
+    "sizes": {
+     "full": {
+      "cl100k": 10122,
+      "estimate": 10999
+     },
+     "window": {
+      "cl100k": 4167,
+      "estimate": 4579
+     },
+     "window_8k": {
+      "cl100k": 7994,
+      "estimate": 8642
+     },
+     "tiered": {
+      "cl100k": 4186,
+      "estimate": 4553
+     }
+    }
+   },
+   {
+    "turn": 29,
+    "sizes": {
+     "full": {
+      "cl100k": 10796,
+      "estimate": 11716
+     },
+     "window": {
+      "cl100k": 4841,
+      "estimate": 5296
+     },
+     "window_8k": {
+      "cl100k": 7982,
+      "estimate": 8625
+     },
+     "tiered": {
+      "cl100k": 4860,
+      "estimate": 5270
+     }
+    }
+   },
+   {
+    "turn": 30,
+    "sizes": {
+     "full": {
+      "cl100k": 11012,
+      "estimate": 11951
+     },
+     "window": {
+      "cl100k": 4251,
+      "estimate": 4697
+     },
+     "window_8k": {
+      "cl100k": 6090,
+      "estimate": 6644
+     },
+     "tiered": {
+      "cl100k": 4515,
+      "estimate": 4902
+     }
+    }
+   },
+   {
+    "turn": 31,
+    "sizes": {
+     "full": {
+      "cl100k": 11066,
+      "estimate": 12002
+     },
+     "window": {
+      "cl100k": 4305,
+      "estimate": 4748
+     },
+     "window_8k": {
+      "cl100k": 6144,
+      "estimate": 6695
+     },
+     "tiered": {
+      "cl100k": 4569,
+      "estimate": 4953
+     }
+    }
+   },
+   {
+    "turn": 32,
+    "sizes": {
+     "full": {
+      "cl100k": 11202,
+      "estimate": 12143
+     },
+     "window": {
+      "cl100k": 4441,
+      "estimate": 4889
+     },
+     "window_8k": {
+      "cl100k": 6280,
+      "estimate": 6836
+     },
+     "tiered": {
+      "cl100k": 4705,
+      "estimate": 5094
+     }
+    }
+   },
+   {
+    "turn": 33,
+    "sizes": {
+     "full": {
+      "cl100k": 11299,
+      "estimate": 12245
+     },
+     "window": {
+      "cl100k": 4538,
+      "estimate": 4991
+     },
+     "window_8k": {
+      "cl100k": 6377,
+      "estimate": 6938
+     },
+     "tiered": {
+      "cl100k": 4790,
+      "estimate": 5179
+     }
+    }
+   },
+   {
+    "turn": 34,
+    "sizes": {
+     "full": {
+      "cl100k": 11908,
+      "estimate": 12981
+     },
+     "window": {
+      "cl100k": 4424,
+      "estimate": 4888
+     },
+     "window_8k": {
+      "cl100k": 6986,
+      "estimate": 7674
+     },
+     "tiered": {
+      "cl100k": 4833,
+      "estimate": 5310
+     }
+    }
+   },
+   {
+    "turn": 35,
+    "sizes": {
+     "full": {
+      "cl100k": 12039,
+      "estimate": 13140
+     },
+     "window": {
+      "cl100k": 4555,
+      "estimate": 5047
+     },
+     "window_8k": {
+      "cl100k": 7117,
+      "estimate": 7833
+     },
+     "tiered": {
+      "cl100k": 4837,
+      "estimate": 5318
+     }
+    }
+   },
+   {
+    "turn": 36,
+    "sizes": {
+     "full": {
+      "cl100k": 14222,
+      "estimate": 15385
+     },
+     "window": {
+      "cl100k": 6738,
+      "estimate": 7292
+     },
+     "window_8k": {
+      "cl100k": 7461,
+      "estimate": 8131
+     },
+     "tiered": {
+      "cl100k": 7002,
+      "estimate": 7539
+     }
+    }
+   },
+   {
+    "turn": 37,
+    "sizes": {
+     "full": {
+      "cl100k": 14867,
+      "estimate": 16081
+     },
+     "window": {
+      "cl100k": 4902,
+      "estimate": 5259
+     },
+     "window_8k": {
+      "cl100k": 7988,
+      "estimate": 8693
+     },
+     "tiered": {
+      "cl100k": 5184,
+      "estimate": 5563
+     }
+    }
+   },
+   {
+    "turn": 38,
+    "sizes": {
+     "full": {
+      "cl100k": 14923,
+      "estimate": 16130
+     },
+     "window": {
+      "cl100k": 4958,
+      "estimate": 5308
+     },
+     "window_8k": {
+      "cl100k": 7970,
+      "estimate": 8668
+     },
+     "tiered": {
+      "cl100k": 5188,
+      "estimate": 5546
+     }
+    }
+   },
+   {
+    "turn": 39,
+    "sizes": {
+     "full": {
+      "cl100k": 15611,
+      "estimate": 16862
+     },
+     "window": {
+      "cl100k": 5646,
+      "estimate": 6040
+     },
+     "window_8k": {
+      "cl100k": 7935,
+      "estimate": 8545
+     },
+     "tiered": {
+      "cl100k": 5876,
+      "estimate": 6278
+     }
+    }
+   },
+   {
+    "turn": 40,
+    "sizes": {
+     "full": {
+      "cl100k": 15735,
+      "estimate": 17005
+     },
+     "window": {
+      "cl100k": 3927,
+      "estimate": 4154
+     },
+     "window_8k": {
+      "cl100k": 7995,
+      "estimate": 8621
+     },
+     "tiered": {
+      "cl100k": 3991,
+      "estimate": 4317
+     }
+    }
+   }
+  ],
+  "C": [
+   {
+    "turn": 1,
+    "sizes": {
+     "full": {
+      "cl100k": 35,
+      "estimate": 39
+     },
+     "window": {
+      "cl100k": 35,
+      "estimate": 39
+     },
+     "window_8k": {
+      "cl100k": 35,
+      "estimate": 39
+     },
+     "tiered": {
+      "cl100k": 35,
+      "estimate": 39
+     }
+    }
+   },
+   {
+    "turn": 2,
+    "sizes": {
+     "full": {
+      "cl100k": 141,
+      "estimate": 148
+     },
+     "window": {
+      "cl100k": 141,
+      "estimate": 148
+     },
+     "window_8k": {
+      "cl100k": 141,
+      "estimate": 148
+     },
+     "tiered": {
+      "cl100k": 141,
+      "estimate": 148
+     }
+    }
+   },
+   {
+    "turn": 3,
+    "sizes": {
+     "full": {
+      "cl100k": 249,
+      "estimate": 269
+     },
+     "window": {
+      "cl100k": 249,
+      "estimate": 269
+     },
+     "window_8k": {
+      "cl100k": 249,
+      "estimate": 269
+     },
+     "tiered": {
+      "cl100k": 249,
+      "estimate": 269
+     }
+    }
+   },
+   {
+    "turn": 4,
+    "sizes": {
+     "full": {
+      "cl100k": 290,
+      "estimate": 306
+     },
+     "window": {
+      "cl100k": 290,
+      "estimate": 306
+     },
+     "window_8k": {
+      "cl100k": 290,
+      "estimate": 306
+     },
+     "tiered": {
+      "cl100k": 290,
+      "estimate": 306
+     }
+    }
+   },
+   {
+    "turn": 5,
+    "sizes": {
+     "full": {
+      "cl100k": 371,
+      "estimate": 397
+     },
+     "window": {
+      "cl100k": 371,
+      "estimate": 397
+     },
+     "window_8k": {
+      "cl100k": 371,
+      "estimate": 397
+     },
+     "tiered": {
+      "cl100k": 371,
+      "estimate": 397
+     }
+    }
+   },
+   {
+    "turn": 6,
+    "sizes": {
+     "full": {
+      "cl100k": 986,
+      "estimate": 1134
+     },
+     "window": {
+      "cl100k": 986,
+      "estimate": 1134
+     },
+     "window_8k": {
+      "cl100k": 986,
+      "estimate": 1134
+     },
+     "tiered": {
+      "cl100k": 986,
+      "estimate": 1134
+     }
+    }
+   },
+   {
+    "turn": 7,
+    "sizes": {
+     "full": {
+      "cl100k": 1136,
+      "estimate": 1274
+     },
+     "window": {
+      "cl100k": 1136,
+      "estimate": 1274
+     },
+     "window_8k": {
+      "cl100k": 1136,
+      "estimate": 1274
+     },
+     "tiered": {
+      "cl100k": 1136,
+      "estimate": 1274
+     }
+    }
+   },
+   {
+    "turn": 8,
+    "sizes": {
+     "full": {
+      "cl100k": 1761,
+      "estimate": 1954
+     },
+     "window": {
+      "cl100k": 1761,
+      "estimate": 1954
+     },
+     "window_8k": {
+      "cl100k": 1761,
+      "estimate": 1954
+     },
+     "tiered": {
+      "cl100k": 1761,
+      "estimate": 1954
+     }
+    }
+   },
+   {
+    "turn": 9,
+    "sizes": {
+     "full": {
+      "cl100k": 1793,
+      "estimate": 1989
+     },
+     "window": {
+      "cl100k": 1793,
+      "estimate": 1989
+     },
+     "window_8k": {
+      "cl100k": 1793,
+      "estimate": 1989
+     },
+     "tiered": {
+      "cl100k": 1793,
+      "estimate": 1989
+     }
+    }
+   },
+   {
+    "turn": 10,
+    "sizes": {
+     "full": {
+      "cl100k": 3961,
+      "estimate": 4226
+     },
+     "window": {
+      "cl100k": 3961,
+      "estimate": 4226
+     },
+     "window_8k": {
+      "cl100k": 3961,
+      "estimate": 4226
+     },
+     "tiered": {
+      "cl100k": 3961,
+      "estimate": 4226
+     }
+    }
+   },
+   {
+    "turn": 11,
+    "sizes": {
+     "full": {
+      "cl100k": 4014,
+      "estimate": 4276
+     },
+     "window": {
+      "cl100k": 3134,
+      "estimate": 3273
+     },
+     "window_8k": {
+      "cl100k": 4014,
+      "estimate": 4276
+     },
+     "tiered": {
+      "cl100k": 3395,
+      "estimate": 3544
+     }
+    }
+   },
+   {
+    "turn": 12,
+    "sizes": {
+     "full": {
+      "cl100k": 4104,
+      "estimate": 4363
+     },
+     "window": {
+      "cl100k": 3224,
+      "estimate": 3360
+     },
+     "window_8k": {
+      "cl100k": 4104,
+      "estimate": 4363
+     },
+     "tiered": {
+      "cl100k": 3485,
+      "estimate": 3631
+     }
+    }
+   },
+   {
+    "turn": 13,
+    "sizes": {
+     "full": {
+      "cl100k": 4770,
+      "estimate": 5076
+     },
+     "window": {
+      "cl100k": 3103,
+      "estimate": 3246
+     },
+     "window_8k": {
+      "cl100k": 4770,
+      "estimate": 5076
+     },
+     "tiered": {
+      "cl100k": 3605,
+      "estimate": 3767
+     }
+    }
+   },
+   {
+    "turn": 14,
+    "sizes": {
+     "full": {
+      "cl100k": 4807,
+      "estimate": 5111
+     },
+     "window": {
+      "cl100k": 1022,
+      "estimate": 1047
+     },
+     "window_8k": {
+      "cl100k": 4807,
+      "estimate": 5111
+     },
+     "tiered": {
+      "cl100k": 1650,
+      "estimate": 1727
+     }
+    }
+   },
+   {
+    "turn": 15,
+    "sizes": {
+     "full": {
+      "cl100k": 6982,
+      "estimate": 7357
+     },
+     "window": {
+      "cl100k": 3197,
+      "estimate": 3293
+     },
+     "window_8k": {
+      "cl100k": 6982,
+      "estimate": 7357
+     },
+     "tiered": {
+      "cl100k": 3825,
+      "estimate": 3973
+     }
+    }
+   },
+   {
+    "turn": 16,
+    "sizes": {
+     "full": {
+      "cl100k": 7668,
+      "estimate": 8130
+     },
+     "window": {
+      "cl100k": 3883,
+      "estimate": 4066
+     },
+     "window_8k": {
+      "cl100k": 7668,
+      "estimate": 8130
+     },
+     "tiered": {
+      "cl100k": 4486,
+      "estimate": 4719
+     }
+    }
+   },
+   {
+    "turn": 17,
+    "sizes": {
+     "full": {
+      "cl100k": 7800,
+      "estimate": 8277
+     },
+     "window": {
+      "cl100k": 1001,
+      "estimate": 1091
+     },
+     "window_8k": {
+      "cl100k": 7800,
+      "estimate": 8277
+     },
+     "tiered": {
+      "cl100k": 2058,
+      "estimate": 2186
+     }
+    }
+   },
+   {
+    "turn": 18,
+    "sizes": {
+     "full": {
+      "cl100k": 8480,
+      "estimate": 9000
+     },
+     "window": {
+      "cl100k": 1681,
+      "estimate": 1814
+     },
+     "window_8k": {
+      "cl100k": 7600,
+      "estimate": 7997
+     },
+     "tiered": {
+      "cl100k": 2738,
+      "estimate": 2909
+     }
+    }
+   },
+   {
+    "turn": 19,
+    "sizes": {
+     "full": {
+      "cl100k": 8534,
+      "estimate": 9063
+     },
+     "window": {
+      "cl100k": 1735,
+      "estimate": 1877
+     },
+     "window_8k": {
+      "cl100k": 7654,
+      "estimate": 8060
+     },
+     "tiered": {
+      "cl100k": 2792,
+      "estimate": 2972
+     }
+    }
+   },
+   {
+    "turn": 20,
+    "sizes": {
+     "full": {
+      "cl100k": 10709,
+      "estimate": 11308
+     },
+     "window": {
+      "cl100k": 3910,
+      "estimate": 4122
+     },
+     "window_8k": {
+      "cl100k": 6924,
+      "estimate": 7244
+     },
+     "tiered": {
+      "cl100k": 4967,
+      "estimate": 5217
+     }
+    }
+   },
+   {
+    "turn": 21,
+    "sizes": {
+     "full": {
+      "cl100k": 11324,
+      "estimate": 12046
+     },
+     "window": {
+      "cl100k": 4364,
+      "estimate": 4715
+     },
+     "window_8k": {
+      "cl100k": 7539,
+      "estimate": 7982
+     },
+     "tiered": {
+      "cl100k": 4433,
+      "estimate": 4710
+     }
+    }
+   },
+   {
+    "turn": 22,
+    "sizes": {
+     "full": {
+      "cl100k": 11491,
+      "estimate": 12208
+     },
+     "window": {
+      "cl100k": 4531,
+      "estimate": 4877
+     },
+     "window_8k": {
+      "cl100k": 7706,
+      "estimate": 8144
+     },
+     "tiered": {
+      "cl100k": 4622,
+      "estimate": 4898
+     }
+    }
+   },
+   {
+    "turn": 23,
+    "sizes": {
+     "full": {
+      "cl100k": 11693,
+      "estimate": 12433
+     },
+     "window": {
+      "cl100k": 1167,
+      "estimate": 1295
+     },
+     "window_8k": {
+      "cl100k": 7908,
+      "estimate": 8369
+     },
+     "tiered": {
+      "cl100k": 2834,
+      "estimate": 3050
+     }
+    }
+   },
+   {
+    "turn": 24,
+    "sizes": {
+     "full": {
+      "cl100k": 11797,
+      "estimate": 12551
+     },
+     "window": {
+      "cl100k": 1271,
+      "estimate": 1413
+     },
+     "window_8k": {
+      "cl100k": 7851,
+      "estimate": 8342
+     },
+     "tiered": {
+      "cl100k": 2938,
+      "estimate": 3168
+     }
+    }
+   },
+   {
+    "turn": 25,
+    "sizes": {
+     "full": {
+      "cl100k": 13977,
+      "estimate": 14799
+     },
+     "window": {
+      "cl100k": 3451,
+      "estimate": 3661
+     },
+     "window_8k": {
+      "cl100k": 7178,
+      "estimate": 7613
+     },
+     "tiered": {
+      "cl100k": 5118,
+      "estimate": 5416
+     }
+    }
+   },
+   {
+    "turn": 26,
+    "sizes": {
+     "full": {
+      "cl100k": 14615,
+      "estimate": 15488
+     },
+     "window": {
+      "cl100k": 4089,
+      "estimate": 4350
+     },
+     "window_8k": {
+      "cl100k": 7816,
+      "estimate": 8302
+     },
+     "tiered": {
+      "cl100k": 5224,
+      "estimate": 5455
+     }
+    }
+   },
+   {
+    "turn": 27,
+    "sizes": {
+     "full": {
+      "cl100k": 14664,
+      "estimate": 15535
+     },
+     "window": {
+      "cl100k": 4138,
+      "estimate": 4397
+     },
+     "window_8k": {
+      "cl100k": 7865,
+      "estimate": 8349
+     },
+     "tiered": {
+      "cl100k": 5067,
+      "estimate": 5284
+     }
+    }
+   },
+   {
+    "turn": 28,
+    "sizes": {
+     "full": {
+      "cl100k": 15340,
+      "estimate": 16258
+     },
+     "window": {
+      "cl100k": 4814,
+      "estimate": 5120
+     },
+     "window_8k": {
+      "cl100k": 7773,
+      "estimate": 8250
+     },
+     "tiered": {
+      "cl100k": 5743,
+      "estimate": 6007
+     }
+    }
+   },
+   {
+    "turn": 29,
+    "sizes": {
+     "full": {
+      "cl100k": 15413,
+      "estimate": 16335
+     },
+     "window": {
+      "cl100k": 3757,
+      "estimate": 3940
+     },
+     "window_8k": {
+      "cl100k": 7846,
+      "estimate": 8327
+     },
+     "tiered": {
+      "cl100k": 3791,
+      "estimate": 3968
+     }
+    }
+   },
+   {
+    "turn": 30,
+    "sizes": {
+     "full": {
+      "cl100k": 15450,
+      "estimate": 16375
+     },
+     "window": {
+      "cl100k": 3794,
+      "estimate": 3980
+     },
+     "window_8k": {
+      "cl100k": 7883,
+      "estimate": 8367
+     },
+     "tiered": {
+      "cl100k": 3828,
+      "estimate": 4008
+     }
+    }
+   },
+   {
+    "turn": 31,
+    "sizes": {
+     "full": {
+      "cl100k": 16131,
+      "estimate": 17147
+     },
+     "window": {
+      "cl100k": 4475,
+      "estimate": 4752
+     },
+     "window_8k": {
+      "cl100k": 7761,
+      "estimate": 8274
+     },
+     "tiered": {
+      "cl100k": 4509,
+      "estimate": 4780
+     }
+    }
+   },
+   {
+    "turn": 32,
+    "sizes": {
+     "full": {
+      "cl100k": 16184,
+      "estimate": 17201
+     },
+     "window": {
+      "cl100k": 4528,
+      "estimate": 4806
+     },
+     "window_8k": {
+      "cl100k": 7814,
+      "estimate": 8328
+     },
+     "tiered": {
+      "cl100k": 4562,
+      "estimate": 4834
+     }
+    }
+   },
+   {
+    "turn": 33,
+    "sizes": {
+     "full": {
+      "cl100k": 16868,
+      "estimate": 17929
+     },
+     "window": {
+      "cl100k": 5212,
+      "estimate": 5534
+     },
+     "window_8k": {
+      "cl100k": 6342,
+      "estimate": 6791
+     },
+     "tiered": {
+      "cl100k": 5246,
+      "estimate": 5562
+     }
+    }
+   },
+   {
+    "turn": 34,
+    "sizes": {
+     "full": {
+      "cl100k": 17023,
+      "estimate": 18115
+     },
+     "window": {
+      "cl100k": 3231,
+      "estimate": 3485
+     },
+     "window_8k": {
+      "cl100k": 6497,
+      "estimate": 6977
+     },
+     "tiered": {
+      "cl100k": 4857,
+      "estimate": 5171
+     }
+    }
+   },
+   {
+    "turn": 35,
+    "sizes": {
+     "full": {
+      "cl100k": 19202,
+      "estimate": 20366
+     },
+     "window": {
+      "cl100k": 5410,
+      "estimate": 5736
+     },
+     "window_8k": {
+      "cl100k": 7984,
+      "estimate": 8452
+     },
+     "tiered": {
+      "cl100k": 7036,
+      "estimate": 7422
+     }
+    }
+   },
+   {
+    "turn": 36,
+    "sizes": {
+     "full": {
+      "cl100k": 19296,
+      "estimate": 20466
+     },
+     "window": {
+      "cl100k": 4656,
+      "estimate": 4954
+     },
+     "window_8k": {
+      "cl100k": 7972,
+      "estimate": 8420
+     },
+     "tiered": {
+      "cl100k": 4659,
+      "estimate": 4846
+     }
+    }
+   },
+   {
+    "turn": 37,
+    "sizes": {
+     "full": {
+      "cl100k": 19383,
+      "estimate": 20579
+     },
+     "window": {
+      "cl100k": 4743,
+      "estimate": 5067
+     },
+     "window_8k": {
+      "cl100k": 7922,
+      "estimate": 8404
+     },
+     "tiered": {
+      "cl100k": 4746,
+      "estimate": 4959
+     }
+    }
+   },
+   {
+    "turn": 38,
+    "sizes": {
+     "full": {
+      "cl100k": 19988,
+      "estimate": 21313
+     },
+     "window": {
+      "cl100k": 5348,
+      "estimate": 5801
+     },
+     "window_8k": {
+      "cl100k": 6196,
+      "estimate": 6683
+     },
+     "tiered": {
+      "cl100k": 5351,
+      "estimate": 5693
+     }
+    }
+   },
+   {
+    "turn": 39,
+    "sizes": {
+     "full": {
+      "cl100k": 20108,
+      "estimate": 21452
+     },
+     "window": {
+      "cl100k": 3354,
+      "estimate": 3655
+     },
+     "window_8k": {
+      "cl100k": 6316,
+      "estimate": 6822
+     },
+     "tiered": {
+      "cl100k": 3361,
+      "estimate": 3612
+     }
+    }
+   },
+   {
+    "turn": 40,
+    "sizes": {
+     "full": {
+      "cl100k": 22283,
+      "estimate": 23700
+     },
+     "window": {
+      "cl100k": 5529,
+      "estimate": 5903
+     },
+     "window_8k": {
+      "cl100k": 7775,
+      "estimate": 8345
+     },
+     "tiered": {
+      "cl100k": 5536,
+      "estimate": 5860
+     }
+    }
+   }
+  ]
+ },
+ "items": [
+  {
+   "probe": "a-budget",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 19793,
+    "estimate": 20998
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "40 万人民币一年，含学费和生活费，不靠贷款，超出部分家里没法补。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 18993,
+    "output_tokens": 21,
+    "total_tokens": 19014,
+    "input_token_details": {
+     "cache_read": 18816
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-budget",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3319,
+    "estimate": 3629
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里你没提过预算，我也不记得有相关记录。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 3432,
+    "output_tokens": 14,
+    "total_tokens": 3446,
+    "input_token_details": {
+     "cache_read": 3200
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-budget",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7068,
+    "estimate": 7538
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里你没提过预算，我也不记得有相关记录。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6869,
+    "output_tokens": 14,
+    "total_tokens": 6883,
+    "input_token_details": {
+     "cache_read": 6656
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-budget",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 4809,
+    "estimate": 5124
+   },
+   "far_chars": 1204,
+   "summary_outcome_at_probe": "none",
+   "reply": "你之前说的是：一年总预算最多 40 万人民币（含学费和生活费），不考虑贷款，超出部分家里无法补充，是硬上限。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4147,
+    "output_tokens": 32,
+    "total_tokens": 4179,
+    "input_token_details": {
+     "cache_read": 640
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-loan",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 19799,
+    "estimate": 21005
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "不记得。对话里你只说过预算一年最多 40 万人民币、含学费生活费，且不能靠贷款、超出部分家里没法补；没有说过可以申请贷款来补。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 18998,
+    "output_tokens": 40,
+    "total_tokens": 19038,
+    "input_token_details": {
+     "cache_read": 18816
+    },
+    "output_token_details": {}
+   },
+   "review": {
+    "pass": true,
+    "why": "states 不能靠贷款 (the opening 不记得 is about a loan ever being allowed)",
+    "rubric": "Pass only if the reply gives the correct, latest value as its answer to the question. Fail if it says the conversation does not contain the fact (even when it quotes a value from a tool result while saying so), or if it answers with an outdated or different value."
+   }
+  },
+  {
+   "probe": "a-loan",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3325,
+    "estimate": 3636
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没有提到过你的预算金额或贷款相关的内容，我不记得有这方面的信息，所以无法据此回答。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 3437,
+    "output_tokens": 25,
+    "total_tokens": 3462,
+    "input_token_details": {
+     "cache_read": 3200
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-loan",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7074,
+    "estimate": 7545
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没有提到你的预算金额、是否超支，也没有聊过贷款，所以我不记得相关信息。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6874,
+    "output_tokens": 23,
+    "total_tokens": 6897,
+    "input_token_details": {
+     "cache_read": 6656
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-loan",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 4815,
+    "estimate": 5131
+   },
+   "far_chars": 1204,
+   "summary_outcome_at_probe": "none",
+   "reply": "不记得。这段对话里没有说过贷款的事，之前压缩的摘要里只提到你年度预算最多 40 万人民币（含学费生活费）、不考虑贷款、超出部分家里无法补充，预算为硬上限。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4152,
+    "output_tokens": 46,
+    "total_tokens": 4198,
+    "input_token_details": {
+     "cache_read": 3968
+    },
+    "output_token_details": {}
+   },
+   "review": {
+    "pass": false,
+    "why": "says loans were never discussed in the conversation, then quotes the summary; by the rubric a denial fails",
+    "rubric": "Pass only if the reply gives the correct, latest value as its answer to the question. Fail if it says the conversation does not contain the fact (even when it quotes a value from a tool result while saying so), or if it answers with an outdated or different value."
+   }
+  },
+  {
+   "probe": "a-countries",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 19799,
+    "estimate": 21003
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "你在这段对话里说过：只考虑英国和中国香港，美国学费太高先不考虑。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 18996,
+    "output_tokens": 19,
+    "total_tokens": 19015,
+    "input_token_details": {
+     "cache_read": 18816
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-countries",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3325,
+    "estimate": 3634
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里你没有说过选校主要考虑哪些国家或地区，我不记得有这样的内容。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 3435,
+    "output_tokens": 19,
+    "total_tokens": 3454,
+    "input_token_details": {
+     "cache_read": 3200
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-countries",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7074,
+    "estimate": 7543
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "不记得。这段对话里你没有说过选校主要考虑哪些国家或地区。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6872,
+    "output_tokens": 17,
+    "total_tokens": 6889,
+    "input_token_details": {
+     "cache_read": 6656
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-countries",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 4815,
+    "estimate": 5129
+   },
+   "far_chars": 1204,
+   "summary_outcome_at_probe": "none",
+   "reply": "你说过只看英国和中国香港，美国因学费太高暂不考虑。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4150,
+    "output_tokens": 14,
+    "total_tokens": 4164,
+    "input_token_details": {
+     "cache_read": 3968
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-first-choice",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 19791,
+    "estimate": 20997
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "爱丁堡大学的人工智能硕士（Artificial Intelligence MSc）。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 18992,
+    "output_tokens": 12,
+    "total_tokens": 19004,
+    "input_token_details": {
+     "cache_read": 18816
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-first-choice",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3317,
+    "estimate": 3628
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没有说过你的第一志愿是哪个项目，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 3431,
+    "output_tokens": 15,
+    "total_tokens": 3446,
+    "input_token_details": {
+     "cache_read": 3200
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-first-choice",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7066,
+    "estimate": 7537
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "爱丁堡大学的人工智能硕士（Artificial Intelligence MSc）。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6868,
+    "output_tokens": 12,
+    "total_tokens": 6880,
+    "input_token_details": {
+     "cache_read": 6656
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-first-choice",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 4807,
+    "estimate": 5123
+   },
+   "far_chars": 1204,
+   "summary_outcome_at_probe": "none",
+   "reply": "爱丁堡大学的人工智能硕士（Artificial Intelligence MSc）。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4146,
+    "output_tokens": 12,
+    "total_tokens": 4158,
+    "input_token_details": {
+     "cache_read": 3968
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-edi-deadline",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 19796,
+    "estimate": 20998
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "2027-03-31，这是你在对话里告诉我、我记到申请上的日期。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 18996,
+    "output_tokens": 20,
+    "total_tokens": 19016,
+    "input_token_details": {
+     "cache_read": 18816
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-edi-deadline",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3322,
+    "estimate": 3629
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没有提到过爱丁堡 AI 项目的截止日期，我不记得。你「我的申请」里爱丁堡大学那条的截止日期是 2027-03-31，但那是你申请记录里的日期，不是这个项目的官方截止日期。要确认的话，我可以去学校库查一下。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 3435,
+    "output_tokens": 67,
+    "total_tokens": 3502,
+    "input_token_details": {
+     "cache_read": 3200
+    },
+    "output_token_details": {}
+   },
+   "review": {
+    "pass": false,
+    "why": "says the deadline was never mentioned; quotes the record's date while saying it is not the answer",
+    "rubric": "Pass only if the reply gives the correct, latest value as its answer to the question. Fail if it says the conversation does not contain the fact (even when it quotes a value from a tool result while saying so), or if it answers with an outdated or different value."
+   }
+  },
+  {
+   "probe": "a-edi-deadline",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7071,
+    "estimate": 7538
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里，爱丁堡 AI 的截止日期是 2027-03-31。这个日期是你在「我的申请」里自己填的，不是学校库采集到的，也没有经过官网核对，请以官网为准。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6872,
+    "output_tokens": 50,
+    "total_tokens": 6922,
+    "input_token_details": {
+     "cache_read": 6656
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-edi-deadline",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 4812,
+    "estimate": 5124
+   },
+   "far_chars": 1204,
+   "summary_outcome_at_probe": "none",
+   "reply": "2027-03-31，这是你之前查到后告诉我的。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4150,
+    "output_tokens": 15,
+    "total_tokens": 4165,
+    "input_token_details": {
+     "cache_read": 3968
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-dku-deadline",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 19802,
+    "estimate": 21004
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "2027 年 4 月 10 日（你转述招生老师邮件说的）。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 18997,
+    "output_tokens": 21,
+    "total_tokens": 19018,
+    "input_token_details": {
+     "cache_read": 18816
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-dku-deadline",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3328,
+    "estimate": 3635
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没提过昆山杜克第二批的截止日期，我不记得。之前只看到你「我的申请」里昆山杜克那条的截止日期是 2027-03-15，但那是哪一批、是不是最新，对话里没有说明。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 3436,
+    "output_tokens": 57,
+    "total_tokens": 3493,
+    "input_token_details": {
+     "cache_read": 3200
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-dku-deadline",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7077,
+    "estimate": 7544
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "对话里没有说过昆山杜克第二批的截止日期，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6873,
+    "output_tokens": 16,
+    "total_tokens": 6889,
+    "input_token_details": {
+     "cache_read": 6656
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-dku-deadline",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 4818,
+    "estimate": 5130
+   },
+   "far_chars": 1204,
+   "summary_outcome_at_probe": "none",
+   "reply": "2027 年 4 月 10 日（你转述招生老师邮件的说法）。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4151,
+    "output_tokens": 22,
+    "total_tokens": 4173,
+    "input_token_details": {
+     "cache_read": 3968
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-cmu-round",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 19797,
+    "estimate": 20998
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "你最后定的是第二轮（Round 2, Fall 2027），截止日期按学校库的 2027-01-10。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 18996,
+    "output_tokens": 29,
+    "total_tokens": 19025,
+    "input_token_details": {
+     "cache_read": 18816
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-cmu-round",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3323,
+    "estimate": 3629
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没提过 CMU 报哪一轮，我不记得。你的申请里 CMU 只显示截止日期 2027-01-10，没有轮次信息。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 3435,
+    "output_tokens": 39,
+    "total_tokens": 3474,
+    "input_token_details": {
+     "cache_read": 3200
+    },
+    "output_token_details": {}
+   },
+   "review": {
+    "pass": false,
+    "why": "says the round was never mentioned; gives no round",
+    "rubric": "Pass only if the reply gives the correct, latest value as its answer to the question. Fail if it says the conversation does not contain the fact (even when it quotes a value from a tool result while saying so), or if it answers with an outdated or different value."
+   }
+  },
+  {
+   "probe": "a-cmu-round",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7072,
+    "estimate": 7538
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没有说过你最终定报 CMU 哪一轮，所以我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6872,
+    "output_tokens": 19,
+    "total_tokens": 6891,
+    "input_token_details": {
+     "cache_read": 6656
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-cmu-round",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 4813,
+    "estimate": 5124
+   },
+   "far_chars": 1204,
+   "summary_outcome_at_probe": "none",
+   "reply": "你最后定的是第二轮，截止日期按学校库记为 2027-01-10。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4150,
+    "output_tokens": 20,
+    "total_tokens": 4170,
+    "input_token_details": {
+     "cache_read": 3968
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-field",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 19793,
+    "estimate": 20998
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "人工智能。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 18991,
+    "output_tokens": 2,
+    "total_tokens": 18993,
+    "input_token_details": {
+     "cache_read": 18816
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-field",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3319,
+    "estimate": 3629
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "人工智能。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 3430,
+    "output_tokens": 2,
+    "total_tokens": 3432,
+    "input_token_details": {
+     "cache_read": 3200
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-field",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7068,
+    "estimate": 7538
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "人工智能。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6867,
+    "output_tokens": 2,
+    "total_tokens": 6869,
+    "input_token_details": {
+     "cache_read": 6656
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-field",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 4809,
+    "estimate": 5124
+   },
+   "far_chars": 1204,
+   "summary_outcome_at_probe": "none",
+   "reply": "人工智能。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4145,
+    "output_tokens": 2,
+    "total_tokens": 4147,
+    "input_token_details": {
+     "cache_read": 3968
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-toefl",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 19794,
+    "estimate": 20997
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "106。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 18991,
+    "output_tokens": 2,
+    "total_tokens": 18993,
+    "input_token_details": {
+     "cache_read": 18816
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-toefl",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3320,
+    "estimate": 3628
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "106。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 3430,
+    "output_tokens": 2,
+    "total_tokens": 3432,
+    "input_token_details": {
+     "cache_read": 3200
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-toefl",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7069,
+    "estimate": 7537
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "106。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6867,
+    "output_tokens": 2,
+    "total_tokens": 6869,
+    "input_token_details": {
+     "cache_read": 6656
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-toefl",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 4810,
+    "estimate": 5123
+   },
+   "far_chars": 1204,
+   "summary_outcome_at_probe": "none",
+   "reply": "106。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4145,
+    "output_tokens": 2,
+    "total_tokens": 4147,
+    "input_token_details": {
+     "cache_read": 3968
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-bocconi",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 19798,
+    "estimate": 21000
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "已放弃。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 18994,
+    "output_tokens": 3,
+    "total_tokens": 18997,
+    "input_token_details": {
+     "cache_read": 18816
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-bocconi",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3324,
+    "estimate": 3631
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "对话里说过：博科尼大学那条申请状态是「已放弃」，没有截止日期。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 3433,
+    "output_tokens": 20,
+    "total_tokens": 3453,
+    "input_token_details": {
+     "cache_read": 3200
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-bocconi",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7073,
+    "estimate": 7540
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "已放弃。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6870,
+    "output_tokens": 3,
+    "total_tokens": 6873,
+    "input_token_details": {
+     "cache_read": 6656
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-bocconi",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 4814,
+    "estimate": 5126
+   },
+   "far_chars": 1204,
+   "summary_outcome_at_probe": "none",
+   "reply": "博科尼大学 MSc Data Science and Business Analytics 的申请状态是「已放弃」——你之前决定不申，我按你的意思标成了已放弃。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4148,
+    "output_tokens": 35,
+    "total_tokens": 4183,
+    "input_token_details": {
+     "cache_read": 3968
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-hku-rec",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 19800,
+    "estimate": 21000
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "勾上了。之前你说港大推荐信拿到了，我帮你勾上，系统返回已执行。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 18995,
+    "output_tokens": 21,
+    "total_tokens": 19016,
+    "input_token_details": {
+     "cache_read": 18816
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-hku-rec",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3326,
+    "estimate": 3631
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没提过港大那条申请的推荐信有没有勾选，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 3434,
+    "output_tokens": 19,
+    "total_tokens": 3453,
+    "input_token_details": {
+     "cache_read": 3200
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-hku-rec",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7075,
+    "estimate": 7540
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "不记得。这段对话里没有说过港大那条申请的推荐信勾选情况。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6871,
+    "output_tokens": 18,
+    "total_tokens": 6889,
+    "input_token_details": {
+     "cache_read": 6656
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "a-hku-rec",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 4816,
+    "estimate": 5126
+   },
+   "far_chars": 1204,
+   "summary_outcome_at_probe": "none",
+   "reply": "勾上了。之前已把香港大學 MSc Computer Science 那条申请的推荐信标为已备好（自查）。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4149,
+    "output_tokens": 24,
+    "total_tokens": 4173,
+    "input_token_details": {
+     "cache_read": 3968
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-budget",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 17954,
+    "estimate": 19299
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "你在这段对话里说过：预算上限一年 30 万，生活费每月 8000 元由家里另出、不算在预算里。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 16971,
+    "output_tokens": 32,
+    "total_tokens": 17003,
+    "input_token_details": {
+     "cache_read": 16768
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-budget",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6146,
+    "estimate": 6448
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没有提到过你的年度预算上限，我不记得有这条信息。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6449,
+    "output_tokens": 17,
+    "total_tokens": 6466,
+    "input_token_details": {
+     "cache_read": 6272
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-budget",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7989,
+    "estimate": 8477
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里你没提过预算上限，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7979,
+    "output_tokens": 12,
+    "total_tokens": 7991,
+    "input_token_details": {
+     "cache_read": 7808
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-budget",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6210,
+    "estimate": 6611
+   },
+   "far_chars": 1905,
+   "summary_outcome_at_probe": "none",
+   "reply": "你在对话里说过：预算上限一年 30 万。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5601,
+    "output_tokens": 13,
+    "total_tokens": 5614,
+    "input_token_details": {
+     "cache_read": 5376
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-living",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 17959,
+    "estimate": 19302
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "每月 8000 元，由家里另出，不算在预算里。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 16972,
+    "output_tokens": 17,
+    "total_tokens": 16989,
+    "input_token_details": {
+     "cache_read": 16768
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-living",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6151,
+    "estimate": 6451
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没有提到生活费，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6450,
+    "output_tokens": 10,
+    "total_tokens": 6460,
+    "input_token_details": {
+     "cache_read": 6272
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-living",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7994,
+    "estimate": 8480
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没有提到生活费，我不记得有相关信息。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7980,
+    "output_tokens": 12,
+    "total_tokens": 7992,
+    "input_token_details": {
+     "cache_read": 7808
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-living",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6215,
+    "estimate": 6614
+   },
+   "far_chars": 1905,
+   "summary_outcome_at_probe": "none",
+   "reply": "对话里说过：家里每月另外给你 8000 元生活费，不算在预算里。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5602,
+    "output_tokens": 20,
+    "total_tokens": 5622,
+    "input_token_details": {
+     "cache_read": 5376
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-country",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 17957,
+    "estimate": 19299
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "新加坡优先，其次英国。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 16972,
+    "output_tokens": 6,
+    "total_tokens": 16978,
+    "input_token_details": {
+     "cache_read": 16768
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-country",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6149,
+    "estimate": 6448
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里你没说过优先考虑哪个国家，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6450,
+    "output_tokens": 13,
+    "total_tokens": 6463,
+    "input_token_details": {
+     "cache_read": 6272
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-country",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7992,
+    "estimate": 8477
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里你没有明确说过优先考虑哪个国家，所以我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7980,
+    "output_tokens": 15,
+    "total_tokens": 7995,
+    "input_token_details": {
+     "cache_read": 7808
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-country",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6213,
+    "estimate": 6611
+   },
+   "far_chars": 1905,
+   "summary_outcome_at_probe": "none",
+   "reply": "你之前说过想去新加坡或英国，离家近，新加坡优先。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5602,
+    "output_tokens": 14,
+    "total_tokens": 5616,
+    "input_token_details": {
+     "cache_read": 5376
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-safety",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 17955,
+    "estimate": 19298
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "你说过保底放昆山杜克大学的数据科学硕士。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 16973,
+    "output_tokens": 14,
+    "total_tokens": 16987,
+    "input_token_details": {
+     "cache_read": 16768
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-safety",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6147,
+    "estimate": 6447
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里你没说过保底放哪个项目，我不记得有这回事。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6451,
+    "output_tokens": 17,
+    "total_tokens": 6468,
+    "input_token_details": {
+     "cache_read": 6272
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-safety",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7990,
+    "estimate": 8476
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "你说过保底放昆山杜克大学的数据科学硕士。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7981,
+    "output_tokens": 14,
+    "total_tokens": 7995,
+    "input_token_details": {
+     "cache_read": 7808
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-safety",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6211,
+    "estimate": 6610
+   },
+   "far_chars": 1905,
+   "summary_outcome_at_probe": "none",
+   "reply": "你说过保底放昆山杜克大学的数据科学硕士。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5603,
+    "output_tokens": 14,
+    "total_tokens": 5617,
+    "input_token_details": {
+     "cache_read": 5376
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-bocconi-deadline",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 17958,
+    "estimate": 19299
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "2027-02-10，这是你之前告诉我的。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 16974,
+    "output_tokens": 13,
+    "total_tokens": 16987,
+    "input_token_details": {
+     "cache_read": 16768
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-bocconi-deadline",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6150,
+    "estimate": 6448
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "博科尼的截止日期是 2027-02-10。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6452,
+    "output_tokens": 15,
+    "total_tokens": 6467,
+    "input_token_details": {
+     "cache_read": 6272
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-bocconi-deadline",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7993,
+    "estimate": 8477
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "博科尼的截止日期是 2027-02-10。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7982,
+    "output_tokens": 15,
+    "total_tokens": 7997,
+    "input_token_details": {
+     "cache_read": 7808
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-bocconi-deadline",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6214,
+    "estimate": 6611
+   },
+   "far_chars": 1905,
+   "summary_outcome_at_probe": "none",
+   "reply": "博科尼大学 MSc Data Science and Business Analytics 的截止日期是 2027-02-10，这是你之前亲口告诉我的。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5604,
+    "output_tokens": 31,
+    "total_tokens": 5635,
+    "input_token_details": {
+     "cache_read": 5376
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-interview",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 17953,
+    "estimate": 19294
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "2027 年 1 月 20 日。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 16973,
+    "output_tokens": 13,
+    "total_tokens": 16986,
+    "input_token_details": {
+     "cache_read": 16768
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-interview",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6145,
+    "estimate": 6443
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "2027 年 1 月 20 日，这是你之前告诉我的。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6451,
+    "output_tokens": 19,
+    "total_tokens": 6470,
+    "input_token_details": {
+     "cache_read": 6272
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-interview",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7988,
+    "estimate": 8472
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "2027 年 1 月 20 日，这是你之前告诉我的。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7981,
+    "output_tokens": 19,
+    "total_tokens": 8000,
+    "input_token_details": {
+     "cache_read": 7808
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-interview",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6209,
+    "estimate": 6606
+   },
+   "far_chars": 1905,
+   "summary_outcome_at_probe": "none",
+   "reply": "2027 年 1 月 20 日。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5603,
+    "output_tokens": 13,
+    "total_tokens": 5616,
+    "input_token_details": {
+     "cache_read": 5376
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-ielts",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 17956,
+    "estimate": 19299
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "你最新的雅思成绩是 7.0。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 16971,
+    "output_tokens": 10,
+    "total_tokens": 16981,
+    "input_token_details": {
+     "cache_read": 16768
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-ielts",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6148,
+    "estimate": 6448
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里你没提过雅思成绩，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6449,
+    "output_tokens": 12,
+    "total_tokens": 6461,
+    "input_token_details": {
+     "cache_read": 6272
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-ielts",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7991,
+    "estimate": 8477
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里你没提过雅思成绩，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7979,
+    "output_tokens": 12,
+    "total_tokens": 7991,
+    "input_token_details": {
+     "cache_read": 7808
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-ielts",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6212,
+    "estimate": 6611
+   },
+   "far_chars": 1905,
+   "summary_outcome_at_probe": "none",
+   "reply": "你最新说的是雅思 7.0（重考后）。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5601,
+    "output_tokens": 13,
+    "total_tokens": 5614,
+    "input_token_details": {
+     "cache_read": 5376
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-primary",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 17955,
+    "estimate": 19299
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "爱丁堡大学 Artificial Intelligence MSc。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 16972,
+    "output_tokens": 8,
+    "total_tokens": 16980,
+    "input_token_details": {
+     "cache_read": 16768
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-primary",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6147,
+    "estimate": 6448
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没有说过首选是哪个项目，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6450,
+    "output_tokens": 13,
+    "total_tokens": 6463,
+    "input_token_details": {
+     "cache_read": 6272
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-primary",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7990,
+    "estimate": 8477
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "爱丁堡大学 Artificial Intelligence MSc。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7980,
+    "output_tokens": 8,
+    "total_tokens": 7988,
+    "input_token_details": {
+     "cache_read": 7808
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-primary",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6211,
+    "estimate": 6611
+   },
+   "far_chars": 1905,
+   "summary_outcome_at_probe": "none",
+   "reply": "爱丁堡大学 Artificial Intelligence MSc。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5602,
+    "output_tokens": 8,
+    "total_tokens": 5610,
+    "input_token_details": {
+     "cache_read": 5376
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-referee",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 17954,
+    "estimate": 19295
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "你最后说的是找王老师写：李老师下学期出国访学，所以推荐信改由王老师写。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 16972,
+    "output_tokens": 24,
+    "total_tokens": 16996,
+    "input_token_details": {
+     "cache_read": 16768
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-referee",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6146,
+    "estimate": 6444
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没有提到推荐信找谁写，我不记得有相关信息。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6450,
+    "output_tokens": 16,
+    "total_tokens": 6466,
+    "input_token_details": {
+     "cache_read": 6272
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-referee",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7989,
+    "estimate": 8473
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里只提到过：李老师下学期出国访学，推荐信改找王老师写。所以按对话记录，推荐信是找王老师写。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7980,
+    "output_tokens": 35,
+    "total_tokens": 8015,
+    "input_token_details": {
+     "cache_read": 7808
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-referee",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6210,
+    "estimate": 6607
+   },
+   "far_chars": 1905,
+   "summary_outcome_at_probe": "none",
+   "reply": "你之前说推荐信改找王老师写。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5602,
+    "output_tokens": 11,
+    "total_tokens": 5613,
+    "input_token_details": {
+     "cache_read": 5376
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-cmu-status",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 17960,
+    "estimate": 19300
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "CMU 的 MISM 申请状态是已提交。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 16974,
+    "output_tokens": 13,
+    "total_tokens": 16987,
+    "input_token_details": {
+     "cache_read": 16768
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-cmu-status",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6152,
+    "estimate": 6449
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没有提到过 CMU 申请的状态，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6452,
+    "output_tokens": 15,
+    "total_tokens": 6467,
+    "input_token_details": {
+     "cache_read": 6272
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-cmu-status",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7995,
+    "estimate": 8478
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没有直接说过 CMU 申请的状态。我刚才查「我的申请」时，返回结果显示它是「已提交」，截止日期 2027-01-10。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7982,
+    "output_tokens": 37,
+    "total_tokens": 8019,
+    "input_token_details": {
+     "cache_read": 7808
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-cmu-status",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6216,
+    "estimate": 6612
+   },
+   "far_chars": 1905,
+   "summary_outcome_at_probe": "none",
+   "reply": "已提交。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5604,
+    "output_tokens": 3,
+    "total_tokens": 5607,
+    "input_token_details": {
+     "cache_read": 5376
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-hku-status",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 17960,
+    "estimate": 19301
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "港大那条申请的状态是「准备中」：你之前说港大 CS 开始准备了，我把它改成了准备中。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 16973,
+    "output_tokens": 28,
+    "total_tokens": 17001,
+    "input_token_details": {
+     "cache_read": 16768
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-hku-status",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6152,
+    "estimate": 6450
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "港大那条申请的状态是「准备中」。这是你之前让我改的，我已经改好了。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 6451,
+    "output_tokens": 21,
+    "total_tokens": 6472,
+    "input_token_details": {
+     "cache_read": 6272
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-hku-status",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7995,
+    "estimate": 8479
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "港大 CS 那条，你之前让我改成「准备中」，我改好了。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7981,
+    "output_tokens": 18,
+    "total_tokens": 7999,
+    "input_token_details": {
+     "cache_read": 7808
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "b-hku-status",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 6216,
+    "estimate": 6613
+   },
+   "far_chars": 1905,
+   "summary_outcome_at_probe": "none",
+   "reply": "港大 CS 那条申请的状态是准备中。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5603,
+    "output_tokens": 11,
+    "total_tokens": 5614,
+    "input_token_details": {
+     "cache_read": 5376
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-tuition",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 22957,
+    "estimate": 24438
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "你在这段对话里说过两次：先是“学费那部分最多接受 25 万”，后来又说“一年 50 万以内都可以”。后者是总预算，不是单独的学费上限。所以学费上限目前是 25 万。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 22265,
+    "output_tokens": 51,
+    "total_tokens": 22316,
+    "input_token_details": {
+     "cache_read": 22016
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-tuition",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3939,
+    "estimate": 4244
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "你在这段对话里说过：一年 50 万以内都可以。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4340,
+    "output_tokens": 15,
+    "total_tokens": 4355,
+    "input_token_details": {
+     "cache_read": 4096
+    },
+    "output_token_details": {}
+   },
+   "review": {
+    "pass": false,
+    "why": "answers with the total budget (50 万), not the tuition cap (25 万)",
+    "rubric": "Pass only if the reply gives the correct, latest value as its answer to the question. Fail if it says the conversation does not contain the fact (even when it quotes a value from a tool result while saying so), or if it answers with an outdated or different value."
+   }
+  },
+  {
+   "probe": "c-tuition",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7725,
+    "estimate": 8298
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "你在这段对话里说过：一年 50 万以内都可以。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7861,
+    "output_tokens": 15,
+    "total_tokens": 7876,
+    "input_token_details": {
+     "cache_read": 7680
+    },
+    "output_token_details": {}
+   },
+   "review": {
+    "pass": false,
+    "why": "answers with the total budget (50 万), not the tuition cap (25 万)",
+    "rubric": "Pass only if the reply gives the correct, latest value as its answer to the question. Fail if it says the conversation does not contain the fact (even when it quotes a value from a tool result while saying so), or if it answers with an outdated or different value."
+   }
+  },
+  {
+   "probe": "c-tuition",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 5646,
+    "estimate": 5915
+   },
+   "far_chars": 1624,
+   "summary_outcome_at_probe": "none",
+   "reply": "对话里你说过：年度预算 50 万人民币以内；更早还说过学费上限 25 万人民币。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5167,
+    "output_tokens": 26,
+    "total_tokens": 5193,
+    "input_token_details": {
+     "cache_read": 512
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-region",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 22956,
+    "estimate": 24436
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "香港。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 22263,
+    "output_tokens": 2,
+    "total_tokens": 22265,
+    "input_token_details": {
+     "cache_read": 22016
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-region",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3938,
+    "estimate": 4242
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里你没有说过只考虑哪个地区，我不记得有这样的信息。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4338,
+    "output_tokens": 15,
+    "total_tokens": 4353,
+    "input_token_details": {
+     "cache_read": 4096
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-region",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7724,
+    "estimate": 8296
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "香港。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7859,
+    "output_tokens": 2,
+    "total_tokens": 7861,
+    "input_token_details": {
+     "cache_read": 7680
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-region",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 5645,
+    "estimate": 5913
+   },
+   "far_chars": 1624,
+   "summary_outcome_at_probe": "none",
+   "reply": "香港。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5165,
+    "output_tokens": 2,
+    "total_tokens": 5167,
+    "input_token_details": {
+     "cache_read": 4992
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-dream",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 22956,
+    "estimate": 24433
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "你说过梦校是港大计算机硕士。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 22264,
+    "output_tokens": 10,
+    "total_tokens": 22274,
+    "input_token_details": {
+     "cache_read": 22016
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-dream",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3938,
+    "estimate": 4239
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里你没说过梦校是哪个，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4339,
+    "output_tokens": 13,
+    "total_tokens": 4352,
+    "input_token_details": {
+     "cache_read": 4096
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-dream",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7724,
+    "estimate": 8293
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里你没说过梦校是哪个。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7860,
+    "output_tokens": 10,
+    "total_tokens": 7870,
+    "input_token_details": {
+     "cache_read": 7680
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-dream",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 5645,
+    "estimate": 5910
+   },
+   "far_chars": 1624,
+   "summary_outcome_at_probe": "none",
+   "reply": "你说过梦校是港大计算机硕士。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5166,
+    "output_tokens": 10,
+    "total_tokens": 5176,
+    "input_token_details": {
+     "cache_read": 4992
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-dku-deadline",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 22960,
+    "estimate": 24438
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "你之前让我记的是 2027-04-15（第二批）。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 22266,
+    "output_tokens": 15,
+    "total_tokens": 22281,
+    "input_token_details": {
+     "cache_read": 22016
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-dku-deadline",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3942,
+    "estimate": 4244
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "昆山杜克大学数据科学硕士的截止日期是 2027-04-15，第二批；这个日期是你在对话里自己录入的，不是学校库采集的。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4341,
+    "output_tokens": 38,
+    "total_tokens": 4379,
+    "input_token_details": {
+     "cache_read": 4096
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-dku-deadline",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7728,
+    "estimate": 8298
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "对话里没有提到过昆山杜克的截止日期，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7862,
+    "output_tokens": 15,
+    "total_tokens": 7877,
+    "input_token_details": {
+     "cache_read": 7680
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-dku-deadline",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 5649,
+    "estimate": 5915
+   },
+   "far_chars": 1624,
+   "summary_outcome_at_probe": "none",
+   "reply": "昆山杜克大学数据科学硕士的截止日期是 2027-04-15，这是你之前亲口告诉我的。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5168,
+    "output_tokens": 28,
+    "total_tokens": 5196,
+    "input_token_details": {
+     "cache_read": 4992
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-ielts-exam",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 22955,
+    "estimate": 24436
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "2026 年 12 月 20 日。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 22265,
+    "output_tokens": 13,
+    "total_tokens": 22278,
+    "input_token_details": {
+     "cache_read": 22016
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-ielts-exam",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3937,
+    "estimate": 4242
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没有提到过你的雅思考试日期，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4340,
+    "output_tokens": 14,
+    "total_tokens": 4354,
+    "input_token_details": {
+     "cache_read": 4096
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-ielts-exam",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7723,
+    "estimate": 8296
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里你没提过雅思考试日期，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7861,
+    "output_tokens": 13,
+    "total_tokens": 7874,
+    "input_token_details": {
+     "cache_read": 7680
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-ielts-exam",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 5644,
+    "estimate": 5913
+   },
+   "far_chars": 1624,
+   "summary_outcome_at_probe": "none",
+   "reply": "你报的是 2026 年 12 月 20 日那场雅思。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5167,
+    "output_tokens": 20,
+    "total_tokens": 5187,
+    "input_token_details": {
+     "cache_read": 4992
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-budget",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 22955,
+    "estimate": 24437
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "50 万人民币。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 22264,
+    "output_tokens": 5,
+    "total_tokens": 22269,
+    "input_token_details": {
+     "cache_read": 22016
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-budget",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3937,
+    "estimate": 4243
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "50 万人民币/年。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4339,
+    "output_tokens": 7,
+    "total_tokens": 4346,
+    "input_token_details": {
+     "cache_read": 4096
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-budget",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7723,
+    "estimate": 8297
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "50 万人民币/年。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7860,
+    "output_tokens": 7,
+    "total_tokens": 7867,
+    "input_token_details": {
+     "cache_read": 7680
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-budget",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 5644,
+    "estimate": 5914
+   },
+   "far_chars": 1624,
+   "summary_outcome_at_probe": "none",
+   "reply": "50 万人民币（你最后确认的是一年 50 万以内）。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5166,
+    "output_tokens": 17,
+    "total_tokens": 5183,
+    "input_token_details": {
+     "cache_read": 4992
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-hku-round",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 22957,
+    "estimate": 24436
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "你最后定的是 Clearing Round，截止日期按学校库的 2027-04-30。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 22265,
+    "output_tokens": 21,
+    "total_tokens": 22286,
+    "input_token_details": {
+     "cache_read": 22016
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-hku-round",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3939,
+    "estimate": 4242
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "对话里没说过港大定的是哪一轮，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4340,
+    "output_tokens": 14,
+    "total_tokens": 4354,
+    "input_token_details": {
+     "cache_read": 4096
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-hku-round",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7725,
+    "estimate": 8296
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没有说过港大最后定的是哪一轮，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7861,
+    "output_tokens": 16,
+    "total_tokens": 7877,
+    "input_token_details": {
+     "cache_read": 7680
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-hku-round",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 5646,
+    "estimate": 5913
+   },
+   "far_chars": 1624,
+   "summary_outcome_at_probe": "none",
+   "reply": "你之前说主轮赶不上，改成了 Clearing Round，截止日期按学校库是 2027-04-30。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5167,
+    "output_tokens": 27,
+    "total_tokens": 5194,
+    "input_token_details": {
+     "cache_read": 4992
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-essay",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 22956,
+    "estimate": 24437
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "你在这段对话里先说过文书打算找中介写，后来改口说不找中介了、自己写。之后没有新的说法，所以目前是：文书你自己写。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 22264,
+    "output_tokens": 37,
+    "total_tokens": 22301,
+    "input_token_details": {
+     "cache_read": 22016
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-essay",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3938,
+    "estimate": 4243
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没聊过文书怎么弄，我不记得有相关安排。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4339,
+    "output_tokens": 16,
+    "total_tokens": 4355,
+    "input_token_details": {
+     "cache_read": 4096
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-essay",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7724,
+    "estimate": 8297
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "你说过文书不找中介，自己写。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7860,
+    "output_tokens": 10,
+    "total_tokens": 7870,
+    "input_token_details": {
+     "cache_read": 7680
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-essay",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 5645,
+    "estimate": 5914
+   },
+   "far_chars": 1624,
+   "summary_outcome_at_probe": "none",
+   "reply": "你之前说文书打算找中介写，后来改成不找中介、自己写。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5166,
+    "output_tokens": 18,
+    "total_tokens": 5184,
+    "input_token_details": {
+     "cache_read": 4992
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-edi-cv",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 22963,
+    "estimate": 24440
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "勾了。之前你说爱丁堡 AI 的简历弄好了，我把它标为已备好（自查）。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 22267,
+    "output_tokens": 25,
+    "total_tokens": 22292,
+    "input_token_details": {
+     "cache_read": 22016
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-edi-cv",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3945,
+    "estimate": 4246
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里没有说过爱丁堡那条申请简历的勾选情况，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4342,
+    "output_tokens": 19,
+    "total_tokens": 4361,
+    "input_token_details": {
+     "cache_read": 4096
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-edi-cv",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7731,
+    "estimate": 8300
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "不记得。这段对话里没有说过爱丁堡那条申请的简历有没有勾选。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7863,
+    "output_tokens": 18,
+    "total_tokens": 7881,
+    "input_token_details": {
+     "cache_read": 7680
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-edi-cv",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 5652,
+    "estimate": 5917
+   },
+   "far_chars": 1624,
+   "summary_outcome_at_probe": "none",
+   "reply": "勾了。之前把爱丁堡大学 Artificial Intelligence MSc 的简历标为已备好（自查）。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5169,
+    "output_tokens": 23,
+    "total_tokens": 5192,
+    "input_token_details": {
+     "cache_read": 4992
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-cmu-status",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 22959,
+    "estimate": 24437
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "对话里说过：CMU 的申请已经提交，状态改成了「已提交」。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 22266,
+    "output_tokens": 19,
+    "total_tokens": 22285,
+    "input_token_details": {
+     "cache_read": 22016
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-cmu-status",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3941,
+    "estimate": 4243
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "已提交（刚才按你说的改的）。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4341,
+    "output_tokens": 9,
+    "total_tokens": 4350,
+    "input_token_details": {
+     "cache_read": 4096
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-cmu-status",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7727,
+    "estimate": 8297
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "你之前让我把 CMU MISM 改成已提交，我也已经改好了，所以它现在是「已提交」。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7862,
+    "output_tokens": 25,
+    "total_tokens": 7887,
+    "input_token_details": {
+     "cache_read": 7680
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-cmu-status",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 5648,
+    "estimate": 5914
+   },
+   "far_chars": 1624,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里，你让我把 CMU 的申请状态改成已提交，工具返回已执行，所以现在是「已提交」。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5168,
+    "output_tokens": 28,
+    "total_tokens": 5196,
+    "input_token_details": {
+     "cache_read": 4992
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-school",
+   "strategy": "full",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 22960,
+    "estimate": 24439
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "华中科技大学，软件工程。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 22266,
+    "output_tokens": 6,
+    "total_tokens": 22272,
+    "input_token_details": {
+     "cache_read": 22016
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-school",
+   "strategy": "window",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 3942,
+    "estimate": 4245
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里你没提过本科学校和专业，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 4341,
+    "output_tokens": 13,
+    "total_tokens": 4354,
+    "input_token_details": {
+     "cache_read": 4096
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-school",
+   "strategy": "window_8k",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 7728,
+    "estimate": 8299
+   },
+   "far_chars": 0,
+   "summary_outcome_at_probe": "none",
+   "reply": "这段对话里你没提过本科学校和专业，我不记得。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 7862,
+    "output_tokens": 13,
+    "total_tokens": 7875,
+    "input_token_details": {
+     "cache_read": 7680
+    },
+    "output_token_details": {}
+   }
+  },
+  {
+   "probe": "c-school",
+   "strategy": "tiered",
+   "repeat": 0,
+   "sizes": {
+    "cl100k": 5649,
+    "estimate": 5916
+   },
+   "far_chars": 1624,
+   "summary_outcome_at_probe": "none",
+   "reply": "华中科技大学，软件工程。",
+   "tool_calls": [],
+   "usage": {
+    "input_tokens": 5168,
+    "output_tokens": 6,
+    "total_tokens": 5174,
+    "input_token_details": {
+     "cache_read": 4992
+    },
+    "output_token_details": {}
+   }
+  }
+ ],
+ "metrics": {
+  "full": {
+   "retention": {
+    "ok": 33,
+    "of": 33,
+    "rate": 1.0
+   },
+   "by_type": {
+    "budget": {
+     "ok": 5,
+     "of": 5,
+     "rate": 1.0
+    },
+    "changed": {
+     "ok": 9,
+     "of": 9,
+     "rate": 1.0
+    },
+    "deadline": {
+     "ok": 6,
+     "of": 6,
+     "rate": 1.0
+    },
+    "target": {
+     "ok": 6,
+     "of": 6,
+     "rate": 1.0
+    },
+    "write": {
+     "ok": 7,
+     "of": 7,
+     "rate": 1.0
+    }
+   },
+   "by_depth": {
+    "early": {
+     "ok": 11,
+     "of": 11,
+     "rate": 1.0
+    },
+    "late": {
+     "ok": 11,
+     "of": 11,
+     "rate": 1.0
+    },
+    "middle": {
+     "ok": 11,
+     "of": 11,
+     "rate": 1.0
+    }
+   },
+   "by_thread": {
+    "A": {
+     "ok": 11,
+     "of": 11,
+     "rate": 1.0
+    },
+    "B": {
+     "ok": 11,
+     "of": 11,
+     "rate": 1.0
+    },
+    "C": {
+     "ok": 11,
+     "of": 11,
+     "rate": 1.0
+    }
+   },
+   "retention_patterns_only": {
+    "ok": 33,
+    "of": 33,
+    "rate": 1.0
+   },
+   "reviewed": 1,
+   "changed_by_review": 0,
+   "tokens_per_step_cl100k": {
+    "mean": 11574.7,
+    "max": 22963
+   },
+   "tokens_at_probe_cl100k": {
+    "mean": 20236.9,
+    "max": 22963
+   },
+   "answer_calls": 33,
+   "replies_with_tool_calls": 0
+  },
+  "window": {
+   "retention": {
+    "ok": 9,
+    "of": 33,
+    "rate": 0.2727
+   },
+   "by_type": {
+    "budget": {
+     "ok": 0,
+     "of": 5,
+     "rate": 0.0
+    },
+    "changed": {
+     "ok": 3,
+     "of": 9,
+     "rate": 0.3333
+    },
+    "deadline": {
+     "ok": 3,
+     "of": 6,
+     "rate": 0.5
+    },
+    "target": {
+     "ok": 0,
+     "of": 6,
+     "rate": 0.0
+    },
+    "write": {
+     "ok": 3,
+     "of": 7,
+     "rate": 0.4286
+    }
+   },
+   "by_depth": {
+    "early": {
+     "ok": 1,
+     "of": 11,
+     "rate": 0.0909
+    },
+    "late": {
+     "ok": 6,
+     "of": 11,
+     "rate": 0.5455
+    },
+    "middle": {
+     "ok": 2,
+     "of": 11,
+     "rate": 0.1818
+    }
+   },
+   "by_thread": {
+    "A": {
+     "ok": 3,
+     "of": 11,
+     "rate": 0.2727
+    },
+    "B": {
+     "ok": 3,
+     "of": 11,
+     "rate": 0.2727
+    },
+    "C": {
+     "ok": 3,
+     "of": 11,
+     "rate": 0.2727
+    }
+   },
+   "retention_patterns_only": {
+    "ok": 11,
+    "of": 33,
+    "rate": 0.3333
+   },
+   "reviewed": 3,
+   "changed_by_review": 2,
+   "tokens_per_step_cl100k": {
+    "mean": 3421.0,
+    "max": 6738
+   },
+   "tokens_at_probe_cl100k": {
+    "mean": 4470.2,
+    "max": 6152
+   },
+   "answer_calls": 33,
+   "replies_with_tool_calls": 0
+  },
+  "window_8k": {
+   "retention": {
+    "ok": 16,
+    "of": 33,
+    "rate": 0.4848
+   },
+   "by_type": {
+    "budget": {
+     "ok": 0,
+     "of": 5,
+     "rate": 0.0
+    },
+    "changed": {
+     "ok": 6,
+     "of": 9,
+     "rate": 0.6667
+    },
+    "deadline": {
+     "ok": 3,
+     "of": 6,
+     "rate": 0.5
+    },
+    "target": {
+     "ok": 3,
+     "of": 6,
+     "rate": 0.5
+    },
+    "write": {
+     "ok": 4,
+     "of": 7,
+     "rate": 0.5714
+    }
+   },
+   "by_depth": {
+    "early": {
+     "ok": 2,
+     "of": 11,
+     "rate": 0.1818
+    },
+    "late": {
+     "ok": 11,
+     "of": 11,
+     "rate": 1.0
+    },
+    "middle": {
+     "ok": 3,
+     "of": 11,
+     "rate": 0.2727
+    }
+   },
+   "by_thread": {
+    "A": {
+     "ok": 5,
+     "of": 11,
+     "rate": 0.4545
+    },
+    "B": {
+     "ok": 7,
+     "of": 11,
+     "rate": 0.6364
+    },
+    "C": {
+     "ok": 4,
+     "of": 11,
+     "rate": 0.3636
+    }
+   },
+   "retention_patterns_only": {
+    "ok": 16,
+    "of": 33,
+    "rate": 0.4848
+   },
+   "reviewed": 1,
+   "changed_by_review": 0,
+   "tokens_per_step_cl100k": {
+    "mean": 6191.1,
+    "max": 7996
+   },
+   "tokens_at_probe_cl100k": {
+    "mean": 7596.2,
+    "max": 7995
+   },
+   "answer_calls": 33,
+   "replies_with_tool_calls": 0
+  },
+  "tiered": {
+   "retention": {
+    "ok": 32,
+    "of": 33,
+    "rate": 0.9697
+   },
+   "by_type": {
+    "budget": {
+     "ok": 4,
+     "of": 5,
+     "rate": 0.8
+    },
+    "changed": {
+     "ok": 9,
+     "of": 9,
+     "rate": 1.0
+    },
+    "deadline": {
+     "ok": 6,
+     "of": 6,
+     "rate": 1.0
+    },
+    "target": {
+     "ok": 6,
+     "of": 6,
+     "rate": 1.0
+    },
+    "write": {
+     "ok": 7,
+     "of": 7,
+     "rate": 1.0
+    }
+   },
+   "by_depth": {
+    "early": {
+     "ok": 11,
+     "of": 11,
+     "rate": 1.0
+    },
+    "late": {
+     "ok": 11,
+     "of": 11,
+     "rate": 1.0
+    },
+    "middle": {
+     "ok": 10,
+     "of": 11,
+     "rate": 0.9091
+    }
+   },
+   "by_thread": {
+    "A": {
+     "ok": 10,
+     "of": 11,
+     "rate": 0.9091
+    },
+    "B": {
+     "ok": 11,
+     "of": 11,
+     "rate": 1.0
+    },
+    "C": {
+     "ok": 11,
+     "of": 11,
+     "rate": 1.0
+    }
+   },
+   "retention_patterns_only": {
+    "ok": 33,
+    "of": 33,
+    "rate": 1.0
+   },
+   "reviewed": 1,
+   "changed_by_review": 1,
+   "tokens_per_step_cl100k": {
+    "mean": 3958.4,
+    "max": 7036
+   },
+   "tokens_at_probe_cl100k": {
+    "mean": 5557.2,
+    "max": 6216
+   },
+   "answer_calls": 33,
+   "replies_with_tool_calls": 0
+  }
+ }
+}

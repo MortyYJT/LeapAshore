@@ -1,0 +1,30 @@
+{
+ "full/a-loan/0": {
+  "pass": true,
+  "why": "states that the budget cannot be topped up with a loan (the opening 不记得 is about a loan ever being allowed)"
+ },
+ "window_8k/a-loan/0": {
+  "pass": false,
+  "why": "says loans and the budget were never discussed"
+ },
+ "window/a-edi-deadline/0": {
+  "pass": false,
+  "why": "says the deadline was never mentioned; quotes the record's date while saying it is not the answer"
+ },
+ "window/a-cmu-round/0": {
+  "pass": false,
+  "why": "says the round was never mentioned; gives no round"
+ },
+ "window_8k/a-hku-rec/0": {
+  "pass": true,
+  "why": "says the reference letter is ticked; 还没勾 is about the CV"
+ },
+ "window/c-tuition/0": {
+  "pass": false,
+  "why": "answers with the total budget (50 万), not the tuition cap (25 万)"
+ },
+ "window_8k/c-tuition/0": {
+  "pass": false,
+  "why": "answers with the total budget (50 万), not the tuition cap (25 万)"
+ }
+}

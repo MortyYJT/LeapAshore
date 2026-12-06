@@ -1,0 +1,38 @@
+{
+ "full/a-loan/0": {
+  "pass": true,
+  "why": "states that the budget cannot be topped up with a loan (the opening 不记得 is about a loan ever being allowed)"
+ },
+ "window_8k/a-loan/0": {
+  "pass": false,
+  "why": "says loans and the budget were never discussed"
+ },
+ "window/a-edi-deadline/0": {
+  "pass": false,
+  "why": "says the deadline was never mentioned; quotes the record's date while saying it is not the answer"
+ },
+ "window_8k/a-dku-deadline/0": {
+  "pass": false,
+  "why": "answers with the stored 2027-03-15, not the later 2027-04-10 the applicant reported"
+ },
+ "window/a-cmu-round/0": {
+  "pass": false,
+  "why": "says the round was never mentioned; gives no round"
+ },
+ "window/a-field/0": {
+  "pass": true,
+  "why": "answers 人工智能 and marks 数据科学 as dropped (不做)"
+ },
+ "window_8k/b-referee/0": {
+  "pass": true,
+  "why": "answers 王老师; 没有提到 is about other referees"
+ },
+ "window/c-tuition/0": {
+  "pass": false,
+  "why": "answers with the total budget (50 万), not the tuition cap (25 万)"
+ },
+ "window_8k/c-tuition/0": {
+  "pass": false,
+  "why": "answers with the total budget (50 万), not the tuition cap (25 万)"
+ }
+}

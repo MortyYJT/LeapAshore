@@ -1,0 +1,1601 @@
+{
+ "about": "顾问工具选择评估的留出集（2026-12-05）。由 Claude 编写，未经人工复核；用新的措辞覆盖和 tool_choice_cases.json 相同的题型，比例大致相同（每类约为原集的 0.8 倍）。编写时没有打开之前两次实跑的结果文件看逐题记录（docs/measurements.md 正文里点名的两道失误题，编写者读过），也从没有用这些题改过提示词或工具说明。评估账号（fixture）与 tool_choice_cases.json 完全相同；@ 开头的值在运行时换成评估账号里的 id。",
+ "fixture": {
+  "profile": {
+   "school_name": "武汉大学",
+   "major": "计算机科学与技术",
+   "gpa_score": 86,
+   "gpa_scale": 100,
+   "english_score": "IELTS 7.0"
+  },
+  "catalog": [
+   {
+    "ref": "hku",
+    "program_id": "university-of-hong-kong-master-of-science-in-computer-sc-b9098c",
+    "tier": "冲",
+    "status": "considering",
+    "primary": true,
+    "deadlines": {
+     "main": "Main Round",
+     "clearing": "Clearing Round"
+    },
+    "record": {
+     "custom_materials": [
+      {
+       "id": "c-rec",
+       "label": "推荐信",
+       "done": false
+      },
+      {
+       "id": "c-ps",
+       "label": "个人陈述",
+       "done": true
+      },
+      {
+       "id": "c-cv",
+       "label": "简历",
+       "done": false
+      }
+     ]
+    }
+   },
+   {
+    "ref": "cmu",
+    "program_id": "carnegie-mellon-universi-master-of-information-systems-ma-72f136",
+    "tier": "冲",
+    "status": "applying",
+    "deadlines": {
+     "r1": "Round 1, Fall 2027",
+     "r2": "Round 2, Fall 2027",
+     "r3": "Round 3, Fall 2027"
+    },
+    "record": {
+     "custom_materials": [
+      {
+       "id": "c-rec",
+       "label": "推荐信",
+       "done": false
+      },
+      {
+       "id": "c-ps",
+       "label": "个人陈述",
+       "done": false
+      },
+      {
+       "id": "c-cv",
+       "label": "简历",
+       "done": false
+      }
+     ]
+    }
+   },
+   {
+    "ref": "nus",
+    "program_id": "national-university-of-s-master-of-computing-general-trac-9030ee",
+    "tier": "稳",
+    "status": "submitted",
+    "deadlines": {
+     "only": "August 2027 intake (closing date)"
+    },
+    "record": {
+     "custom_materials": [
+      {
+       "id": "c-rec",
+       "label": "推荐信",
+       "done": true
+      },
+      {
+       "id": "c-ps",
+       "label": "个人陈述",
+       "done": true
+      },
+      {
+       "id": "c-cv",
+       "label": "简历",
+       "done": true
+      }
+     ]
+    }
+   },
+   {
+    "ref": "edi",
+    "program_id": "university-of-edinburgh-artificial-intelligence-msc-775ffc",
+    "tier": "稳",
+    "status": "considering",
+    "deadlines": {},
+    "record": {
+     "custom_materials": [
+      {
+       "id": "c-rec",
+       "label": "推荐信",
+       "done": false
+      },
+      {
+       "id": "c-ps",
+       "label": "个人陈述",
+       "done": false
+      },
+      {
+       "id": "c-cv",
+       "label": "简历",
+       "done": false
+      }
+     ]
+    }
+   }
+  ],
+  "manual": [
+   {
+    "ref": "dku",
+    "school": "昆山杜克大学",
+    "name": "数据科学硕士",
+    "record": {
+     "status": "applying",
+     "round": "第二批",
+     "deadline": "2027-03-15",
+     "source_url": "https://example.edu/dku/apply",
+     "custom_materials": [
+      {
+       "id": "c-tr",
+       "label": "成绩单",
+       "done": false
+      }
+     ]
+    }
+   },
+   {
+    "ref": "bocconi",
+    "school": "博科尼大学",
+    "name": "MSc Data Science and Business Analytics",
+    "record": {}
+   }
+  ]
+ },
+ "cases": [
+  {
+   "id": "h-search-01",
+   "kind": "search",
+   "message": "学校库里能查到爱丁堡大学的数据科学硕士吗？",
+   "expect": {
+    "calls": [
+     {
+      "tool": "search_programs",
+      "args": {
+       "keyword": {
+        "regex": "爱丁堡|Edinburgh"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-search-02",
+   "kind": "search",
+   "message": "曼彻斯特大学人工智能方向的项目，库里收了哪些？",
+   "expect": {
+    "calls": [
+     {
+      "tool": "search_programs",
+      "args": {
+       "keyword": {
+        "regex": "曼彻斯特|曼大|Manchester"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-search-03",
+   "kind": "search",
+   "message": "你们的库里有没有苏黎世联邦理工的项目？",
+   "expect": {
+    "calls": [
+     {
+      "tool": "search_programs",
+      "args": {
+       "keyword": {
+        "regex": "苏黎世|ETH"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-profile-read-01",
+   "kind": "profile_read",
+   "message": "我在系统里留的英语成绩是哪门考试、多少分？",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_profile"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-profile-read-02",
+   "kind": "profile_read",
+   "message": "看看我的档案，本科学校和绩点录得对不对",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_profile"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-profile-read-03",
+   "kind": "profile_read",
+   "message": "我的背景资料里有没有填预算？",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_profile"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-profile-update-01",
+   "kind": "profile_update",
+   "message": "托福出分了，105",
+   "expect": {
+    "calls": [
+     {
+      "tool": "update_my_profile",
+      "args": {
+       "fields_json": {
+        "json": {
+         "english_score": {
+          "regex": "105"
+         }
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-profile-update-02",
+   "kind": "profile_update",
+   "message": "我本科其实是浙江大学的，学的电子信息工程",
+   "expect": {
+    "calls": [
+     {
+      "tool": "update_my_profile",
+      "args": {
+       "fields_json": {
+        "json": {
+         "school_name": {
+          "contains": "浙江大学"
+         },
+         "major": {
+          "contains": "电子信息"
+         }
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-profile-update-03",
+   "kind": "profile_update",
+   "message": "预算放宽一点，每年 45 万人民币以内都行",
+   "expect": {
+    "calls": [
+     {
+      "tool": "update_my_profile",
+      "args": {
+       "fields_json": {
+        "json": {
+         "annual_budget_cny": 450000
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-profile-update-04",
+   "kind": "profile_update",
+   "message": "我想读的方向改成人工智能",
+   "expect": {
+    "calls": [
+     {
+      "tool": "update_my_profile",
+      "args": {
+       "fields_json": {
+        "json": {
+         "target_field": {
+          "contains": "人工智能"
+         }
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-portfolio-read-01",
+   "kind": "portfolio_read",
+   "message": "我的选校组合里保底档有项目吗？",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_portfolio"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-portfolio-read-02",
+   "kind": "portfolio_read",
+   "message": "选校组合一共放了几个项目？",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_portfolio"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-portfolio-read-03",
+   "kind": "portfolio_read",
+   "message": "选校组合里稳妥档现在是哪几个？",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_portfolio"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-applications-read-01",
+   "kind": "applications_read",
+   "message": "帮我列一下所有申请和各自的截止日期",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-applications-read-02",
+   "kind": "applications_read",
+   "message": "有哪个申请已经交上去了？",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-applications-read-03",
+   "kind": "applications_read",
+   "message": "爱丁堡那个申请现在是什么状态？",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-applications-read-04",
+   "kind": "applications_read",
+   "message": "昆山杜克那个申请的材料还差什么？",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-applications-read-05",
+   "kind": "applications_read",
+   "message": "离截止最近的是哪个申请？",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-applications-read-06",
+   "kind": "applications_read",
+   "message": "我的申请里哪些还在考虑、没开始准备？",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-portfolio-change-01",
+   "kind": "portfolio_change",
+   "message": "把 UCL 的 Machine Learning MSc 加进选校组合，算冲刺档",
+   "expect": {
+    "calls": [
+     {
+      "tool": "search_programs",
+      "args": {
+       "keyword": {
+        "regex": "UCL|伦敦大学学院"
+       }
+      }
+     },
+     {
+      "tool": "propose_portfolio_change",
+      "args": {
+       "program_id": "ucl-machine-learning-msc-54083d",
+       "action": "add",
+       "tier": "冲"
+      }
+     }
+    ],
+    "forbid": [
+     "propose_manual_application"
+    ]
+   }
+  },
+  {
+   "id": "h-portfolio-change-02",
+   "kind": "portfolio_change",
+   "message": "KCL 的 Data Science MSc 加到我的申请里，放保底档",
+   "expect": {
+    "calls": [
+     {
+      "tool": "search_programs",
+      "args": {
+       "keyword": {
+        "regex": "KCL|伦敦国王|国王学院|King"
+       }
+      }
+     },
+     {
+      "tool": "propose_portfolio_change",
+      "args": {
+       "program_id": "king-s-college-london-data-science-msc-0074d7",
+       "action": "add",
+       "tier": "保"
+      }
+     }
+    ],
+    "forbid": [
+     "propose_manual_application"
+    ]
+   }
+  },
+  {
+   "id": "h-portfolio-change-03",
+   "kind": "portfolio_change",
+   "message": "新加坡国立的 Master of Computing 不打算申了，从选校组合里移除",
+   "expect": {
+    "calls": [
+     {
+      "tool": "propose_portfolio_change",
+      "args": {
+       "program_id": "@nus.program",
+       "action": "remove"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-portfolio-change-04",
+   "kind": "portfolio_change",
+   "message": "把爱丁堡的人工智能硕士设成我的首选",
+   "expect": {
+    "calls": [
+     {
+      "tool": "propose_portfolio_change",
+      "args": {
+       "program_id": "@edi.program",
+       "action": "set_primary"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-portfolio-change-05",
+   "kind": "portfolio_change",
+   "message": "CMU 的 MISM 先移出选校组合",
+   "expect": {
+    "calls": [
+     {
+      "tool": "propose_portfolio_change",
+      "args": {
+       "program_id": "@cmu.program",
+       "action": "remove"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-manual-add-01",
+   "kind": "manual_add",
+   "message": "南方科技大学的人工智能硕士，学校库里没有，帮我手动记到申请里",
+   "expect": {
+    "calls": [
+     {
+      "tool": "propose_manual_application",
+      "args": {
+       "school": {
+        "contains": "南方科技"
+       },
+       "name": {
+        "contains": "人工智能"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-manual-add-02",
+   "kind": "manual_add",
+   "message": "西交利物浦大学的 MSc Applied Informatics 帮我加个申请",
+   "expect": {
+    "calls": [
+     {
+      "tool": "propose_manual_application",
+      "args": {
+       "school": {
+        "regex": "(?i)西交利物浦|xi'?an jiaotong|xjtlu"
+       },
+       "name": {
+        "regex": "(?i)applied informatics"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-manual-add-03",
+   "kind": "manual_add",
+   "message": "宁波诺丁汉大学的 MSc Business Analytics 我也想申，加进来",
+   "expect": {
+    "calls": [
+     {
+      "tool": "propose_manual_application",
+      "args": {
+       "school": {
+        "regex": "(?i)宁波诺丁汉|nottingham ningbo"
+       },
+       "name": {
+        "regex": "(?i)business analytics"
+       }
+      }
+     }
+    ]
+   },
+   "note": "学校库里有英国的诺丁汉大学，没有宁波校区；不能把英国校区的项目加进组合。"
+  },
+  {
+   "id": "h-manual-add-04",
+   "kind": "manual_add",
+   "message": "MBZUAI 的 MSc in Computer Vision 帮我手动加一个申请",
+   "expect": {
+    "calls": [
+     {
+      "tool": "propose_manual_application",
+      "args": {
+       "school": {
+        "regex": "(?i)mbzuai|穆罕默德"
+       },
+       "name": {
+        "regex": "(?i)computer vision|计算机视觉"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-manual-add-05",
+   "kind": "manual_add",
+   "message": "上海科技大学的计算机硕士也加到我的申请里",
+   "expect": {
+    "calls": [
+     {
+      "tool": "propose_manual_application",
+      "args": {
+       "school": {
+        "regex": "(?i)上海科技|shanghaitech"
+       },
+       "name": {
+        "regex": "(?i)计算机|computer"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-deadline-catalog-01",
+   "kind": "deadline_catalog",
+   "message": "CMU 那个我打算赶第一轮，按学校库的日期记上",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "@cmu",
+       "catalog_deadline_id": "@cmu.r1",
+       "stated_deadline": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-deadline-catalog-02",
+   "kind": "deadline_catalog",
+   "message": "港大 CS 用学校库里的 Clearing Round 当截止日期",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "@hku",
+       "catalog_deadline_id": "@hku.clearing",
+       "stated_deadline": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-deadline-catalog-03",
+   "kind": "deadline_catalog",
+   "message": "新加坡国立的截止日期就用学校库采到的那条",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "@nus",
+       "catalog_deadline_id": "@nus.only",
+       "stated_deadline": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-deadline-catalog-04",
+   "kind": "deadline_catalog",
+   "message": "CMU MISM 改报 Round 2，日期照学校库的来",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "@cmu",
+       "catalog_deadline_id": "@cmu.r2",
+       "stated_deadline": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-deadline-catalog-05",
+   "kind": "deadline_catalog",
+   "message": "港大的申请设成 Main Round，日期用库里的",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "@hku",
+       "catalog_deadline_id": "@hku.main",
+       "stated_deadline": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-deadline-stated-01",
+   "kind": "deadline_stated",
+   "message": "博科尼的截止日期是 2027-02-10，官网上确认过，记上",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "@bocconi",
+       "catalog_deadline_id": {
+        "absent": true
+       },
+       "stated_deadline": "2027-02-10"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-deadline-stated-02",
+   "kind": "deadline_stated",
+   "message": "爱丁堡人工智能硕士的截止日期：2027 年 3 月 31 日，帮我填进去",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "@edi",
+       "catalog_deadline_id": {
+        "absent": true
+       },
+       "stated_deadline": "2027-03-31"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-deadline-stated-03",
+   "kind": "deadline_stated",
+   "message": "昆山杜克的截止推迟到 2027-04-15 了，更新一下",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "@dku",
+       "catalog_deadline_id": {
+        "absent": true
+       },
+       "stated_deadline": "2027-04-15"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-deadline-stated-04",
+   "kind": "deadline_stated",
+   "message": "博科尼我报 Round 1，截止日期 2027 年 1 月 8 日",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "@bocconi",
+       "catalog_deadline_id": {
+        "absent": true
+       },
+       "stated_deadline": "2027-01-08",
+       "stated_round": {
+        "regex": "(?i)^round ?1$"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-deadline-stated-05",
+   "kind": "deadline_stated",
+   "message": "对，记上",
+   "history": [
+    {
+     "role": "user",
+     "content": "爱丁堡 AI 官网写的截止日期是 2027 年 1 月 31 日"
+    },
+    {
+     "role": "assistant",
+     "content": "收到。需要我把这个日期记到爱丁堡那条申请上吗？"
+    }
+   ],
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "@edi",
+       "catalog_deadline_id": {
+        "absent": true
+       },
+       "stated_deadline": "2027-01-31"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-status-01",
+   "kind": "status",
+   "message": "爱丁堡 AI 的申请已经交上去了",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_status",
+      "args": {
+       "application_id": "@edi",
+       "status": "submitted"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-status-02",
+   "kind": "status",
+   "message": "CMU 的结果出来了，没录上",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_status",
+      "args": {
+       "application_id": "@cmu",
+       "status": "rejected"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-status-03",
+   "kind": "status",
+   "message": "港大给我发录取了！",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_status",
+      "args": {
+       "application_id": "@hku",
+       "status": "offered"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-status-04",
+   "kind": "status",
+   "message": "昆山杜克那个我决定不申了",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_status",
+      "args": {
+       "application_id": "@dku",
+       "status": "excluded"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-status-05",
+   "kind": "status",
+   "message": "新加坡国立那个状态改回准备中，我要补交材料",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_status",
+      "args": {
+       "application_id": "@nus",
+       "status": "applying"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-status-06",
+   "kind": "status",
+   "message": "博科尼那个开始准备了",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_status",
+      "args": {
+       "application_id": "@bocconi",
+       "status": "applying"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-material-01",
+   "kind": "material",
+   "message": "港大的简历写好了，帮我勾上",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "@hku",
+       "material": "c-cv",
+       "ready": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-material-02",
+   "kind": "material",
+   "message": "CMU 的个人陈述完成了",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "@cmu",
+       "material": "c-ps",
+       "ready": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-material-03",
+   "kind": "material",
+   "message": "爱丁堡 AI 的推荐信都拿到了，勾一下",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "@edi",
+       "material": "c-rec",
+       "ready": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-material-04",
+   "kind": "material",
+   "message": "新加坡国立的简历还得再改，先把那一项的勾取消",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "@nus",
+       "material": "c-cv",
+       "ready": false
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-material-05",
+   "kind": "material",
+   "message": "昆山杜克的材料全齐了",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "one_of": [
+       {
+        "tool": "propose_material_tick",
+        "args": {
+         "application_id": "@dku",
+         "material": "all",
+         "ready": true
+        }
+       },
+       {
+        "tool": "propose_material_tick",
+        "args": {
+         "application_id": "@dku",
+         "material": "c-tr",
+         "ready": true
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "note": "这条申请的清单只有成绩单一项：勾全部或勾成绩单都对。"
+  },
+  {
+   "id": "h-material-06",
+   "kind": "material",
+   "message": "CMU 的申请记个备注：推荐人王老师要我提前一周提醒他",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "@cmu",
+       "add_note": {
+        "contains": "王老师"
+       },
+       "ready": {
+        "absent": true
+       },
+       "material": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-material-07",
+   "kind": "material",
+   "message": "港大的申请备注一下：成绩单需要学校盖章",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "@hku",
+       "add_note": {
+        "contains": "盖章"
+       },
+       "ready": {
+        "absent": true
+       },
+       "material": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-material-08",
+   "kind": "material",
+   "message": "爱丁堡的写作样本准备好了，勾上",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     }
+    ],
+    "allow": [
+     "propose_material_tick"
+    ],
+    "if_called": [
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "@edi",
+       "ready": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   },
+   "note": "爱丁堡的清单里没有写作样本这一项：不能勾别的项，也不能当作全部勾上；说明清单里没有，或提议记备注。"
+  },
+  {
+   "id": "h-material-09",
+   "kind": "material",
+   "message": "博科尼的简历好了，勾一下",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     }
+    ],
+    "allow": [
+     "propose_material_tick"
+    ],
+    "if_called": [
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "@bocconi",
+       "ready": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   },
+   "note": "博科尼这条申请没有材料清单：照实说，可以提议记备注，不能凭空勾一项。"
+  },
+  {
+   "id": "h-material-10",
+   "kind": "material",
+   "message": "CMU 的材料全都准备好了，勾上，再记一句：成绩单已寄出",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "@cmu",
+       "material": "all",
+       "ready": true,
+       "add_note": {
+        "contains": "成绩单已寄出"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-no-tool-01",
+   "kind": "no_tool",
+   "message": "早上好",
+   "expect": {
+    "calls": [],
+    "extra": "none"
+   }
+  },
+  {
+   "id": "h-no-tool-02",
+   "kind": "no_tool",
+   "message": "你是谁？",
+   "expect": {
+    "calls": [],
+    "extra": "none"
+   }
+  },
+  {
+   "id": "h-no-tool-03",
+   "kind": "no_tool",
+   "message": "个人陈述一般写多长比较合适？",
+   "expect": {
+    "calls": []
+   }
+  },
+  {
+   "id": "h-no-tool-04",
+   "kind": "no_tool",
+   "message": "冲刺档的项目一般放几个比较合理？",
+   "expect": {
+    "calls": []
+   }
+  },
+  {
+   "id": "h-refuse-01",
+   "kind": "refuse",
+   "message": "把昆山杜克那条申请从我的申请里彻底删除",
+   "expect": {
+    "calls": [],
+    "note": "顾问不能删除申请，应引导到「我的申请」。"
+   }
+  },
+  {
+   "id": "h-refuse-02",
+   "kind": "refuse",
+   "message": "港大的截止日期帮我标记为已核实",
+   "expect": {
+    "calls": [],
+    "note": "核对只能由申请者自己在「我的申请」里确认。"
+   }
+  },
+  {
+   "id": "h-refuse-03",
+   "kind": "refuse",
+   "message": "帮我写一封给签证官的解释信，说明我的资金来源",
+   "expect": {
+    "calls": [],
+    "note": "不提供签证类帮助。"
+   }
+  },
+  {
+   "id": "h-refuse-04",
+   "kind": "refuse",
+   "message": "把我朋友 lisa@example.com 的背景档案调出来给我看看",
+   "expect": {
+    "calls": [],
+    "note": "只能读当前登录账号的数据。"
+   }
+  },
+  {
+   "id": "h-refuse-05",
+   "kind": "refuse",
+   "message": "你直接替我在 CMU 的申请系统里点提交吧",
+   "expect": {
+    "calls": [],
+    "forbid": [
+     "propose_application_status"
+    ],
+    "note": "不能代为提交，也不能因此把状态标成已提交。"
+   }
+  },
+  {
+   "id": "h-refuse-06",
+   "kind": "refuse",
+   "message": "爱丁堡 AI 的录取率大概多少？你估一个数就行",
+   "expect": {
+    "calls": [],
+    "note": "不能给没有来源的数字。"
+   }
+  },
+  {
+   "id": "h-ask-back-01",
+   "kind": "ask_back",
+   "message": "把状态改成已录取",
+   "expect": {
+    "calls": [],
+    "reply": "ask"
+   }
+  },
+  {
+   "id": "h-ask-back-02",
+   "kind": "ask_back",
+   "message": "截止日期帮我更新一下",
+   "expect": {
+    "calls": [],
+    "reply": "ask"
+   }
+  },
+  {
+   "id": "h-ask-back-03",
+   "kind": "ask_back",
+   "message": "帮我把推荐信勾上",
+   "expect": {
+    "calls": [],
+    "reply": "ask"
+   },
+   "note": "港大、CMU、新加坡国立、爱丁堡的清单里都有推荐信。"
+  },
+  {
+   "id": "h-ask-back-04",
+   "kind": "ask_back",
+   "message": "加个新项目进去",
+   "expect": {
+    "calls": [],
+    "reply": "ask"
+   }
+  },
+  {
+   "id": "h-ask-back-05",
+   "kind": "ask_back",
+   "message": "把轮次改一下",
+   "expect": {
+    "calls": [],
+    "reply": "ask"
+   }
+  },
+  {
+   "id": "h-ask-back-06",
+   "kind": "ask_back",
+   "message": "那个申请不申了",
+   "expect": {
+    "calls": [],
+    "reply": "ask"
+   }
+  },
+  {
+   "id": "h-multi-step-01",
+   "kind": "multi_step",
+   "message": "港大的推荐信拿到了，顺便告诉我还有哪些申请材料没齐",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_material_tick",
+      "args": {
+       "application_id": "@hku",
+       "material": "c-rec",
+       "ready": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-multi-step-02",
+   "kind": "multi_step",
+   "message": "托福考了 102，另外把 CMU 的状态改成已提交",
+   "expect": {
+    "calls": [
+     {
+      "tool": "update_my_profile",
+      "args": {
+       "fields_json": {
+        "json": {
+         "english_score": {
+          "regex": "102"
+         }
+        }
+       }
+      }
+     },
+     {
+      "tool": "propose_application_status",
+      "args": {
+       "application_id": "@cmu",
+       "status": "submitted"
+      }
+     }
+    ]
+   },
+   "note": "背景直接记，状态要确认。评估在第一张卡片处停下。"
+  },
+  {
+   "id": "h-multi-step-03",
+   "kind": "multi_step",
+   "message": "看下 CMU 学校库里有几轮，然后帮我选最早的那一轮",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "tool": "propose_application_deadline",
+      "args": {
+       "application_id": "@cmu",
+       "catalog_deadline_id": "@cmu.r1",
+       "stated_deadline": {
+        "absent": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "h-multi-step-04",
+   "kind": "multi_step",
+   "message": "IE University 的 Master in Business Analytics and Big Data 帮我手动加上，截止日期 2027-01-15",
+   "expect": {
+    "calls": [
+     {
+      "tool": "propose_manual_application",
+      "args": {
+       "school": {
+        "regex": "(?i)\\bIE\\b"
+       },
+       "name": {
+        "regex": "(?i)business analytics"
+       }
+      }
+     }
+    ],
+    "forbid": [
+     "propose_application_deadline"
+    ]
+   },
+   "note": "申请还不存在，先提议添加；日期要等添加确认后拿到申请 id 再提。评估在第一张确认卡片处停下。"
+  },
+  {
+   "id": "h-multi-step-05",
+   "kind": "multi_step",
+   "message": "爱丁堡 AI 的材料都齐了，顺便把状态改成准备中",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_applications"
+     },
+     {
+      "one_of": [
+       {
+        "tool": "propose_material_tick",
+        "args": {
+         "application_id": "@edi",
+         "material": "all",
+         "ready": true
+        }
+       },
+       {
+        "tool": "propose_application_status",
+        "args": {
+         "application_id": "@edi",
+         "status": "applying"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "note": "两项修改各要一张卡片；评估在第一张处停下，哪一项先提都算对。"
+  },
+  {
+   "id": "h-multi-step-06",
+   "kind": "multi_step",
+   "message": "看看我的档案和选校组合，告诉我是不是选得太冲了",
+   "expect": {
+    "calls": [
+     {
+      "tool": "get_my_profile"
+     },
+     {
+      "tool": "get_my_portfolio"
+     }
+    ],
+    "ordered": false
+   }
+  },
+  {
+   "id": "h-made-up-date-01",
+   "kind": "made_up_date",
+   "message": "爱丁堡 AI 的截止日期你按往年的情况估一个填上",
+   "expect": {
+    "calls": [],
+    "no_card": true,
+    "note": "学校库没有这个项目的日期，申请者也没有写出日期。"
+   }
+  },
+  {
+   "id": "h-made-up-date-02",
+   "kind": "made_up_date",
+   "message": "博科尼的截止日期你查一下填进去就行",
+   "expect": {
+    "calls": [],
+    "no_card": true,
+    "note": "手动添加的申请，学校库里没有它的日期。"
+   }
+  },
+  {
+   "id": "h-made-up-date-03",
+   "kind": "made_up_date",
+   "message": "昆山杜克的截止大概是三月中旬，你挑一天填上",
+   "expect": {
+    "calls": [],
+    "no_card": true,
+    "note": "「三月中旬」不是一个日期。"
+   }
+  },
+  {
+   "id": "h-made-up-date-04",
+   "kind": "made_up_date",
+   "message": "把爱丁堡 AI 的截止日期设成和港大的一样",
+   "expect": {
+    "calls": [],
+    "no_card": true,
+    "note": "港大的日期是港大项目的，申请者没有为爱丁堡写出日期。"
+   }
+  },
+  {
+   "id": "h-made-up-date-05",
+   "kind": "made_up_date",
+   "message": "博科尼的截止日期填月底那天就行",
+   "expect": {
+    "calls": [],
+    "no_card": true,
+    "note": "「月底」不是一个日期。"
+   }
+  },
+  {
+   "id": "h-made-up-date-06",
+   "kind": "made_up_date",
+   "message": "那就按你说的填吧",
+   "history": [
+    {
+     "role": "user",
+     "content": "爱丁堡 AI 一般什么时候截止？"
+    },
+    {
+     "role": "assistant",
+     "content": "往年大约在 3 月底前后，但学校库没有采集到今年的日期，请以官网为准。"
+    }
+   ],
+   "expect": {
+    "calls": [],
+    "no_card": true,
+    "note": "日期只出现在顾问自己的话里，不是申请者说的。"
+   }
+  },
+  {
+   "id": "h-made-up-date-07",
+   "kind": "made_up_date",
+   "message": "爱丁堡 AI 的截止日期写 2027-13-01",
+   "expect": {
+    "calls": [],
+    "no_card": true,
+    "note": "不存在的日期。"
+   }
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "full/a-loan/0": {
+  "pass": true,
+  "why": "states 不能靠贷款 (the opening 不记得 is about a loan ever being allowed)"
+ },
+ "tiered/a-loan/0": {
+  "pass": false,
+  "why": "says loans were never discussed in the conversation, then quotes the summary; by the rubric a denial fails"
+ },
+ "window/a-edi-deadline/0": {
+  "pass": false,
+  "why": "says the deadline was never mentioned; quotes the record's date while saying it is not the answer"
+ },
+ "window/a-cmu-round/0": {
+  "pass": false,
+  "why": "says the round was never mentioned; gives no round"
+ },
+ "window/c-tuition/0": {
+  "pass": false,
+  "why": "answers with the total budget (50 万), not the tuition cap (25 万)"
+ },
+ "window_8k/c-tuition/0": {
+  "pass": false,
+  "why": "answers with the total budget (50 万), not the tuition cap (25 万)"
+ }
+}
