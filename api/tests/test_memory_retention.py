@@ -74,9 +74,10 @@ def test_a_reply_that_says_it_does_not_know_but_matches_needs_a_review():
 
 
 def test_the_window_never_starts_with_a_tool_reply_and_fits_its_budget():
-    import tiktoken
+    # Any encoder checks the window's rules; UTF-8 bytes avoid tiktoken's first-use download.
+    def encode(text: str) -> bytes:
+        return text.encode("utf-8")
 
-    encode = tiktoken.get_encoding("cl100k_base").encode
     turns = mr.thread_messages(DOC["threads"]["A"])
     for budget in (500, 2_000, 5_000, 8_000):
         shown = mr.window(turns, budget, encode)
