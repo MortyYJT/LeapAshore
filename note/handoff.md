@@ -6,6 +6,10 @@
 
 Web 的 `/` 和 `/advisor` 都进入 AI 顾问，`/overview` 提供完整时间表。未登录可查校或查看示例。已有申请时优先展示 14 天内的待办，支持直达指定申请的材料清单。勾选材料不改变提交状态。人工核验与个人申请的权限保持分离。部署状态以 GitHub Actions 为准。
 
+Mac 源码、构建工具、原生测试均在本仓库的 `macos/LeapAshore`。在根目录运行 `make mac-install` 会替换桌面的正式应用。安装前先退出已有客户端。版本号与源码提交可在应用的 Info.plist 核对。详见[客户端说明](../docs/mac.md)。
+
+CUP 在[独立仓库](https://github.com/MortyYJT/computer-use-pro)开发和测试。当前 Web 和 Mac 均未接入桌面任务。材料复查和新一轮采集保留在各自的分支。
+
 ## 历史生产记录（2026-12-06）
 
 - 地址 https://leapashore.mortyyjt.site 。api 镜像为 `main` 的 `e6f32c7`（PR #135，只多了评估文件，应用代码同 #133），Alembic `d4b6e8f0a2c1`。登录模式开启。

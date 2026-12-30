@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   mac:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -28,7 +28,12 @@ jobs:
         run: |
           make mac-build
           codesign --verify --strict .build/mac/LeapAshore.app
-          test ! -e .build/mac/LeapAshore.app/Contents/Resources/Installation.json
+          resources=.build/mac/LeapAshore.app/Contents/Resources
+          test -s "$resources/Rules.js"
+          test ! -e "$resources/Installation.json"
+          test ! -e "$resources/Demo.json"
+          revision=$(plutil -extract LeapSourceRevision raw .build/mac/LeapAshore.app/Contents/Info.plist)
+          test "$revision" = "$(git rev-parse --short=12 HEAD)"
       - name: Test native models and login forms offline
         run: |
           swift test --package-path macos/LeapAshore --scratch-path .build/mac/build \

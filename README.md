@@ -34,6 +34,7 @@ On a Mac with the Swift toolchain, Node 24, npm and Python 3, run `make mac-inst
 
 ## What it does
 
+- **Advisor home.** The Web and Mac clients open on the advisor. Use Overview to see the full timeline or go directly to an application's material checklist.
 - **Deadline overview.** Each application is a coloured line from today to its deadline, with its status and whether its materials are ready; a date still to confirm is a dashed line, and deadlines coming up soon are marked. Below, a short list says what each application is waiting for. New users can add an application directly from the overview.
 - **My applications.** Saved school selections appear automatically. Add projects outside the library manually; edit the chosen round, deadline, source link, application status, a material checklist ticked item by item, and preparation notes. Human date confirmation is explicit and becomes stale when the date, source or round changes.
 - **Materials line map.** For each application whose program page has been read, the materials it asks for are stations on its line; a material every program asks for is an interchange, and a line that asks for it differently is marked there. Each requirement links to the sentence and page it was taken from, and the checklist below is ticked by the applicant: a self-check, not an automated review. A program whose page lists no materials is drawn dashed and labelled so, which the page says is not the same as asking for none. The document library with versions stays at the bottom of the page.
@@ -216,7 +217,9 @@ Evaluation sets, runners and recorded results live in [api/evals/](api/evals/). 
 | `python -m evals.materials --replay evals/results/materials-sample-2026-11-21.json` | Extracted material requirements against labels for a random sample of program pages, from a recorded score | No |
 | `python -m evals.load_advisor_limits --mode check` | Rate-limit check latency and admission under concurrency (needs Redis) | No |
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs three jobs on every pull request: `web` (type-check, unit tests, build), `backend` (pytest against PostgreSQL with pgvector and Redis), and `advisor-eval`, which builds a fresh database, imports every committed requirement file and fails if the tune split falls below [api/evals/advisor_thresholds.json](api/evals/advisor_thresholds.json). The held-out split and anything that calls a model never run in CI. The recorded replays run inside the backend tests.
+[CI](.github/workflows/ci.yml) runs five jobs on pull requests and pushes to main. They cover the Web build and tests, the API with PostgreSQL and Redis, the advisor tune split and tool-choice fixtures, deployment scripts, and the native Mac build with offline tests. The advisor checks use [the committed thresholds](api/evals/advisor_thresholds.json). Live model calls and the full browser walkthrough stay outside CI.
+
+[Deployment](.github/workflows/deploy.yml) follows a successful main run and updates only the changed services. Installing the Mac app is a separate local step.
 
 ## Status and limitations
 
@@ -242,8 +245,10 @@ api/                     FastAPI service, Alembic migrations, tests
   data/requirements/     collected requirements, one JSON file per school
   evals/                 evaluation sets, runners and recorded results
 web/                     Next.js app
-  app/                   pages: home, applications, materials, roadmap, schools, programs, tiers, portfolio, advisor, me, privacy, reminders, admin
+  app/                   pages: advisor home, overview, applications, materials, roadmap, schools, programs, tiers, portfolio, advisor, me, privacy, reminders, admin
   prototype-fixtures/    school list, CRICOS courses, Chinese institutions
+macos/LeapAshore/        SwiftUI client, native tests and packaging tools
+shared/                  TypeScript entry point for the business rules shared with web/lib
 deploy/                  production compose file, Caddyfile, environment template
 docs/                    deploy guide, measurements, product requirements, images
 openspec/specs/          behaviour specifications
