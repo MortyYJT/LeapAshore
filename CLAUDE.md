@@ -2,25 +2,16 @@
 
 ## Workflow
 
-- All development is done by Claude. Claude opens and merges every PR, then deploys.
-- Work from `TASKS.md`, in order.
-- Large changes (database schema, new subsystem, architecture): write an OpenSpec change first. Small
-  features start straight from the task list.
-- TDD for logic: write a failing test first, then make it pass. Docs and styling skip TDD.
-- Before saying "done", run `make verify` (build, unit tests, browser walkthrough) and show the output.
-- Before merging, a fresh-context subagent reviews the diff and reports only correctness bugs.
-- Work on a `claude/<topic>` branch; never push to `main`. Merge only after CI passes.
-- Commit format: `type(scope): summary`, body as English `- ` bullets.
-
-## Ask the user first
-
-- Design choices (architecture, tech selection) not already settled in `TASKS.md`: offer options; the
-  user picks and gives a reason. Record it in `note/decisions.md`.
+- Follow the current task and [ordered work list](TASKS.md). Authorizations in old task snapshots applied to that batch only. Keep reviews, merges, deployments and changes to shared environments within the current authorization.
+- For architecture, technology or design choices still open, present the options and record the owner's decision in [the decision log](note/decisions.md). Start an OpenSpec change for large work such as a schema change or new subsystem.
+- Use a `claude/<topic>` branch for a PR. Never push to `main`. Use `type(scope): summary` and English bullet points for the commit body.
+- For logic, write a failing behavior test before the fix. Use [isolated checks](README.md#checks) and report what ran, failed or was skipped. Run `make verify` before declaring a release ready. Review the diff in a fresh context for correctness and wait for CI before merging.
+- A successful main CI run can start [automatic deployment](docs/deploy.md#continuous-deployment). Check the actual service receipts separately.
 
 ## Records
 
-- Keep `note/handoff.md` current: what is done, what is next, open questions.
-- Task list: tick an item when it is done and add the PR number.
+- Keep [the handoff](note/handoff.md) short and date its evidence. Tick the specific task completed and link its PR. Keep remaining acceptance items in the corresponding [change](openspec/changes/).
+- Record commands, source revision, prerequisites, failures and limitations in [measurements](docs/measurements.md). A design decision alone does not verify implementation, rollout or user acceptance.
 
 ## Red lines
 
@@ -39,9 +30,9 @@
   requirements: `docs/product/PRD.md`.
 - Next.js + TypeScript in `web/`; FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL 16 in `api/`; the
   LangGraph advisor in `api/app/agent/`; requirement collection in `api/app/collect/`.
-- `make install`, `make dev`, `make verify`; `make help` lists the rest.
+- Follow [local setup](README.md#running-locally) for a new checkout. Run `make help` for the available targets.
 - The owner's shell exports `NODE_ENV=development` and `NODE_DEBUG`; unset both before building.
 - Collected requirements: `api/data/requirements/*.json`. Page snapshots: `api/var/snapshots/` (local,
   not in git); production keeps its own in the worker's `snapshots` volume. The advisor quotes the cited
   pages' text from the `snapshot_chunks` table (no paths stored).
-- Deploy steps and server pitfalls: `docs/deploy.md`; current production state: `note/handoff.md`.
+- [Operations](docs/deploy.md) covers deployment and server troubleshooting.

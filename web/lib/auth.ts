@@ -109,6 +109,15 @@ export function resetPassword(email: string, code: string, password: string): Pr
   return call("/api/auth/reset-password", { method: "POST", body: JSON.stringify({ email: normalizeEmail(email), code, password }) });
 }
 
+/** Clearing a value sends null. Syncing a local preview intentionally sends both fields. */
+export function identityChanges(account: Pick<Account, "displayName" | "avatar">, name: string, avatar: string, localOnly: boolean) {
+  const displayName = name.trim();
+  return {
+    ...(localOnly || displayName !== (account.displayName ?? "") ? { displayName: displayName || null } : {}),
+    ...(localOnly || avatar !== (account.avatar ?? "") ? { avatar: avatar || null } : {}),
+  };
+}
+
 export function updateIdentity(account: Pick<Account, "id" | "profileVersion">, changes: Partial<Pick<Account, "displayName" | "avatar">>): Promise<{account: Account}> {
   return call("/api/auth/identity", {
     method: "PUT", body: JSON.stringify({ accountId: account.id, version: account.profileVersion, ...changes }),

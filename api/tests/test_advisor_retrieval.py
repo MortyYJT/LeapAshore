@@ -1,10 +1,4 @@
-"""The evidence gate against a real database: the questions TASKS.md P0 #4 lists, answered right.
-
-The fixture adds a small catalogue under the real university ids the curated short forms point at
-(created only when absent, so the development database's own rows stay), plus programs and sources
-with test ids, and removes exactly what it added. Assertions are about properties (which school, which
-area, how many rows were read), so they hold on the fixture alone (CI) and on the full local catalogue.
-"""
+"""Evidence selection on synthetic courses and the curated university aliases."""
 
 import uuid
 

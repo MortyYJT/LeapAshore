@@ -52,11 +52,6 @@ export function putResource<T>(key: string, data: T): void {
   tell(key, "changed");
 }
 
-/** Change the stored value in place: an optimistic edit, or a merge of a fresh read into it. */
-export function updateResource<T>(key: string, change: (previous: T | undefined) => T): void {
-  putResource(key, change(peekResource<T>(key)));
-}
-
 /**
  * A write changed this resource on the server and the new value is not known here. Pages showing it
  * keep what they show and read again; a page that mounts later starts from its placeholder.

@@ -255,15 +255,16 @@ def test_every_committed_file_still_matches_its_snapshots():
     import copy
     from pathlib import Path
 
-    from app.collect.snapshot import SNAPSHOT_ROOT
-
-    data_dir = Path(__file__).resolve().parents[1] / "data" / "requirements"
+    # Only this read-only comparison uses real, previously collected public pages.
+    api = Path(__file__).resolve().parents[1]
+    archive = api / "var" / "snapshots"
+    data_dir = api / "data" / "requirements"
     checked = 0
     for path in sorted(p for p in data_dir.glob("*.json") if not p.name.startswith("_")):
         stored = json.loads(path.read_text(encoding="utf-8"))
-        if not (SNAPSHOT_ROOT / stored["school_key"]).exists():
+        if not (archive / stored["school_key"]).exists():
             continue
-        fresh = verify(copy.deepcopy(stored))
+        fresh = verify(copy.deepcopy(stored), root=archive)
         for before, after in zip(stored["programs"], fresh["programs"]):
             if any(item.get("check") == "snapshot missing" for name, f in after["fields"].items()
                    for item in (f if isinstance(f, list) else [f])):

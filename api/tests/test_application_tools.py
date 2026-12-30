@@ -4,8 +4,7 @@ the confirm step stubbed.
 Each write tool stops the graph with `interrupt()` and writes only after the applicant answers. Outside
 a running graph `interrupt` has nowhere to stop, so these tests replace it with a stub that records the
 question and answers the way `routers.advisor` does: yes or no, with the changes and the base the
-question carried. The writes are real: they go through `app.services.application_records` to the
-development database, and the subjects are swept by `conftest`'s autouse fixture.
+question carried.
 
 The stream, the checkpointer and the confirm endpoint are covered in
 `test_advisor_application_tools.py`.
@@ -28,8 +27,6 @@ from app.deps import load_or_create_profile
 from app.models.application import Application
 from app.models.application_plan import ApplicationPlan
 from app.models.program import Program, ProgramDeadline, ProgramMaterial
-from app.seed import seed_programs
-from app.seed_catalog import seed_catalog
 from app.services import application_records as records
 from app.services.application_records import RecordCreate, RecordPatch
 from app.services.applications import replace_applications
@@ -53,13 +50,11 @@ def future(days: int) -> date:
 
 
 @pytest.fixture
-def catalogue():
+def catalogue(seeded_catalogue):
     """Two seeded programs. The first gets two collected deadlines, the second one of its own; all
     three are removed afterwards, so the shared catalogue is left as it was found."""
     made: list[str] = []
     with SessionLocal() as s:
-        seed_programs(s)
-        seed_catalog(s)
         free = select(ProgramDeadline.program_id)
         first, second = s.scalars(select(Program.id).where(Program.id.not_in(free)).order_by(Program.id).limit(2)).all()
 

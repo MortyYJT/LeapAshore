@@ -23,6 +23,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from fastapi import Request, Response
 from fastapi.testclient import TestClient
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, ToolMessage
@@ -44,8 +45,6 @@ from app.main import app
 from app.models.application import Application
 from app.models.program import Program
 from app.routers import advisor
-from app.seed import seed_programs
-from app.seed_catalog import seed_catalog
 from app.services.accounts import delete_subject, merge_subject
 from app.services.applications import replace_applications
 from app.services.conversations import threads_of
@@ -102,11 +101,8 @@ class Scripted(BaseChatModel):
 
 
 @pytest.fixture
-def program_id() -> str:
+def program_id(seeded_catalogue) -> str:
     with SessionLocal() as s:
-        # A fresh database (CI) has no programs until the seeds run; they are idempotent.
-        seed_programs(s)
-        seed_catalog(s)
         return s.scalars(select(Program.id).order_by(Program.id).limit(1)).one()
 
 
@@ -242,6 +238,52 @@ def test_a_confirm_after_a_restart_writes_the_change_once(service, model, writes
     assert portfolio(subject) == [(program_id, "稳")]
     # Two model calls of 42 tokens, one per turn; both reservations were given back.
     assert asyncio.run(limits.usage_today(subject, "testclient")) == {"subject": 84, "ip": 84, "site": 84}
+
+
+def test_disconnect_after_the_write_does_not_replay_the_change(service, model, writes, program_id, monkeypatch):
+    """The write reached the browser, but the final model reply and done event did not."""
+    client = TestClient(app)
+    card = pause(client)
+    subject = client.cookies[COOKIE_NAME]
+    thread = f"{subject}:c1"
+    original = Scripted._astream
+    disconnected = asyncio.Event()
+
+    async def reply_after_disconnect(self, messages, stop=None, run_manager=None, **kwargs):
+        await disconnected.wait()
+        async for chunk in original(self, messages, stop, run_manager, **kwargs):
+            yield chunk
+
+    monkeypatch.setattr(Scripted, "_astream", reply_after_disconnect)
+
+    async def disconnect():
+        # TestClient buffers the entire response. Close the actual SSE iterator at the write event.
+        request = Request({"type": "http", "headers": [], "client": ("testclient", 1)})
+        body = advisor.ConfirmIn(conversationId="c1", interruptId=card["id"], approved=True)
+        response = await advisor.confirm(body, request, Response(), subject)
+        assert response.media_type == "text/event-stream"
+        assert response.headers["X-Accel-Buffering"] == "no"
+        async for frame in response.body_iterator:
+            event = json.loads(frame.removeprefix("data: "))
+            if event.get("id") == f"{card['stepId']}:write" and event["status"] == "done":
+                break
+        else:
+            pytest.fail("missing successful write event")
+        await response.body_iterator.aclose()
+        disconnected.set()
+        await asyncio.gather(*advisor._turns)
+        assert thread not in advisor._running
+        lock = checkpoint.TurnLock(thread)
+        assert await lock.acquire()
+        await lock.release()
+        assert (await limits.usage_today(subject, "testclient"))["subject"] == 84
+
+    asyncio.run(asyncio.wait_for(disconnect(), 10))
+    assert checkpoint_rows(thread) == 1
+    retry = answer(client, card)
+    assert [event["type"] for event in retry] == ["error", "done"]
+    assert retry[0]["code"] == "nothing_pending"
+    assert writes == [subject] and portfolio(subject) == [(program_id, "稳")]
 
 
 def test_a_declined_change_after_a_restart_writes_nothing(service, model, writes):
@@ -625,12 +667,7 @@ def test_conversations_untouched_for_ninety_days_are_swept(monkeypatch):
     with SessionLocal() as s:
         report = sweep_conversations(s, apply=False)
         assert report["stale_conversations"] >= 1 and old in threads_of(s, subject)
-    # The beat's task runs the conversation sweep in anonymous mode too. The real query runs, but only
-    # this test's threads are deleted: the development database is shared.
-    from app import cleanup
-
-    real = cleanup.stale_threads
-    monkeypatch.setattr(cleanup, "stale_threads", lambda s, now: [t for t in real(s, now) if t.startswith(subject)])
+    # Exercise the scheduled cleanup against the isolated checkpoint tables.
     result = worker.cleanup()
     assert "skipped" in result and result["stale_conversations"] >= 1
     with SessionLocal() as s:

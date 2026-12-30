@@ -9,7 +9,7 @@ import {
   fetchAuthState, passwordError, register, requestLoginCode, resetPassword, signInWithPassword, verifyLoginCode,
 } from "@/lib/auth";
 import { hasBasics } from "@/lib/assess";
-import { loadProfile } from "@/lib/hooks/useProfile";
+import { loadProfile } from "@/lib/hooks/useAccountResources";
 import type { Profile } from "@/lib/types";
 
 type Mode = "password" | "login" | "register" | "reset";

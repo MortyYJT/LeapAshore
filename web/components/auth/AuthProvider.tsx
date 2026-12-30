@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { LoadingPanel } from "@/components/ui";
 import { AUTH_CHANGED, fetchAuthState, logout, type Account, type AuthState } from "@/lib/auth";
 import { forgetModelKey } from "@/lib/model-key";
-import { clearDraft } from "@/lib/portfolio-draft";
+import { clearDraft, discardForeignDraft, draftOwner } from "@/lib/portfolio-draft";
 import { SESSION_ENDED } from "@/lib/hooks/resource";
 import { clearResourceCache } from "@/lib/resource-cache";
 
@@ -31,8 +31,8 @@ interface AuthContext {
   openLogin: (landing?: string) => void;
   openPasswordSettings: () => void;
   applyIdentity: (account: Account) => void;
-  /** Re-read the session, e.g. after a 401 says it expired. */
-  refresh: () => Promise<AuthState | null>;
+  /** A conflict reload needs a fresh answer. Ordinary reads may reuse the last good identity. */
+  refresh: (options?: { requireFresh?: boolean }) => Promise<AuthState | null>;
   signOut: () => Promise<void>;
 }
 
@@ -50,6 +50,10 @@ function announce() {
   window.dispatchEvent(new Event(AUTH_CHANGED));
 }
 
+function accountOf(state: AuthState | null) {
+  return state?.account ? (state.account.id ?? state.account.email) : null;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { push } = useNavigation();
   const router = useRouter();
@@ -59,32 +63,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const stateRef = useRef<AuthState | null>(null);
   const waiting = useRef<((ok: boolean) => void) | null>(null);
 
+  // A change of signed-in owner must drop page state too, including the shared application rail.
+  // Keep the anonymous page mounted through login so pending advisor messages can continue.
+  const [visit, setVisit] = useState(0);
+  const setSession = useCallback((next: AuthState) => {
+    const previous = accountOf(stateRef.current);
+    if (previous && previous !== accountOf(next)) setVisit(n => n + 1);
+    stateRef.current = next;
+    setState(next);
+  }, []);
+
   const readId = useRef(0);
-  const refresh = useCallback(async () => {
+  const lastAccount = useRef<string | null | undefined>(undefined);
+  const refresh = useCallback<AuthContext["refresh"]>(async ({ requireFresh } = {}) => {
     const id = ++readId.current;
     try {
       const next = await fetchAuthState();
-      if (id !== readId.current) return stateRef.current;
-      stateRef.current = next;
-      setState(next);
+      if (id !== readId.current) return requireFresh ? null : stateRef.current;
+      // A newly keyed portfolio mounts with the next account. Drop the old cached rows before
+      // that first render, even when the switch happened in a different tab.
+      if (lastAccount.current !== undefined && lastAccount.current !== accountOf(next)) clearResourceCache();
+      setSession(next);
       return next;
     } catch {
-      return stateRef.current;
+      return requireFresh ? null : stateRef.current;
     } finally {
       setReady(true);
     }
-  }, []);
+  }, [setSession]);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
   // A read of the account's data was refused as signed out (lib/hooks/useResource.ts): read the
-  // session again. If it is over, the effect below drops what was kept for the account.
+  // session again. A change of account also drops the previous account's cached data.
   useEffect(() => {
     const ended = () => void refresh();
     const active = () => {
-      if (stateRef.current?.account) void refresh();
+      // This tab may have seen the logout before another tab signed in to a new account.
+      if (stateRef.current?.authEnabled) void refresh();
     };
     window.addEventListener(SESSION_ENDED, ended);
     window.addEventListener("focus", active);
@@ -99,18 +117,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // another tab), everything kept is dropped, so nothing of one account can be drawn for another or
   // beside the signed-out demo. Signing in through the dialog also clears it (`announce`), and signing
   // out is a full page load.
-  const account = !ready ? undefined : state?.account ? (state.account.id ?? state.account.email) : null;
-  const lastAccount = useRef<string | null | undefined>(undefined);
+  const account = !ready ? undefined : accountOf(state);
+  const owner = draftOwner(state);
   useEffect(() => {
     if (account === undefined) return;
+    try {
+      discardForeignDraft(sessionStorage, owner);
+    } catch {
+      // Storage may be blocked. This must not interrupt a session change.
+    }
     if (lastAccount.current !== undefined && lastAccount.current !== account) {
-      clearResourceCache();
       // The server-rendered routes the router keeps for return visits (next.config.ts, staleTimes)
       // include the admin's, which is a 404 or a page depending on who asks.
       router.refresh();
     }
     lastAccount.current = account;
-  }, [account, router]);
+  }, [account, owner, router]);
 
   // A browser that is signed out keeps no model key: the session may have expired, or ended in
   // another tab, without `signOut` running here.
@@ -146,8 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   function passwordChanged() {
     readId.current += 1;
-    stateRef.current = { authEnabled: true, authVersion: 2, account: null };
-    setState(stateRef.current);
+    setSession({ authEnabled: true, authVersion: 2, account: null });
     forgetModelKey();
     clearDraft(sessionStorage);
     announce();
@@ -160,8 +181,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (ok) {
         if (verified) {
           readId.current += 1;
-          stateRef.current = verified;
-          setState(verified);
+          setSession(verified);
         } else {
           await refresh();
         }
@@ -172,7 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resolve?.(ok);
       if (ok && landing) push(landing);
     },
-    [dialog, refresh, push],
+    [dialog, refresh, push, setSession],
   );
 
   const signOut = useCallback(async () => {
@@ -202,7 +222,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider value={value}>
-      {children}
+      <Fragment key={visit}>{children}</Fragment>
       {dialog && (
         <LoginDialog
           passwordOwner={dialog.passwordOwner}

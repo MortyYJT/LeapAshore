@@ -1,12 +1,4 @@
-"""Tests for the public program catalogue endpoint.
-
-These run against the shared development database, so `seed_programs` is not enough on its own to
-guarantee the rows these tests read: it skips any program id that already exists, which means a
-row left behind by an earlier run — or by a different tree — is what gets served. The tests that
-read the catalogue therefore never assert on a row count and never assume the catalogue holds only
-the six seeded rows: the first test pins which programs must be present as a set, and the others
-assert on the keys and values the frontend reads. None of them leave a row deleted behind.
-"""
+"""Public programs and university counts, including both catalogue sources."""
 
 from unittest.mock import MagicMock
 from uuid import uuid4
@@ -323,12 +315,8 @@ def test_the_prerequisites_are_bare_labels_in_sort_order(require_db, db_session)
             assert cleanup.get(Program, program_id) is None
 
 
-def test_the_catalogue_can_be_read_by_ids_and_is_paged(require_db, db_session):
+def test_the_catalogue_can_be_read_by_ids_and_is_paged(seeded_catalogue):
     """Spec program-catalog: filters by ids, a 100-row cap, and the total in a header."""
-    from app.seed_catalog import seed_catalog
-
-    seed_programs(db_session)
-    seed_catalog(db_session)
     client = TestClient(app)
 
     picked = client.get("/api/programs", params={"ids": "cricos-111671D,cricos-0100139"})
@@ -341,11 +329,7 @@ def test_the_catalogue_can_be_read_by_ids_and_is_paged(require_db, db_session):
     assert client.get("/api/programs", params={"limit": 101}).status_code == 422
 
 
-def test_programs_with_a_stated_requirement_come_first_and_can_be_filtered(require_db, db_session):
-    from app.seed_catalog import seed_catalog
-
-    seed_programs(db_session)
-    seed_catalog(db_session)
+def test_programs_with_a_stated_requirement_come_first_and_can_be_filtered(seeded_catalogue):
     client = TestClient(app)
 
     def states(p: dict) -> bool:
@@ -363,12 +347,8 @@ def test_programs_with_a_stated_requirement_come_first_and_can_be_filtered(requi
     assert unstated and not any(states(p) for p in unstated)
 
 
-def test_the_catalogue_can_be_searched_by_program_or_school_name(require_db, db_session):
+def test_the_catalogue_can_be_searched_by_program_or_school_name(seeded_catalogue):
     """The program library's search box: one term against the English name, the Chinese name and the school."""
-    from app.seed_catalog import seed_catalog
-
-    seed_programs(db_session)
-    seed_catalog(db_session)
     client = TestClient(app)
 
     by_program = client.get("/api/programs", params={"q": "DATA science"}).json()
@@ -381,14 +361,33 @@ def test_the_catalogue_can_be_searched_by_program_or_school_name(require_db, db_
     assert int(by_school.headers["X-Total-Count"]) >= len(by_school.json())
 
 
-def test_each_program_names_its_school_id_and_country(require_db, db_session):
+def test_each_program_names_its_school_id_and_country(seeded_catalogue):
     """A program row links to its school page, so it carries the school's id, not only its name."""
-    from app.seed_catalog import seed_catalog
-
-    seed_programs(db_session)
-    seed_catalog(db_session)
 
     body = TestClient(app).get("/api/programs", params={"ids": "cricos-111671D"}).json()
 
     assert body[0]["universityId"] == "usyd"
     assert body[0]["country"] == "澳大利亚"
+
+
+def test_every_school_is_listed_with_its_program_counts(seeded_catalogue):
+    body = TestClient(app).get("/api/universities").json()
+
+    usyd = next(u for u in body if u["id"] == "usyd")
+    assert usyd["name"] == "悉尼大学"
+    assert usyd["country"] == "澳大利亚"
+    assert usyd["programCount"] > 0
+    assert 0 <= usyd["withRequirementsCount"] <= usyd["programCount"]
+    assert set(usyd) == {"id", "name", "nameEn", "country", "programCount", "withRequirementsCount"}
+
+
+def test_a_school_with_several_ids_can_be_read_in_one_request(seeded_catalogue):
+    client = TestClient(app)
+    usyd = client.get("/api/programs", params={"provider": "usyd", "limit": 1})
+    unsw = client.get("/api/programs", params={"provider": "unsw", "limit": 1})
+
+    both = client.get("/api/programs", params={"provider": "usyd,unsw", "limit": 1})
+
+    assert int(both.headers["X-Total-Count"]) == int(usyd.headers["X-Total-Count"]) + int(
+        unsw.headers["X-Total-Count"]
+    )

@@ -5,16 +5,15 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import func, select, text, update
+from sqlalchemy import func, select, update
 
 from app.cleanup import run as cleanup
-from app.config import settings
 from app.db import SessionLocal
 from app.deps import COOKIE_NAME, SESSION_COOKIE
 from app.models.account import Account, AuthSession, LoginCode
 from app.models.application import Application
 from app.models.client import Client, Profile
-from app.models.document import Document, DocumentVersion
+from app.models.document import Document
 from app.models.task import RoadmapTask, TaskEvent
 from app.seed import seed_programs
 from app.seed_roadmap import seed_roadmap
@@ -28,7 +27,7 @@ from tests.versioned import patch_profile, put_portfolio
 
 
 @pytest.fixture
-def definition(require_db, clear_the_roadmap_definition_after_the_test):
+def definition(require_db):
     with SessionLocal() as s:
         seed_programs(s)
         seed_roadmap(s)

@@ -37,8 +37,13 @@ jobs:
           test "$revision" = "$(git rev-parse --short=12 HEAD)"
       - name: Test native models and login forms offline
         run: |
+          export LEAP_TEST_ASSETS="$PWD/.build/mac/LeapAshore.app/Contents/Resources"
           swift test --package-path macos/LeapAshore --scratch-path .build/mac/build \
-            --filter 'testWireValues|testReadOnlyGuardBeforeIO|testSeparateForms'
+            --filter 'testWireValues|testReadOnlyGuardBeforeIO|testSeparateForms|testBundledWebRules'
+      - name: Compile the isolated window checks without launching them
+        run: |
+          swift build --package-path macos/LeapAshore --scratch-path .build/mac/build \
+            --product LeapAshoreDesktop -Xswiftc -DLEAP_UI_TEST -j 4
       - name: Compile and verify the Apple Silicon target
         shell: bash
         run: |
@@ -53,10 +58,7 @@ jobs:
 
   web:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: web
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -64,54 +66,30 @@ jobs:
           node-version: "24"
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - name: Install locked dependencies
-        run: npm ci
-      - name: Run unit tests
-        run: npm test
-      - name: Type-check and build
-        run: npm run build
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: api/pyproject.toml
+      - name: Install Web and isolated browser dependencies
+        run: |
+          npm ci --prefix web
+          web/node_modules/.bin/playwright install --with-deps chromium --only-shell
+          python -m venv api/.venv
+          api/.venv/bin/python -m pip install -e "api[test]"
+      - name: Verify source dates, roadmap and Web rules
+        run: |
+          make check-dates check-roadmap-mirror
+          npm test --prefix web
+      - name: Build and test account, portfolio, applications and source review in Chromium
+        run: make browser-test
 
   backend:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: api
-    services:
-      # The suite runs against a real PostgreSQL, not a stub: it asserts the cookie-level isolation,
-      # the ON DELETE CASCADE, the first-contact savepoint race and the seeded catalogue mirror, and
-      # none of those survive being mocked. `compose.yaml` runs the same image locally on 55432; here
-      # the container publishes 5432 and `DATABASE_URL` below points the app at it.
-      postgres:
-        image: pgvector/pgvector:pg16
-        env:
-          POSTGRES_USER: leapashore
-          POSTGRES_PASSWORD: leapashore
-          POSTGRES_DB: leapashore
-          POSTGRES_INITDB_ARGS: "--encoding=UTF8 --lc-collate=C --lc-ctype=en_US.utf8"
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U leapashore"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-      # The advisor's windows and token caps (openspec/changes/archive/2026-10-30-advisor-limits) are Lua scripts over
-      # sorted sets; the tests run them against a real Redis, as `compose.yaml` does on 56379.
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      # `app/config.py` reads `database_url` from the environment and falls back to the local
-      # composition; `api/.env` is not committed, so CI supplies the value here.
-      DATABASE_URL: postgresql+psycopg://leapashore:leapashore@localhost:5432/leapashore
-      REDIS_URL: redis://localhost:6379/0
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -119,11 +97,12 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: api/pyproject.toml
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
       - name: Install the backend dependencies
         run: python -m pip install -e ".[test]"
-      - name: Apply the database migrations
-        run: python -m alembic upgrade head
-      - name: Run the backend tests
+      - name: Run backend tests in disposable PostgreSQL and Redis
         run: python -m pytest -q
 
   # The model-free half of the advisor eval (api/evals/). It needs the whole catalogue, so it runs in
@@ -191,17 +170,3 @@ jobs:
         run: |
           python -m pip install pytest
           python -m pytest -q deploy/cd/tests
-
-# Not covered by this workflow, and deliberately so:
-#
-# - The end-to-end walkthrough (`make screenshots`) drives a real Chromium through
-#   `scripts/walkthrough.cjs`. `npm ci` above already installs the
-#   `@playwright/test` package from `web/`, but not a browser, and the walkthrough
-#   also needs the database, the API and a dev server, so it only runs locally.
-#   Adding it here means `npx playwright install chromium` plus those services.
-# - Styling skips TDD (CLAUDE.md): pages are accepted from real browser output.
-# - The two guards `make test` runs first (`scripts/check-no-fake-dates.cjs` and
-#   `scripts/verify-roadmap-mirror.cjs`) stay out of this workflow. Each one reads files and
-#   needs no service, so they belong with the frontend if they are wired in later; the mirror
-#   guard compares `web/lib/roadmap.ts` against the committed snapshot, and the backend's own
-#   half of that contract is `api/tests/test_seed_roadmap.py`, which the backend job above runs.

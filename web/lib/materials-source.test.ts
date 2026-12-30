@@ -37,7 +37,6 @@ const DETAIL = JSON.parse(
 ) as ServedDocument;
 
 const UNCLASSIFIED = LIST.find((row) => row.kind === null)!;
-const CLASSIFIED = LIST.find((row) => row.kind === "gs")!;
 
 test("maps the list without inventing versions or reviews it was not given", () => {
   const materials = toMaterials(LIST);

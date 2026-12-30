@@ -1,8 +1,6 @@
 """Advisor rate limits and token quotas (openspec/changes/archive/2026-10-30-advisor-limits).
 
-These run against the development Redis (`compose.yaml`, port 56379; CI runs a service), each test
-under its own key prefix (`isolate_the_advisor_limits` in conftest). The model is never called: the
-stream is replaced, or the key is left empty so the advisor answers that it is not configured.
+Each case uses its own Redis key prefix in the disposable test server.
 """
 
 import asyncio

@@ -2,8 +2,7 @@
 
 `propose_portfolio_change` stops the graph with `interrupt()` and writes only after the applicant
 answers. Outside a running graph `interrupt` has nowhere to stop, so these tests replace it with a
-stub that records the question and returns the applicant's answer. The writes are real: they go to
-the development database, and the subjects are swept by `conftest`'s autouse fixture.
+stub that records the question and returns the applicant's answer.
 """
 
 import json
@@ -17,8 +16,6 @@ from app.db import SessionLocal
 from app.deps import load_or_create_profile
 from app.models.application import Application
 from app.models.program import Program
-from app.seed import seed_programs
-from app.seed_catalog import seed_catalog
 from app.services.applications import replace_applications
 
 pytestmark = pytest.mark.usefixtures("require_db")
@@ -38,13 +35,10 @@ def asked(monkeypatch) -> list[dict]:
 
 
 @pytest.fixture
-def applicant() -> dict:
+def applicant(seeded_catalogue) -> dict:
     """A fresh subject whose portfolio holds two programs, the first of them its first choice."""
     client_id = str(uuid.uuid4())
     with SessionLocal() as s:
-        # A fresh database (CI) has no programs until the seeds run; they are idempotent.
-        seed_programs(s)
-        seed_catalog(s)
         first, second = s.scalars(select(Program.id).order_by(Program.id).limit(2)).all()
         load_or_create_profile(s, client_id)
         replace_applications(
@@ -123,11 +117,7 @@ def test_a_declined_change_writes_nothing(monkeypatch, applicant):
     assert _stored(client_id) == before
 
 
-def test_the_advisor_finds_a_cricos_course_by_its_english_name_and_caps_the_list():
-    with SessionLocal() as s:
-        seed_programs(s)
-        seed_catalog(s)
-
+def test_the_advisor_finds_a_cricos_course_by_its_english_name_and_caps_the_list(seeded_catalogue):
     found = tools.search_programs.func("悉尼大学 data science")
     broad = tools.search_programs.func("Master")
 

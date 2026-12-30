@@ -11,7 +11,6 @@ that only checked the exit code.
 
 import uuid
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
@@ -32,16 +31,6 @@ from app.seed_review_criteria import seed_review_criteria
 from app.services.documents import MIME_PNG
 from review_cli import main
 from tests.test_documents_service import A_PNG
-
-
-@pytest.fixture(autouse=True)
-def remove_the_criteria_these_tests_seed(clear_the_roadmap_definition_after_the_test):
-    """Sweep the definition after each test here, as the other seeding modules do.
-
-    `seed_review_criteria` commits and writes the Genuine Student source, which `test_sources.py`
-    later inserts by url; leaving it behind makes that module fail on a unique violation for a
-    reason that has nothing to do with what it tests.
-    """
 
 
 def an_upload(name: str = "陈述.png", data: bytes = A_PNG, content_type: str = MIME_PNG) -> dict:

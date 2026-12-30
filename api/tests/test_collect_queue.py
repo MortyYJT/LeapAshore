@@ -172,13 +172,20 @@ def test_a_refused_page_is_blocked_and_never_extracted(db_session, school, clien
     assert "403" in db_session.get(CollectPage, page.id).last_error
 
 
-@pytest.mark.parametrize("error", [snap.HttpError(503, "x"), TimeoutError("timed out"), ConnectionResetError()])
-def test_a_transient_failure_is_raised_for_a_retry(db_session, school, client, error):
+@pytest.mark.parametrize(("error", "reason"), [
+    (snap.HttpError(503, "x"), "HTTP 503 for x"),
+    (TimeoutError("timed out"), "TimeoutError: timed out"),
+    (ConnectionResetError(), "ConnectionResetError: "),
+])
+def test_a_transient_failure_is_raised_for_a_retry(db_session, school, client, error, reason):
     page = add_page(db_session, school)
-    with pytest.raises(queue.Transient):
+    with pytest.raises(queue.Transient) as retry:
         run(db_session, school, page, budget=budget(client), fetch=fake_fetch({page.url: error}),
             extract=fake_extract({}))
-    assert db_session.get(CollectPage, page.id).state == PageState.QUEUED
+    assert retry.value.__cause__ is error and str(retry.value) == reason
+    db_session.rollback()  # The worker rolls back before it retries.
+    db_session.refresh(page)
+    assert (page.state, page.attempts, page.last_error) == (PageState.QUEUED, 1, reason)
 
 
 def test_a_summary_check_that_fails_after_a_paid_extraction_still_charges_it(db_session, school, client):
@@ -192,9 +199,11 @@ def test_a_summary_check_that_fails_after_a_paid_extraction_still_charges_it(db_
     spent = budget(client)
     with pytest.raises(queue.Transient):
         run(db_session, school, page, budget=spent, fetch=fake_fetch({page.url: PAGE}), extract=extract)
-    db_session.expire_all()
+    db_session.rollback()
+    db_session.refresh(page)
     assert spent.spent() == pytest.approx(queue.cost_cny({"input_tokens": 5000, "output_tokens": 300}))
-    assert db_session.get(CollectPage, page.id).cost_cny > 0
+    assert page.cost_cny == Decimal("0.0124")
+    assert page.state == PageState.QUEUED and page.last_error == "model: TimeoutError: judge timed out"
 
 
 def test_a_robots_txt_that_did_not_answer_is_retried_not_blocked(db_session, school, client):
@@ -245,7 +254,18 @@ def test_a_missing_page_fails_without_a_retry(db_session, school, client):
     assert state == PageState.FAILED
 
 
-def test_the_same_snapshot_costs_no_model_call(db_session, school, client):
+def test_the_same_snapshot_costs_no_model_call(db_session, school, client, monkeypatch):
+    from app.db import SessionLocal
+
+    committed = []
+    refresh = queue.refresh_chunks
+
+    def refresh_after_commit(session, row, root):
+        with SessionLocal() as reader:
+            committed.append(reader.get(CollectPage, row.id).state)
+        return refresh(session, row, root)
+
+    monkeypatch.setattr(queue, "refresh_chunks", refresh_after_commit)
     page = add_page(db_session, school)
     extracted = []
     fetch = fake_fetch({page.url: PAGE})
@@ -256,6 +276,7 @@ def test_the_same_snapshot_costs_no_model_call(db_session, school, client):
     assert run(db_session, school, page, budget=budget(client), fetch=fetch,
                extract=fake_extract({"ielts": ielts(7.0)}, extracted)) == PageState.UNCHANGED
     assert len(extracted) == 1
+    assert committed == [PageState.DONE, PageState.UNCHANGED]
     assert db_session.scalar(select(RequirementChange).where(RequirementChange.page_id == page.id)) is None
 
 
@@ -423,8 +444,11 @@ def test_an_account_outage_after_a_paid_extraction_still_charges_it(db_session, 
     usage = {"input_tokens": 5000, "output_tokens": 300, "cache_read_tokens": 0}
     state = run(db_session, school, page, budget=spent, fetch=fake_fetch({page.url: PAGE}),
                 extract=out_of_money(usage), outage=outage)
-    assert state == PageState.DEFERRED
+    db_session.rollback()
+    db_session.refresh(page)
+    assert state == page.state == PageState.DEFERRED
     assert spent.spent() == pytest.approx(queue.cost_cny(usage))
+    assert page.cost_cny == Decimal("0.0124")
 
 
 def test_a_provider_rate_limit_is_still_retried(db_session, school, client, outage):
@@ -849,24 +873,30 @@ def test_a_far_crawl_delay_during_the_render_retry_reschedules_the_page(db_sessi
     assert not extracted
 
 
-def test_after_a_far_crawl_delay_the_retry_goes_straight_to_the_render(db_session, school, client):
+@pytest.mark.parametrize("refused", [False, True])
+def test_after_a_far_crawl_delay_the_retry_goes_straight_to_the_render(db_session, school, client, refused):
     # The rescheduled task must not fetch the plain page again (spending the host's turn) and then
     # wait a whole Crawl-delay for the render once more, forever: the render is remembered.
     page = add_page(db_session, school)
-    calls = []
+    calls, extracted = [], []
 
     def fetch(url, school_key, render=False, root=None):
         calls.append(render)
         if render and len(calls) == 2:
             raise RetryLater("www.example.edu.au", 118)
+        if render and refused:
+            raise snap.Blocked("HTTP 429 for x")
         return snap.save_snapshot(school_key, url, url, 200, "text/html", "<html><body>Loading</body></html>", root)
 
     with pytest.raises(RetryLater):
         run(db_session, school, page, budget=budget(client), fetch=fetch, extract=fake_extract({}))
     db_session.expire_all()  # what the worker's next session sees: only what was committed
     assert db_session.get(CollectPage, page.id).render is True
-    run(db_session, school, page, budget=budget(client), fetch=fetch, extract=fake_extract({}))
+    assert page.fetched_at is None and page.last_error.startswith(queue.RENDER_PENDING)
+    state = run(db_session, school, page, budget=budget(client), fetch=fetch, extract=fake_extract({}, extracted))
     assert calls == [False, True, True]
+    assert state == (PageState.BLOCKED if refused else PageState.DONE)
+    assert len(extracted) == (0 if refused else 1)
 
 
 def test_when_the_awaited_render_fails_the_plain_fetch_stands(db_session, school, client):

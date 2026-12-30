@@ -7,28 +7,22 @@ import test from "node:test";
 import { FILE_STEPS, producesFile, stepFiles } from "./roadmap-files.ts";
 import { MATERIALS } from "./roadmap.ts";
 
-const BUILT_IN = Object.values(MATERIALS).flat();
-// The visa phase is authored in the seed and has no entry in `MATERIALS`; its keys are read from there.
-const SEED = readFileSync(new URL("../../api/app/seed_roadmap.py", import.meta.url), "utf8");
-const SEEDED_KEYS = [...SEED.matchAll(/"key": "([a-z]+-[a-z-]+)"/g)].map((match) => match[1]);
-
-test("every classified key is a step the seed serves", () => {
-  assert.equal(SEEDED_KEYS.length, 33);
-  for (const key of Object.keys(FILE_STEPS)) assert.ok(SEEDED_KEYS.includes(key), key);
-  for (const item of BUILT_IN) assert.ok(SEEDED_KEYS.includes(item.id), item.id);
-});
-
-test("the steps that are things to do are tick-only", () => {
-  for (const key of ["sel-goal", "sel-shortlist", "sel-check", "sel-portfolio", "sel-primary"]) assert.equal(producesFile(key), false, key);
-  for (const key of ["lang-requirement", "lang-book", "lang-send", "sub-account", "sub-form", "sub-upload", "sub-fee"]) assert.equal(producesFile(key), false, key);
-  for (const key of ["dec-follow", "dec-interview", "dec-deposit"]) assert.equal(producesFile(key), false, key);
-});
-
-test("the steps that leave a document offer the upload", () => {
-  const filed = SEEDED_KEYS.filter(producesFile).sort();
-  assert.deepEqual(filed, Object.keys(FILE_STEPS).sort());
-  assert.equal(filed.length, 18);
-  for (const key of ["aca-transcript", "aca-passport", "lang-score", "spe-cv", "spe-ps", "spe-ref", "sub-receipt", "dec-compare", "dec-coe", "visa-gs-responses", "visa-gs-evidence"]) assert.ok(producesFile(key), key);
+test("all mirrored steps and both visa steps have the intended upload behavior", () => {
+  const snapshot = new URL("../../scripts/roadmap-definition.snapshot.json", import.meta.url);
+  const { materials }: { materials: { key: string }[] } = JSON.parse(readFileSync(snapshot, "utf8"));
+  const mirrored = materials.map(({ key }) => key);
+  assert.deepEqual(mirrored.slice().sort(), Object.values(MATERIALS).flat().map((item) => item.id).sort());
+  // The two visa tasks are authored separately and excluded from the frontend mirror.
+  const keys = [...mirrored, "visa-gs-responses", "visa-gs-evidence"];
+  assert.equal(new Set(keys).size, 33);
+  const tickOnly = [
+    "sel-goal", "sel-shortlist", "sel-check", "sel-portfolio", "sel-primary",
+    "lang-requirement", "lang-book", "lang-send", "sub-account", "sub-form", "sub-upload", "sub-fee",
+    "dec-follow", "dec-interview", "dec-deposit",
+  ];
+  assert.deepEqual(keys.filter((key) => !producesFile(key)).sort(), tickOnly.sort());
+  assert.deepEqual(keys.filter(producesFile).sort(), Object.keys(FILE_STEPS).sort());
+  assert.equal(Object.keys(FILE_STEPS).length, 18);
 });
 
 test("a key nobody classified is tick-only, and inherited names are not keys", () => {

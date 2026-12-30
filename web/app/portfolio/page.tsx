@@ -3,19 +3,19 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { LoginPrompt, RequireAccount } from "@/components/auth/AuthProvider";
+import { LoginPrompt, RequireAccount, useAuth } from "@/components/auth/AuthProvider";
 import { Bar, PortfolioBody } from "@/components/shell/RouteSkeleton";
-import { DeadlineText } from "@/components/roadmap/DeadlineText";
 import { Button, LoadingPanel, Notice, Pill } from "@/components/ui";
 import { useApplicationRecords } from "@/components/shell/ApplicationRecords";
 import { fetchProgramPage, replaceApplications } from "@/lib/api";
-import { beijingToday, deadlineOf } from "@/lib/deadlines";
-import { loadPortfolio, usePortfolio } from "@/lib/hooks/usePortfolio";
+import { beijingToday, deadlineOf, type DeadlineView } from "@/lib/deadlines";
+import { loadPortfolio, usePortfolio } from "@/lib/hooks/useAccountResources";
 import {
   baseOf,
   clearDraft,
   draftChanged,
   draftDifferences,
+  draftOwner,
   readDraft,
   readDraftBase,
   removeFromDraft,
@@ -26,8 +26,8 @@ import {
   followSaved,
 } from "@/lib/portfolio-draft";
 import { beginRead, peekResource, putResource, sameAccount } from "@/lib/resource-cache";
-import { PROGRAMS_BY_SLUG_KEY } from "@/lib/resource-keys";
-import { toApplicationRows, toPortfolioItems, type ServedApplication } from "@/lib/programs-source";
+import { PORTFOLIO_KEY, PROGRAMS_BY_SLUG_KEY } from "@/lib/resource-keys";
+import { UNKNOWN, toApplicationRows, toPortfolioItems, toProgramLabel, type ServedApplication } from "@/lib/programs-source";
 import { StaleVersionError } from "@/lib/sync-conflict";
 import { APPLICATION_STATUSES, TIER_OF_BAND } from "@/lib/taxonomy";
 import type { ApplicationStatus, PortfolioItem, Program } from "@/lib/types";
@@ -38,6 +38,8 @@ import type { ApplicationStatus, PortfolioItem, Program } from "@/lib/types";
  * the applicant confirms; confirming replaces the stored portfolio whole.
  */
 export default function PortfolioPage() {
+  const { state, refresh } = useAuth();
+  const owner = draftOwner(state);
   return (
     <RequireAccount
       what="选校组合"
@@ -63,12 +65,17 @@ export default function PortfolioPage() {
         </main>
       }
     >
-      <Portfolio />
+      {owner ? <Portfolio key={owner} owner={owner} /> : (
+        <main className="page">
+          <Notice error>暂时无法确认账号。<button className="btn btn-text" onClick={() => void refresh()}>重试</button></Notice>
+        </main>
+      )}
     </RequireAccount>
   );
 }
 
-function Portfolio() {
+function Portfolio({ owner }: { owner: string }) {
+  const { state, refresh } = useAuth();
   const saved = usePortfolio();
   // The rail lists these rows as applications; it reads them again after a confirm.
   const { reload: reloadRecords } = useApplicationRecords();
@@ -90,8 +97,8 @@ function Portfolio() {
   useLayoutEffect(() => {
     const previous = lastSaved.current;
     lastSaved.current = saved.data;
-    setDraft((current) => followSaved(current, readDraft(sessionStorage), saved.data, saved.loading, previous));
-  }, [saved.loading, saved.data]);
+    setDraft((current) => followSaved(current, readDraft(sessionStorage, owner), saved.data, saved.loading, previous));
+  }, [owner, saved.loading, saved.data]);
 
   // Every program in the draft is read once per visit to this page: the kept rows are drawn at
   // once and replaced by the fresh ones (deadlines may have changed); a program added later is read then.
@@ -166,30 +173,37 @@ function Portfolio() {
     setDraft(next);
     setSavedNote(null);
     // The saved portfolio is stated with the first write, as the base the confirm is checked against.
-    writeDraft(sessionStorage, next, saved.data);
+    writeDraft(sessionStorage, next, saved.data, owner);
   };
 
   async function confirm() {
     if (!draft || saving) return;
     setSaving(true);
     setSaveError(null);
+    const ticket = beginRead(PORTFOLIO_KEY);
     try {
+      if (draftOwner(state) !== owner) return;
       await replaceApplications(
         toApplicationRows(draft),
-        readDraftBase(sessionStorage) ?? baseOf(saved.data ?? []),
+        readDraftBase(sessionStorage, owner) ?? baseOf(saved.data ?? []),
+        state?.account?.id,
       );
+      if (!sameAccount(ticket)) return;
       setConflict(false);
-      clearDraft(sessionStorage);
+      clearDraft(sessionStorage, owner);
       try {
         const confirmed = await loadPortfolio();
+        if (!sameAccount(ticket)) return;
         saved.set(confirmed);
         setDraft(confirmed);
         setSavedNote(`已保存 ${draft.length} 个项目，路线图会按新组合显示截止日期。`);
       } catch {
+        if (!sameAccount(ticket)) return;
         setSavedNote(`已保存 ${draft.length} 个项目。暂时无法刷新服务器上的组合显示。`);
         saved.reload();
       }
     } catch (error: unknown) {
+      if (!sameAccount(ticket)) return;
       if (error instanceof StaleVersionError) {
         // Another device changed the portfolio after this draft was made. Nothing was written. The
         // server's rows become the saved portfolio on screen and the draft's base, so the two buttons
@@ -198,16 +212,17 @@ function Portfolio() {
         saved.set(theirs);
         if (!draftChanged(draft, theirs)) {
           // The server already holds exactly this draft (an earlier confirm landed): it is saved.
-          clearDraft(sessionStorage);
+          clearDraft(sessionStorage, owner);
           setDraft(theirs);
           setConflict(false);
           setSavedNote(`已保存 ${draft.length} 个项目，路线图会按新组合显示截止日期。`);
         } else {
-          writeDraftBase(sessionStorage, baseOf(theirs));
+          writeDraftBase(sessionStorage, baseOf(theirs), owner);
           setConflict(true);
           setSaveError(`组合已在其他设备上修改，这次没有保存。${portfolioDifferences(draft, theirs)}`);
         }
       } else {
+        void refresh();
         setConflict(false);
         setSaveError(
           `组合没有保存（${error instanceof Error ? error.message : "未知错误"}），改动还在，可以再试一次。`,
@@ -215,12 +230,12 @@ function Portfolio() {
       }
     } finally {
       setSaving(false);
-      reloadRecords();
+      if (sameAccount(ticket)) reloadRecords();
     }
   }
 
   function discard() {
-    clearDraft(sessionStorage);
+    clearDraft(sessionStorage, owner);
     setDraft(saved.data ?? []);
     setConflict(false);
     setSaveError(null);
@@ -233,6 +248,7 @@ function Portfolio() {
   const changed =
     !savedNote && draft !== null && saved.data !== null && draftChanged(draft, saved.data);
   const primary = rows.find((r) => r.isPrimary);
+  const primaryProgram = primary && programs.get(primary.programSlug);
 
   return (
     <>
@@ -246,7 +262,8 @@ function Portfolio() {
                 <>
                   首选{" "}
                   <strong>
-                    {primary.program?.university} {primary.program?.nameEn}
+                    {primary.program?.university ?? primaryProgram?.university}{" "}
+                    {toProgramLabel(primary.program, primaryProgram?.name) ?? UNKNOWN}
                   </strong>
                 </>
               ) : (
@@ -350,7 +367,7 @@ function Portfolio() {
                               className="l1"
                               href={`/programs/${encodeURIComponent(r.programSlug)}`}
                             >
-                              {r.program?.nameEn ?? program?.name ?? "未知"}
+                              {toProgramLabel(r.program, program?.name) ?? UNKNOWN}
                             </Link>
                             <div className="l2">
                               {r.program?.university ??
@@ -371,22 +388,9 @@ function Portfolio() {
                           </span>
                         </td>
                         <td className="wide">
-                          {deadline.state !== "unknown" ? (
-                            <DeadlineText view={deadline} />
-                          ) : (
-                            <>
-                              <DeadlineText view={deadline} />{" "}
-                              {program && (
-                                <a
-                                  className="muted small"
-                                  href={program.source.url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  去官网查
-                                </a>
-                              )}
-                            </>
+                          <DeadlineText view={deadline} />
+                          {deadline.state === "unknown" && program && (
+                            <> <a className="muted small" href={program.source.url} target="_blank" rel="noreferrer">去官网查</a></>
                           )}
                         </td>
                         <td>
@@ -475,7 +479,7 @@ function Portfolio() {
 
 /** What keeping this draft would do to the portfolio the server holds, in the applicant's words. */
 function portfolioDifferences(mine: PortfolioItem[], theirs: PortfolioItem[]): string {
-  const names = new Map([...theirs, ...mine].map((row) => [row.programSlug, row.program?.nameEn ?? row.programSlug]));
+  const names = new Map([...theirs, ...mine].map((row) => [row.programSlug, toProgramLabel(row.program) ?? row.programSlug]));
   const list = (slugs: string[]) => slugs.map((slug) => names.get(slug)).join("、");
   const { onlyMine, onlyTheirs, changed } = draftDifferences(mine, theirs);
   return [
@@ -483,4 +487,25 @@ function portfolioDifferences(mine: PortfolioItem[], theirs: PortfolioItem[]): s
     onlyMine.length ? `会加入：${list(onlyMine)}。` : "",
     changed.length ? `会把这些项目的档位、状态或首选改回你这里的：${list(changed)}。` : "",
   ].join("");
+}
+
+function DeadlineText({ view }: { view: DeadlineView }) {
+  if (view.state === "unknown" || !view.date || !view.url) {
+    return (
+      <span className="deadline-unknown">
+        <span className="hollow" />
+        未收录
+      </span>
+    );
+  }
+  const note = view.origin === "entered" ? "组合里记录的日期" : view.label;
+  return (
+    <span className={`deadline deadline-${view.state}`}>
+      {view.state === "closed" && <span className="pill pill-outline">已截止</span>}{" "}
+      <a className="num" href={view.url} target="_blank" rel="noreferrer">
+        {view.date}
+      </a>
+      {note && <span className="small muted deadline-label"> · {note}</span>}
+    </span>
+  );
 }

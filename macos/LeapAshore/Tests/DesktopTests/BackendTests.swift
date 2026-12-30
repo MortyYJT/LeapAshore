@@ -9,7 +9,7 @@ import XCTest
             guard let number = env["LEAP_TEST_PORT"], let port = UInt16(number),
                 let root = env["LEAP_TEST_ASSETS"], let mail = env["LEAP_TEST_MAIL"]
             else {
-                throw XCTSkip("Use Tools/check-desktop.py to create the scratch service.")
+                throw XCTSkip("Use make mac-test for the temporary API fixtures")
             }
             let directory = URL(fileURLWithPath: root)
             let domain = "desktop.fixture." + UUID().uuidString

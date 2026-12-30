@@ -27,6 +27,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from typing import Never
 from zoneinfo import ZoneInfo
 
 import redis
@@ -249,21 +250,150 @@ def _name_from_heading(page: CollectPage, html_path: Path) -> None:
     page.program_name = name
 
 
-def _settle(session: Session, page: CollectPage, state: str, error: str | None = None) -> str:
+def _settle(session: Session, page: CollectPage, state: PageState, error: str | None = None) -> PageState:
     page.state = state
     page.last_error = error
     session.commit()
     return state
 
 
+def _retry(session: Session, page: CollectPage, error: Exception, reason: str) -> Never:
+    """Keep the attempt and any paid usage through the worker's rollback. The page stays queued."""
+    page.last_error = reason
+    session.commit()
+    raise Transient(reason) from error
+
+
+def _render_thin_page(session: Session, page: CollectPage, fetch, root: Path, plain: dict,
+                      previous_attempt: datetime | None) -> dict | PageState:
+    try:
+        meta = fetch(page.url, page.school_key, render=True, root=root)
+        page.render = True
+        return meta
+    except Blocked as blocked:
+        return _settle(session, page, PageState.BLOCKED, str(blocked)[:500])
+    except RetryLater:
+        # Retry the render directly. Fetching the plain page again would spend the host's next turn.
+        page.render = True
+        page.fetched_at = previous_attempt
+        page.last_error = f"{RENDER_PENDING}{plain['sha256']}"
+        session.commit()
+        raise
+    except Exception:  # noqa: BLE001 - a failed render leaves the plain snapshot usable
+        return plain
+
+
+def _fetch_page(session: Session, page: CollectPage, fetch, root: Path, can_render: bool,
+                previous_attempt: datetime | None) -> dict | PageState:
+    """Return snapshot metadata or the state already committed for a page we cannot collect."""
+    pending = page.last_error or ""
+    plain = pending[len(RENDER_PENDING):] if page.render and pending.startswith(RENDER_PENDING) else None
+    plain_meta_path = root / page.school_key / f"{plain}.json" if plain else None
+    try:
+        meta = fetch(page.url, page.school_key, render=page.render, root=root)
+    except Blocked as blocked:
+        if _unanswered(blocked):
+            _retry(session, page, blocked, str(blocked)[:500])
+        return _settle(session, page, PageState.BLOCKED, str(blocked)[:500])
+    except RetryLater:
+        raise
+    except Exception as error:  # noqa: BLE001 - sorted below; anything unexpected is raised again
+        if plain_meta_path is not None and plain_meta_path.exists():
+            # The delayed render failed. Use the plain fetch once, without rendering it again.
+            meta = json.loads(plain_meta_path.read_text(encoding="utf-8"))
+            page.render = False
+            return meta
+        if isinstance(error, HttpError):
+            if error.status >= 500:
+                _retry(session, page, error, str(error))
+            return _settle(session, page, PageState.FAILED, str(error))
+        if isinstance(error, (OSError, RuntimeError, http.client.HTTPException)):
+            _retry(session, page, error, f"{type(error).__name__}: {str(error)[:300]}")
+        raise
+
+    if not page.render and (meta.get("text_chars") or 0) < THIN_PAGE_CHARS:
+        if can_render:
+            return _render_thin_page(session, page, fetch, root, meta, previous_attempt)
+        page.render = True
+        return _settle(session, page, PageState.DEFERRED, "the page needs rendering; this host cannot render")
+    return meta
+
+
+def _check_discovered_program(page: CollectPage, school: dict, sha: str, root: Path) -> str | None:
+    if page.origin != "discovered":
+        return None
+    from app.collect.tidy import not_a_program
+
+    if page.result is None:
+        _name_from_heading(page, root / page.school_key / f"{sha}.html")
+    name = program_name(page.program_name, heading_of(root, page.school_key, sha))
+    return not_a_program(name, page.url, school.get("listing_urls") or [])
+
+
+def _charge(page: CollectPage, budget: Budget, spent: float) -> None:
+    budget.add(spent)
+    page.cost_cny = (page.cost_cny or Decimal("0")) + Decimal(str(round(spent, 6)))
+
+
+def _extraction_failed(session: Session, page: CollectPage, error: Exception, budget: Budget,
+                       outage: ModelOutage | None, previous_attempt: datetime | None) -> PageState:
+    # The summary check can fail after a paid extraction. That extraction still counts.
+    paid = cost_cny(getattr(error, "extract_usage", None) or {})
+    if paid:
+        _charge(page, budget, paid)
+    reason = f"model: {type(error).__name__}: {str(error)[:300]}"
+    if llm_outage(error) != ACCOUNT:
+        _retry(session, page, error, reason)
+    if outage is not None:
+        outage.trip(reason)
+    page.fetched_at = previous_attempt
+    return _settle(session, page, PageState.DEFERRED, f"{MODEL_UNAVAILABLE}{reason}"[:500])
+
+
+def _apply_result(session: Session, page: CollectPage, result: ExtractResult, meta: dict, root: Path,
+                  old_sha: str | None, old_fields: dict | None) -> str | None:
+    """Stage the new result and its changes together, or keep the old result and return a review reason."""
+    program = dict(result.program)
+    if page.cricos_code:
+        program["cricos_code"] = page.cricos_code
+    program["fetched_at"] = meta.get("fetched_at")
+    if page.render:
+        program["rendered"] = True
+    page.rejected = result.rejected or None
+
+    if result.error:
+        return result.error
+    if has_verified_value(old_fields) and not has_verified_value(program.get("fields")):
+        # A broken render or challenge page can look like the removal of every requirement.
+        return "the page kept no verified value; it had some before"
+
+    if old_fields is not None:
+        sha = meta["sha256"]
+        old_text = _normalized_text(page.school_key, old_sha, root)
+        new_text = _normalized_text(page.school_key, sha, root)
+        for change in diff_fields(old_fields, program.get("fields"), old_text, new_text):
+            session.add(RequirementChange(
+                id=str(uuid.uuid4()), page_id=page.id, school_key=page.school_key, url=page.url,
+                program_name=page.program_name, field=change["field"], kind=change["kind"],
+                old_value=change["old"], new_value=change["new"], old_sha256=old_sha, new_sha256=sha,
+            ))
+    page.result = program
+    return None
+
+
+def _accept_snapshot(session: Session, page: CollectPage, state: PageState, sha: str,
+                     new_text_sha: str | None, root: Path) -> PageState:
+    page.snapshot_sha256, page.text_sha256 = sha, new_text_sha
+    _settle(session, page, state)
+    refresh_chunks(session, page, root)
+    return state
+
+
 def collect_page(session: Session, page_id: str, *, budget: Budget, fetch=snapshot, extract=extract_snapshot,
                  root: Path = SNAPSHOT_ROOT, data_dir: Path = DATA_DIR, can_render: bool | None = None,
                  now=lambda: datetime.now(UTC), outage: ModelOutage | None = None) -> str:
-    """Collect one page and return its new state. Raises `Transient` for a failure worth retrying and
-    lets `ratelimit.RetryLater` through (the host's turn is far away; the task re-schedules itself).
-
-    A provider that refuses the account defers the page instead (`ModelOutage`): nothing about the page
-    is recorded, it keeps its last result and is due again as before."""
+    """Collect one page. Raise `Transient` for retries and let `RetryLater` reschedule a host delay.
+    A provider refusing the account defers the page with its last result and due date intact."""
     page = session.get(CollectPage, page_id)
     if page is None:
         return "missing"
@@ -277,86 +407,19 @@ def collect_page(session: Session, page_id: str, *, budget: Budget, fetch=snapsh
     page.attempts += 1
     # The last attempt, whatever its outcome: a refused page is not due again the next day.
     previous_attempt, page.fetched_at = page.fetched_at, now()
-
-    pending = page.last_error or ""
-    plain = pending[len(RENDER_PENDING):] if page.render and pending.startswith(RENDER_PENDING) else None
-    plain_meta_path = root / page.school_key / f"{plain}.json" if plain else None
-    render_failed = False
-    try:
-        meta = fetch(page.url, page.school_key, render=page.render, root=root)
-    except Blocked as blocked:
-        if _unanswered(blocked):
-            page.last_error = str(blocked)[:500]
-            session.commit()
-            raise Transient(page.last_error) from blocked
-        return _settle(session, page, PageState.BLOCKED, str(blocked)[:500])
-    except RetryLater:
-        raise
-    except Exception as error:  # noqa: BLE001 - sorted below; anything unexpected is raised again
-        if plain_meta_path is not None and plain_meta_path.exists():
-            # The render this page waited a Crawl-delay for failed, however it failed (a Chrome
-            # timeout is a subprocess error, an empty render an HttpError): the plain fetch it already
-            # has stands, as when a render fails on the first try.
-            meta = json.loads(plain_meta_path.read_text(encoding="utf-8"))
-            page.render, render_failed = False, True
-        elif isinstance(error, HttpError):
-            if error.status >= 500:
-                page.last_error = str(error)
-                session.commit()
-                raise Transient(str(error)) from error
-            return _settle(session, page, PageState.FAILED, str(error))
-        elif isinstance(error, (OSError, TimeoutError, RuntimeError, http.client.HTTPException)):
-            # URLError, resets and socket timeouts are OSErrors; a cut-off body is an HTTPException; a
-            # failed render is a RuntimeError.
-            page.last_error = f"{type(error).__name__}: {str(error)[:300]}"
-            session.commit()
-            raise Transient(page.last_error) from error
-        else:
-            raise
-
-    if not page.render and not can_render and (meta.get("text_chars") or 0) < THIN_PAGE_CHARS:
-        # Too thin to be the page a reader sees, and this host cannot run its scripts: no model call
-        # on a shell page; a machine with Chrome collects it.
-        page.render = True
-        return _settle(session, page, PageState.DEFERRED, "the page needs rendering; this host cannot render")
-    if not page.render and can_render and not render_failed and (meta.get("text_chars") or 0) < THIN_PAGE_CHARS:
-        # A page built by JavaScript shows next to nothing without its scripts: render it once, and
-        # from then on (the agents' brief did the same by hand).
-        try:
-            meta = fetch(page.url, page.school_key, render=True, root=root)
-            page.render = True
-        except Blocked as blocked:
-            return _settle(session, page, PageState.BLOCKED, str(blocked)[:500])
-        except RetryLater:
-            # The host's turn (its Crawl-delay) is far away. Remember that the page needs rendering,
-            # so the rescheduled task goes straight to the render instead of spending the host's
-            # turn on the plain fetch again and waiting a whole Crawl-delay once more, forever.
-            page.render = True
-            page.fetched_at = previous_attempt
-            page.last_error = f"{RENDER_PENDING}{meta['sha256']}"
-            session.commit()
-            raise
-        except Exception:  # noqa: BLE001 - a failed render: the plain fetch still stands
-            pass
+    meta = _fetch_page(session, page, fetch, root, can_render, previous_attempt)
+    if isinstance(meta, PageState):
+        return meta
     sha = meta["sha256"]
-    if page.origin == "discovered":
-        from app.collect.tidy import not_a_program
+    reason = _check_discovered_program(page, school, sha, root)
+    if reason:
+        return _settle(session, page, PageState.FAILED, reason)
 
-        if page.result is None:
-            _name_from_heading(page, root / page.school_key / f"{sha}.html")
-        name = program_name(page.program_name, heading_of(root, page.school_key, sha))
-        reason = not_a_program(name, page.url, school.get("listing_urls") or [])
-        if reason:
-            # No model call on a page that is not one program, on the first visit or a later one.
-            return _settle(session, page, PageState.FAILED, reason)
     new_text_sha = _snapshot_text_sha(page.school_key, sha, root)
     old_sha, old_text_sha, old_fields = prior_state(page, data_dir, root)
     if sha == old_sha or (old_text_sha is not None and new_text_sha == old_text_sha):
         # The page says what it said: no model call, nothing changed (D6).
-        page.snapshot_sha256, page.text_sha256 = sha, new_text_sha
-        _settle(session, page, PageState.UNCHANGED)
-        refresh_chunks(session, page, root)
-        return PageState.UNCHANGED
+        return _accept_snapshot(session, page, PageState.UNCHANGED, sha, new_text_sha, root)
     if not budget.allows():
         # Not extracted, so not collected: due again as soon as there is money, not in a month.
         page.fetched_at = previous_attempt
@@ -367,60 +430,18 @@ def collect_page(session: Session, page_id: str, *, budget: Budget, fetch=snapsh
         return _settle(session, page, PageState.DEFERRED, f"{MODEL_UNAVAILABLE}{held}"[:500])
 
     try:
-        result: ExtractResult = extract(page.school_key, sha, program_name=page.program_name,
-                                        school_name=school["name"], country=school["country"], url=page.url, root=root)
+        result = extract(page.school_key, sha, program_name=page.program_name,
+                         school_name=school["name"], country=school["country"], url=page.url, root=root)
     except Exception as error:  # noqa: BLE001 - the model's transport (timeouts, 5xx, rate limits)
-        # The summary check failed after a paid extraction: that extraction still counts.
-        paid = cost_cny(getattr(error, "extract_usage", None) or {})
-        if paid:
-            budget.add(paid)
-            page.cost_cny = (page.cost_cny or Decimal("0")) + Decimal(str(round(paid, 6)))
-        reason = f"model: {type(error).__name__}: {str(error)[:300]}"
-        if llm_outage(error) == ACCOUNT:
-            # Not the page's fault and not over in minutes: back to waiting, its last result untouched.
-            if outage is not None:
-                outage.trip(reason)
-            page.fetched_at = previous_attempt
-            return _settle(session, page, PageState.DEFERRED, f"{MODEL_UNAVAILABLE}{reason}"[:500])
-        page.last_error = reason
-        session.commit()
-        raise Transient(page.last_error) from error
+        return _extraction_failed(session, page, error, budget, outage, previous_attempt)
 
-    spent = cost_cny(result.usage)
-    budget.add(spent)
-    page.cost_cny = (page.cost_cny or Decimal("0")) + Decimal(str(round(spent, 6)))
+    _charge(page, budget, cost_cny(result.usage))
     page.model = result.model
     page.extracted_at = now()
-    program = dict(result.program)
-    if page.cricos_code:
-        program["cricos_code"] = page.cricos_code
-    program["fetched_at"] = meta.get("fetched_at")
-    if page.render:
-        program["rendered"] = True
-    page.rejected = result.rejected or None
-
-    if result.error:
-        # The answer says nothing about the page; the last good result stays the page's result.
-        return _settle(session, page, PageState.NEEDS_HUMAN, result.error)
-    if has_verified_value(old_fields) and not has_verified_value(program.get("fields")):
-        # A page that lost every value is more likely a broken fetch (a challenge page, a failed
-        # render) than a programme that dropped all its requirements: a person looks, nothing is
-        # recorded as removed, and the earlier result stays the one exported.
-        return _settle(session, page, PageState.NEEDS_HUMAN, "the page kept no verified value; it had some before")
-
-    if old_fields is not None:
-        old_text, new_text = _normalized_text(page.school_key, old_sha, root), _normalized_text(page.school_key, sha, root)
-        for change in diff_fields(old_fields, program.get("fields"), old_text, new_text):
-            session.add(RequirementChange(
-                id=str(uuid.uuid4()), page_id=page.id, school_key=page.school_key, url=page.url,
-                program_name=page.program_name, field=change["field"], kind=change["kind"],
-                old_value=change["old"], new_value=change["new"], old_sha256=old_sha, new_sha256=sha,
-            ))
-    page.result = program
-    page.snapshot_sha256, page.text_sha256 = sha, new_text_sha
-    _settle(session, page, PageState.DONE)
-    refresh_chunks(session, page, root)
-    return PageState.DONE
+    reason = _apply_result(session, page, result, meta, root, old_sha, old_fields)
+    if reason:
+        return _settle(session, page, PageState.NEEDS_HUMAN, reason)
+    return _accept_snapshot(session, page, PageState.DONE, sha, new_text_sha, root)
 
 
 def refresh_chunks(session: Session, page: CollectPage, root: Path = SNAPSHOT_ROOT) -> str:

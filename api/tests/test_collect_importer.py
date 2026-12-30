@@ -369,7 +369,7 @@ def test_a_toefl_minimum_on_the_new_six_point_scale_says_so():
 
 
 def test_the_import_never_touches_a_date_somebody_entered(
-    db_session, require_db, cleanup, tmp_path, clear_the_roadmap_definition_after_the_test
+    db_session, require_db, cleanup, tmp_path
 ):
     """The portfolio row's own deadline and a user's roadmap row keep their dates through an import."""
     import uuid

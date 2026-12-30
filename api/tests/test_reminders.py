@@ -10,9 +10,7 @@ The rules under test:
 - a failed send is retried, recorded, and does not hold up anyone else;
 - the email says only what the applicant's record says.
 
-They run against the real PostgreSQL, like the rest of the suite. Every account is created by the
-test, and the planner is always pointed at those accounts only, so a developer's own rows are never
-claimed or mailed.
+The planner sees only the synthetic accounts created in the test database.
 """
 
 import logging
@@ -20,7 +18,6 @@ import re
 import smtplib
 import threading
 import uuid
-from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from email import message_from_bytes, policy
 
@@ -34,6 +31,8 @@ from app.models.application_plan import ApplicationPlan
 from app.models.client import Client
 from app.models.reminder import ReminderDelivery, ReminderEmail, ReminderSettings
 from app.services import mail, reminders
+from tests import at_once
+from tests.test_application_tools import catalogue  # noqa: F401
 from tests.auth_helpers import login, login_mode, new_client, outbox, unique_email  # noqa: F401
 
 ROUNDS = 8
@@ -41,18 +40,6 @@ WORKERS = 6
 # 09:07 in Beijing on 2026-11-20, the hour the beat runs the job.
 NOW = datetime(2026, 11, 20, 1, 7, tzinfo=UTC)
 TODAY = date(2026, 11, 20)
-
-
-def at_once(*calls):
-    barrier = threading.Barrier(len(calls))
-
-    def run(call):
-        barrier.wait(timeout=10)
-        return call()
-
-    with ThreadPoolExecutor(max_workers=len(calls)) as pool:
-        futures = [pool.submit(run, call) for call in calls]
-        return [future.result(timeout=30) for future in futures]
 
 
 def second_device(first):
@@ -767,15 +754,11 @@ def test_the_html_part_is_escaped_and_loads_nothing_remote(sent, session):
         assert forbidden not in lowered
 
 
-def test_a_collected_date_is_called_collected_and_unchecked(sent, session):
+def test_a_collected_date_is_called_collected_and_unchecked(sent, session, catalogue):
     from app.models.application import Application
-    from app.models.program import ProgramDeadline
     from app.services import application_records
 
-    # Any program the catalogue holds a collected date for; the record then reads that date.
-    program_id = session.scalar(select(ProgramDeadline.program_id).limit(1))
-    if program_id is None:
-        pytest.skip("the catalogue has no collected deadline")
+    program_id = catalogue["first"]
     account = make_account(session)
     session.add(
         Application(id=str(uuid.uuid4()), client_id=account.client_id, program_id=program_id, tier="稳",

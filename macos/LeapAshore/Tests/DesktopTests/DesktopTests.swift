@@ -3,6 +3,20 @@ import XCTest
 @testable import LeapAshoreDesktop
 
 final class DesktopTests: XCTestCase {
+    @MainActor func testBundledWebRules() async throws {
+        guard let folder = ProcessInfo.processInfo.environment["LEAP_TEST_ASSETS"] else {
+            throw XCTSkip("Use make mac-test to build and test the bundled rules")
+        }
+        let rules = try Rules(URL(fileURLWithPath: folder))
+        XCTAssertEqual(try rules.apply("normalizeEmail", ["  LEAP@example.test "]), "leap@example.test")
+        XCTAssertTrue(try rules.apply("isSixDigits", ["001234"]).flag)
+        XCTAssertFalse(try rules.apply("isSixDigits", ["00123A"]).flag)
+        let course: V = ["name": "Design", "university": "Example University"]
+        let ref = try rules.apply("toPortfolioProgram", [course])
+        XCTAssertEqual(try rules.apply("toProgramLabel", [ref]), "Design")
+        XCTAssertEqual(try rules.apply("toProgramLabel", [["nameEn": ""]]), .null)
+    }
+
     func testWireValues() throws {
         let value: V = ["status": "applying", "checked": false, "mark": 0, "empty": .null, "checks": [1, 2]]
         XCTAssertEqual(value, try V.data(value.encoded))

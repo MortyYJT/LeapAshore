@@ -28,7 +28,7 @@ MATERIAL, OTHER = "aca-transcript", "aca-scale"
 
 
 @pytest.fixture(autouse=True)
-def definition(require_db, clear_the_roadmap_definition_after_the_test):
+def definition(require_db):
     with SessionLocal() as s:
         seed_programs(s)
         seed_roadmap(s)
@@ -148,6 +148,18 @@ def _anonymous_browser_with_data(monkeypatch):
     anonymous = browser.cookies.get(COOKIE_NAME)
     monkeypatch.setattr(settings, "auth_enabled", True)
     return browser, anonymous
+
+
+def test_two_empty_portfolios_cannot_exchange_a_pending_confirmation(login_mode):
+    a, b = new_client(), new_client()
+    first, second = [login(browser, login_mode)["account"]["id"] for browser in (a, b)]
+    request = {"accountId": first, "base": [], "rows": [{"programId": P, "tier": "冲"}]}
+    path = "/api/applications"
+    assert b.put(path, json=request).status_code == 412
+    assert a.get(path).json() == b.get(path).json() == []
+    assert b.put(path, json={**request, "accountId": second}).status_code == 200
+    assert [row["programId"] for row in b.get(path).json()] == [P]
+    assert a.get(path).json() == []
 
 
 def test_first_login_claims_the_browsers_anonymous_data(login_mode, monkeypatch):

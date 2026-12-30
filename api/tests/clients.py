@@ -1,20 +1,20 @@
-"""Run native tests against LeapAshore FastAPI on loopback and an empty, throwaway database."""
-from pathlib import Path
+"""Run Web or Mac against a throwaway API. The browser has no configurable remote destination."""
+import logging
 import os
-import secrets
+import shutil
+import signal
 import socket
 import subprocess
 import sys
-import tempfile
-import time
 import threading
+import time
+from contextlib import contextmanager, suppress
+from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-PACKAGE = ROOT / 'macos/LeapAshore'
-BUILD = ROOT / '.build/mac'
-API = ROOT / 'api'
-DOCKER = ['docker', '--host', 'unix:///var/run/docker.sock']
-IMAGE = 'pgvector/pgvector:pg16'
+API = Path(__file__).resolve().parents[1]
+ROOT = API.parent
+sys.path.insert(0, str(API))
+from tests.sandbox import base_env, sandbox, verify_environment
 
 
 def replay_advisor_on_test_server(api):
@@ -87,19 +87,19 @@ def replay_advisor_on_test_server(api):
     return Starlette(routes=routes + [Mount("/", app=api)])
 
 
-def seed_review_fixture(db):
+def seed_review_fixture(db, mac):
     """A disposable reviewer, one synthetic cited page and a report for UI contract tests."""
     from datetime import datetime, timezone
     from uuid import uuid4
     from sqlalchemy import select
     from app.models.account import Account
-    from app.models.client import Client
+    from app.models.client import Client, Profile
     from app.models.program import Program, ProgramMaterial, University
     from app.models.snapshot import SnapshotPage, SnapshotChunk
     from app.models.source import Source, SourceVersion
     from app.services import knowledge_gaps
 
-    assert db.get_bind().url.database == "leap_desktop_qa"
+    assert db.get_bind().url.database == "leap_test"
     assert db.get_bind().url.host == "127.0.0.1"
 
     def uid():
@@ -115,6 +115,7 @@ def seed_review_fixture(db):
     db.add(Source(id=source, url=address, title="QA mathematics", publisher=university,
                   domain="school.example.test"))
     db.flush()
+    db.add(Profile(client_id=client_id))
     db.add(Account(id=uid(), client_id=client_id, email="reviewer@example.test", role="admin"))
     db.add(SourceVersion(id=uid(), source_id=source, version_no=1, content_sha256="a"*64,
                          fetched_at=now, body_text="[academic] " + quote))
@@ -126,7 +127,7 @@ def seed_review_fixture(db):
                         fetched_at=now, content_sha256="b"*64, chunker="test", chunk_count=1))
     db.flush()
     db.add(SnapshotChunk(id=uid(), page_id=page, ordinal=0, text=quote, content_sha256="c"*64))
-    for record in db.scalars(select(Program)).all():
+    for record in db.scalars(select(Program) if mac else select(Program).where(Program.id == course)):
         record.materials_snapshot_sha256="a"*64
         db.add(ProgramMaterial(id=uid(), program_id=record.id, key="cv", type="cv",
                                count=1, quote="Please attach a CV.", source_url=address, sort_order=0))
@@ -134,107 +135,131 @@ def seed_review_fixture(db):
                           question="示例大学需要什么申请材料？", subject=None)
 
 
-def serve():
-    from sqlalchemy.engine import make_url
-    address = make_url(os.environ['DATABASE_URL'])
-    assert address.host == '127.0.0.1' and address.database == 'leap_desktop_qa'
-    assert os.getcwd() == os.environ['DOCUMENT_STORAGE_ROOT']
-    sys.path.insert(0, str(API))
-    from alembic import command
-    from alembic.config import Config
-    from app.config import settings
-    assert not settings.is_production and settings.auth_enabled and settings.mail_backend == 'log'
-    assert not settings.chat_api_key and not settings.embed_api_key
-    assert settings.database_url == os.environ['DATABASE_URL']
-    cfg = Config()
-    cfg.set_main_option('script_location', str(API / 'alembic'))
-    command.upgrade(cfg, 'head')
+def seed(mac):
     from app.db import SessionLocal
     from app.seed import seed_programs
     from app.seed_roadmap import seed_roadmap
     from app.seed_review_criteria import seed_review_criteria
-    from app.main import app
-    import uvicorn
+
     with SessionLocal() as db:
         seed_programs(db)
         seed_roadmap(db)
         seed_review_criteria(db)
-        seed_review_fixture(db)
+        if not mac:
+            from app.seed_catalog import seed_catalog
+            from app.collect.importer import import_school, load_schools, requirement_files
+            import json
+
+            seed_catalog(db)
+            db.commit()
+            schools = load_schools()
+            for path in requirement_files():
+                import_school(db, json.loads(path.read_bytes()), schools)
+        seed_review_fixture(db, mac)
         db.commit()
+
+
+@contextmanager
+def serve(mac):
+    # Import the application only after installing and validating the temporary environment.
+    verify_environment(os.environ)
+    from app.config import settings
+    if settings.is_production or not settings.auth_enabled or settings.mail_backend != "log" or (
+        settings.chat_api_key or settings.embed_api_key or settings.database_url != os.environ["DATABASE_URL"]
+    ):
+        raise RuntimeError("Invalid test API configuration")
+    import uvicorn
+    from app.main import app
+
+    logging.getLogger("app.services.mail").setLevel(logging.ERROR)
+    seed(mac)
     with socket.socket() as listener:
-        listener.bind(('127.0.0.1', 0))
-        server = uvicorn.Server(uvicorn.Config(replay_advisor_on_test_server(app), log_level='error', access_log=False, host='127.0.0.1'))
-        thread = threading.Thread(target=server.run, kwargs={'sockets': [listener]}, daemon=True)
+        listener.bind(("127.0.0.1", 0))
+        target = replay_advisor_on_test_server(app) if mac else app
+        failures = set()
+
+        async def checked(scope, receive, send):
+            async def response(message):
+                if message["type"] == "http.response.start" and message["status"] >= 500:
+                    failures.add((scope["method"], scope["path"], message["status"]))
+                await send(message)
+
+            try:
+                await target(scope, receive, response)
+            except Exception:
+                failures.add((scope["type"], scope.get("path", ""), "unhandled exception"))
+                raise
+
+        server = uvicorn.Server(uvicorn.Config(checked, log_level="error", access_log=False))
+        thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
         thread.start()
-        for _ in range(150):
-            if server.started:
-                break
-            if not thread.is_alive():
-                raise SystemExit('Test API failed to launch')
-            time.sleep(0.1)
-        assert server.started
-        Path('port').write_text(str(listener.getsockname()[1]))
-        thread.join()
+        try:
+            for _ in range(300):
+                if server.started:
+                    yield str(listener.getsockname()[1])
+                    break
+                if not thread.is_alive():
+                    raise RuntimeError("Test API failed to launch")
+                time.sleep(0.1)
+            else:
+                raise RuntimeError("Test API startup timed out")
+        finally:
+            server.should_exit = True
+            thread.join(8)
+        if thread.is_alive() or failures:
+            raise RuntimeError(f"Test API did not shut down cleanly or returned errors: {failures}")
 
 
-def run():
-    BUILD.mkdir(parents=True, exist_ok=True)
-    resources = Path(os.environ['LEAP_TEST_BUNDLE'])
-    assert (resources / 'Rules.js').exists(), 'Run make mac-test to build the test assets'
-    python = API / '.venv/bin/python'
-    assert python.is_file()
-    password = secrets.token_hex(22)
-    container = subprocess.check_output([
-        *DOCKER,'run','--rm','-d','--pull=never','--label','leapashore.desktop.ephemeral=1',
-        '--tmpfs','/var/lib/postgresql/data:rw,size=384m','-p','127.0.0.1::5432',
-        '-e','POSTGRES_DB=leap_desktop_qa','-e','POSTGRES_PASSWORD',IMAGE,
-    ],env={**os.environ,'POSTGRES_PASSWORD':password},text=True).strip()
-    try:
-        addr = subprocess.check_output([*DOCKER,'port',container,'5432/tcp'],text=True).strip()
-        assert addr.startswith('127.0.0.1:') and addr.split(':')[-1].isdigit()
-        for _ in range(120):
-            if subprocess.run([*DOCKER,'exec',container,'pg_isready','-h','127.0.0.1',
-                               '-d','leap_desktop_qa','-U','postgres'],capture_output=True).returncode == 0:
-                break
-            time.sleep(0.15)
-        else:
-            raise RuntimeError('Test database did not start')
-        # The API process runs outside the app tree with no .env or external providers.
-        with tempfile.TemporaryDirectory(dir=BUILD) as temp:
-            directory = Path(temp)
-            mail = directory / 'mock-mail.log'
-            env = {k:os.environ[k] for k in ('PATH','HOME','LANG','TMPDIR') if k in os.environ}
-            env.update(LEAPASHORE_API=str(API),AUTH_ENABLED='true',AUTH_CODE_RESEND_SECONDS='0',MAIL_BACKEND='log',
-                       MAIL_LOG_PATH=str(mail),DOCUMENT_STORAGE_ROOT=temp,
-                       DATABASE_URL=f'postgresql+psycopg://postgres:{password}@{addr}/leap_desktop_qa',
-                       CHAT_BASE_URL='http://127.0.0.1:1',REDIS_URL='redis://127.0.0.1:1/0')
-            with (directory/'server.log').open('w') as log:
-                proc = subprocess.Popen([python,'-IB',Path(__file__).resolve(),'--fixture'],cwd=directory,
-                                        env=env,stdout=log,stderr=subprocess.STDOUT)
-                try:
-                    for _ in range(450):
-                        if (directory/'port').exists():
-                            break
-                        if proc.poll() is not None:
-                            lines=(directory/'server.log').read_text().splitlines()
-                            raise RuntimeError('Isolated API startup: ' + (lines[-1] if lines else 'failed').replace(password,'…'))
-                        time.sleep(0.1)
-                    port = (directory/'port').read_text()
-                    test_env = {**os.environ,'LEAP_TEST_PORT':port,'LEAP_TEST_MAIL':str(mail),
-                                'LEAP_TEST_ASSETS':str(resources)}
-                    print('Running Swift against a temporary FastAPI and PostgreSQL, no real email or cloud model.',flush=True)
-                    subprocess.run(['swift','test','--package-path',PACKAGE,'--scratch-path',BUILD/'build','-j','6'],
-                                   cwd=ROOT,env=test_env,check=True,timeout=480)
-                finally:
-                    proc.terminate()
-                    try:
-                        proc.wait(8)
-                    except subprocess.TimeoutExpired:
-                        proc.kill()
-                        proc.wait()
-    finally:
-        subprocess.run([*DOCKER,'rm','-f',container],stdout=subprocess.DEVNULL,check=True)
+def run_client(command, *, cwd, env, timeout):
+    # npm and swift both spawn subprocesses. Stop the whole test group on timeout or interruption.
+    with subprocess.Popen(command, cwd=cwd, env=env, start_new_session=True) as client:
+        try:
+            result = client.wait(timeout)
+        finally:
+            if client.poll() is None:
+                with suppress(ProcessLookupError):
+                    os.killpg(client.pid, signal.SIGKILL)
+        if result:
+            raise subprocess.CalledProcessError(result, command)
 
 
-if __name__=='__main__':
-    serve() if sys.argv[1:]==['--fixture'] else run()
+def browser(mode, port):
+    # Next rewrites are baked in at build time. Keep .env files and the active dev build out.
+    web = Path(os.environ["DOCUMENT_STORAGE_ROOT"]) / "web"
+    shutil.copytree(ROOT / "web", web, symlinks=True, ignore=shutil.ignore_patterns(
+        ".next*", ".env*", "*.tsbuildinfo", "next-env.d.ts", "out"))
+    public = base_env()
+    public.update(API_ORIGIN=f"http://127.0.0.1:{port}", NEXT_TELEMETRY_DISABLED="1")
+    run_client(["npm", "run", "build"], cwd=web, env=public, timeout=600)
+    run_client(["node", ROOT / "scripts/walkthrough.cjs", mode], cwd=web,
+               env={**os.environ, **public, "LEAP_PYTHON": sys.executable}, timeout=1100)
+
+
+def run(mode):
+    mac = mode == "mac"
+    assets = os.environ.get("LEAP_TEST_BUNDLE")
+    if mac and not (assets and (Path(assets) / "Rules.js").is_file()):
+        raise SystemExit("Use make mac-test to build the native assets")
+    with sandbox() as env:
+        env.update(AUTH_ENABLED="true", AUTH_CODE_RESEND_SECONDS="0")
+        os.environ.clear()
+        os.environ.update(env)
+        with serve(mac) as port:
+            if mac:
+                env.update(LEAP_TEST_PORT=port, LEAP_TEST_MAIL=env["MAIL_LOG_PATH"], LEAP_TEST_ASSETS=assets)
+                run_client(["swift", "test", "--package-path", ROOT / "macos/LeapAshore",
+                            "--scratch-path", ROOT / ".build/mac/build", "-j", "6"],
+                           cwd=ROOT, env=env, timeout=480)
+            else:
+                browser(mode, port)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or sys.argv[1] not in ("mac", "smoke", "full", "screenshots"):
+        raise SystemExit("Choose mac, smoke, full or screenshots")
+
+    def stop(*_):
+        raise SystemExit(143)
+
+    signal.signal(signal.SIGTERM, stop)
+    run(sys.argv[1])

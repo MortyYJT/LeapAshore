@@ -3,6 +3,7 @@ import SwiftUI
 
 @main enum Start {
     @MainActor static func main() {
+        #if LEAP_UI_TEST
         if CommandLine.arguments.contains("--verify-desktop") {
             let app = NSApplication.shared
             app.setActivationPolicy(.accessory)
@@ -16,9 +17,10 @@ import SwiftUI
                 }
             }
             app.run()
-        } else {
-            DesktopApp.main()
+            return
         }
+        #endif
+        DesktopApp.main()
     }
 }
 final class AppDelegate: NSObject, NSApplicationDelegate {

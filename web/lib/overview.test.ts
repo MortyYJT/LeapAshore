@@ -259,6 +259,7 @@ test("overviewOf names the nearest open deadline and the applications without on
   // Neither a passed date nor a submitted application is "the nearest deadline".
   assert.equal(model.nearest?.record.id, "a");
   assert.deepEqual(model.unknown.map((row) => row.record.id), ["b"]);
+  assert.deepEqual(model.rows.filter((row) => !row.sent && row.days !== null).map((row) => row.record.id), ["c", "a"]);
   assert.equal(model.sentCount, 1);
 });
 

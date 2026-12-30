@@ -7,8 +7,15 @@
 // (components/shell/Navigation.tsx): set in the click's own event, dropped by React when the
 // navigation commits or is abandoned. Everything here is pure so it can be tested without a browser.
 
-/** The launch route and deep links share one advisor and one rail entry. */
-export const NAV_HREFS = ["/advisor", "/overview", "/applications", "/materials", "/roadmap", "/schools"] as const;
+/** Shared by the desktop rail, mobile tabs, and search. */
+export const NAV_LINKS = [
+  { label: "AI 顾问", short: "顾问", href: "/advisor", icon: "advisor" },
+  { label: "总览", short: "总览", href: "/overview", icon: "overview" },
+  { label: "我的申请", short: "申请", href: "/applications", icon: "applications" },
+  { label: "材料", short: "材料", href: "/materials", icon: "materials" },
+  { label: "申请路线图", short: "路线图", href: "/roadmap", icon: "roadmap" },
+  { label: "学校库", short: "学校库", href: "/schools", icon: "schools" },
+] as const;
 
 export function isAdvisorRoute(pathname: string): boolean {
   return pathname === "/" || pathname === "/advisor";

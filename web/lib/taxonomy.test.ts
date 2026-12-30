@@ -7,31 +7,29 @@ import {
   applicationStatusLabel,
   verifiedMark,
 } from "./taxonomy.ts";
-import type { ApplicationStatus, SourceStatus } from "./types.ts";
+import { RECORD_STATUSES, recordStatusLabel } from "./application-records.ts";
+import { DOMESTIC_TIER_OPTIONS, OVERSEAS_BAND_OPTIONS } from "./schools.ts";
 
-// The stored values the API can hold. A value added on the server without a label here would reach
-// the interface as a raw string, which is what PRD §7.7 rule 5 forbids.
-const STORED_APPLICATION_STATUSES: ApplicationStatus[] = [
-  "considering", "applying", "submitted", "offered", "rejected", "excluded",
-];
-const STORED_DATA_STATUSES: SourceStatus[] = ["待核验", "机器核对", "已核验"];
+test("record lists, status menus and labels agree on every known status in order", () => {
+  const pairs = [
+    ["considering", "考虑中"], ["applying", "准备中"], ["submitted", "已提交"],
+    ["offered", "收到录取"], ["rejected", "未录取"], ["excluded", "已放弃"],
+  ];
+  assert.deepEqual(RECORD_STATUSES, pairs);
+  assert.deepEqual(APPLICATION_STATUSES.map(({ value, label }) => [value, label]), pairs);
+  for (const [value, label] of pairs) assert.equal(recordStatusLabel(value), label);
+  assert.equal(applicationStatusLabel("waitlisted"), "考虑中");
+  assert.equal(recordStatusLabel("waitlisted"), "waitlisted");
+});
 
-test("every stored application status has its interface label, in the spec's order", () => {
-  assert.deepEqual(APPLICATION_STATUSES.map((s) => s.value), STORED_APPLICATION_STATUSES);
-  assert.deepEqual(
-    APPLICATION_STATUSES.map((s) => s.label),
-    ["考虑中", "准备中", "已提交", "收到录取", "未录取", "已放弃"],
-  );
+test("the school picker offers four domestic tiers and six overseas bands including uncertain", () => {
+  assert.deepEqual(DOMESTIC_TIER_OPTIONS.map((o) => o.value), ["985", "211", "双非", "专科"]);
+  assert.equal(OVERSEAS_BAND_OPTIONS.length, 6);
+  assert.ok(OVERSEAS_BAND_OPTIONS.some((o) => o.value === "不确定"));
 });
 
 test("only a page a person checked carries a mark; the other stored statuses show nothing", () => {
-  assert.deepEqual(STORED_DATA_STATUSES.map(verifiedMark), [null, null, "已核对"]);
-});
-
-test("an unknown stored value is never shown as checked", () => {
-  assert.equal(verifiedMark("失效"), null);
-  assert.equal(verifiedMark(undefined), null);
-  assert.equal(applicationStatusLabel("waitlisted"), "考虑中");
+  assert.deepEqual(["待核验", "机器核对", "已核验", "失效", undefined].map(verifiedMark), [null, null, "已核对", null, null]);
 });
 
 test("the one-character bands name the full tiers", () => {

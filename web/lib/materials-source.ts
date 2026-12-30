@@ -18,7 +18,7 @@
 //   render sites show 未知 rather than an empty link.
 
 import { UNKNOWN } from "./programs-source.ts";
-import { toSourceStatus } from "./source-status.ts";
+import { toSourceStatus } from "./taxonomy.ts";
 import type {
   FindingSeverity,
   Material,

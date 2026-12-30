@@ -1,4 +1,3 @@
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
@@ -6,33 +5,6 @@ from app.deps import COOKIE_NAME
 from app.main import app
 from app.models.roadmap import MaterialTemplate
 from app.seed_roadmap import MATERIALS, VISA_MATERIALS, seed_roadmap
-
-
-@pytest.fixture(autouse=True)
-def remove_the_roadmap_definition_these_tests_seed(
-    clear_the_roadmap_definition_after_the_test,
-):
-    """Delete the definition again after each test here, the way the seed module does.
-
-    ``seed_roadmap`` commits and the ``db_session`` fixture's teardown only rolls back, so without
-    this the seven phases, their thirty-three materials and the Genuine Student source stay in the
-    shared development database for the rest of the run. ``tests/conftest.py`` removes the
-    definition once, before the session starts, precisely because two later modules hold values the
-    seed owns: ``test_roadmap_model.py`` inserts the keys ``selection`` and ``aca-transcript``, and
-    ``test_sources.py`` inserts the Genuine Student url, which is unique. This module is collected
-    before both of them, so seeding without cleaning up makes them fail on a unique violation for a
-    reason that has nothing to do with what they test — measured, not assumed:
-    ``test_roadmap_model.py::test_phase_and_material_round_trip`` goes red with
-    ``IntegrityError: duplicate key value violates unique constraint "roadmap_phases_pkey"``, and
-    only the fact that ``test_seed_roadmap.py`` happens to clear the definition before
-    ``test_sources.py`` is collected keeps the other one green.
-
-    The sweep itself lives in ``tests.conftest`` as a non-autouse fixture both seeding modules
-    request, because as an autouse fixture there it would also run for ``test_roadmap_model.py``
-    and delete the very rows that module asserts on. This wrapper exists only to make the sweep
-    autouse inside this module and to carry this module's reason for needing it; the session-scoped
-    fixture in ``tests/conftest.py`` restores the definition once the whole run is over.
-    """
 
 
 def test_returns_every_phase_and_material(require_db, db_session):

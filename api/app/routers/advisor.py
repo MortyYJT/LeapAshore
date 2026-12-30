@@ -28,7 +28,7 @@ import logging
 import re
 import time
 import uuid
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Annotated
 
@@ -321,6 +321,8 @@ class _Steps:
     def __init__(self) -> None:
         self._open: dict[str, tuple[float, str, str]] = {}  # id -> (started, kind, name)
         self.turn = uuid.uuid4().hex[:8]
+        self.wrote_something = False
+        self.paused = False
 
     def own(self, part: str) -> str:
         """An id for a step that is not a tool call; unique in the conversation."""
@@ -360,6 +362,147 @@ class _Steps:
     def close_all(self, status: str, result: str) -> list[str]:
         return [self.finish(step_id, status, result) for step_id in list(self._open)]
 
+    def begin(self, resumed: Resumed | None) -> Iterator[str]:
+        if resumed is None:
+            yield self.start(self.own("intent"), steps.INTENT, "classify_intent")
+        else:
+            # The paused step runs again from its top (`interrupt` re-enters the tool), so every call
+            # it left unanswered is answered in this stream.
+            for call in resumed.calls:
+                if call["id"] != resumed.asked:
+                    yield self.resume(call["id"], steps.TOOL, call["name"])
+                elif resumed.approved:
+                    yield self.start(f"{call['id']}:write", steps.TOOL, call["name"], title=steps.WRITE_TITLE, write=True)
+
+    def confirmations(self, update) -> Iterator[str]:
+        self.paused = True
+        waiting = [{"id": i, "name": n} for i, n in self.open_tools()]
+        for item in update:
+            question = item.value if isinstance(item.value, dict) else {"summary": str(item.value)}
+            asked = _asking_call(waiting, question)
+            if asked:
+                yield self.finish(asked, steps.WAITING, steps.WAITING_FOR_ANSWER)
+            # `type` last: the interrupt payload carries its own `type`, which must not
+            # replace the event type the client switches on. `base` stays on the server:
+            # the answer reads it back from the paused turn (`_resume_value`).
+            tied = {"stepId": asked} if asked else {}
+            shown = {k: v for k, v in question.items() if k != "base"}
+            yield _event({**shown, "kind": question.get("type"), "id": item.id, **tied, "type": "confirm"})
+        # A call made beside the one that asked has not answered either: the step is
+        # run again, whole, once the applicant has.
+        for step_id, _ in self.open_tools():
+            yield self.finish(step_id, steps.WAITING)
+
+    def tool_results(self, update, resumed: Resumed | None) -> Iterator[str]:
+        for message in (update or {}).get("messages", []):
+            if not isinstance(message, ToolMessage):
+                continue
+            self.wrote_something = self.wrote_something or wrote(message)
+            call_id = message.tool_call_id
+            name = message.name or self.name_of(call_id) or self.name_of(f"{call_id}:write") or ""
+            outcome = steps.call_result(name, message)
+            if resumed is not None and call_id == resumed.asked:
+                if resumed.approved:
+                    yield self.finish(call_id, steps.DONE, steps.CONFIRMED)
+                    yield self.end(f"{call_id}:write", outcome)
+                else:
+                    yield self.finish(call_id, outcome.status, outcome.result)
+            else:
+                yield self.end(call_id, outcome)
+
+    def evidence(self, node: str, update: dict) -> Iterator[str]:
+        retrieval, check = self.own("retrieval"), self.own("check")
+        if node == "classify_intent":
+            route = (update.get("trace") or {}).get("route")
+            yield self.finish(self.own("intent"), steps.DONE, steps.intent_result(update["intent"], route))
+            yield _event({"type": "intent", "intent": update["intent"], "confidence": update["intent_confidence"]})
+            if route in ("requirements", "passages"):
+                yield self.start(retrieval, steps.RETRIEVAL, f"retrieve_{route}")
+        elif node == "retrieve_requirements":
+            yield self.end(retrieval, steps.requirements_result(update))
+            yield _citations(bool(update.get("evidence_strong")), update.get("citations", []))
+        elif node == "retrieve_passages":
+            yield self.end(retrieval, steps.passages_result(update))
+            if update.get("evidence_strong"):
+                yield self.start(check, steps.RETRIEVAL, "answer_passages")
+            else:
+                yield _citations(False, [])
+        elif node == "answer_passages":
+            yield self.end(check, steps.check_result(update))
+            # Only publish the answer after every quotation has been checked.
+            citations = update.get("citations", [])
+            yield _citations(bool(citations), citations)
+            yield _event({"type": "token", "text": update["messages"][0].content})
+        elif node == "refuse":
+            yield _event({"type": "token", "text": update["messages"][0].content})
+
+    async def updates(self, data: dict, config: dict, resumed: Resumed | None) -> AsyncIterator[str]:
+        """Preserve node order, including tools started beside an interrupted call."""
+        for node, update in data.items():
+            if node == "main_agent":
+                msg = update["messages"][-1]
+                if isinstance(msg, AIMessage) and msg.tool_calls:
+                    for call in msg.tool_calls:
+                        args = call.get("args") or {}
+                        # The model names things by their ids; the applicant reads what they are.
+                        named = await asyncio.to_thread(_named, config["configurable"]["client_id"], args) if args else {}
+                        yield self.start(
+                            call["id"], steps.TOOL, call["name"],
+                            args=steps.call_args(call["name"], args, named=named),
+                            write=call["name"] in steps.WRITES_DIRECTLY,
+                        )
+                        yield _event({"type": "tool", "name": call["name"]})
+                continue
+            if node == "__interrupt__":
+                events = self.confirmations(update)
+            elif node == "tools":
+                events = self.tool_results(update, resumed)
+            else:
+                events = self.evidence(node, update)
+            for event in events:
+                yield event
+
+
+def _citations(passed: bool, citations: list) -> str:
+    return _event({"type": "citations", "gate": "pass" if passed else "refuse", "citations": citations})
+
+
+def _visible_token(chunk, meta: dict) -> bool:
+    return (meta.get("langgraph_node") == "main_agent" and isinstance(chunk, AIMessageChunk)
+            and isinstance(chunk.content, str) and bool(chunk.content))
+
+
+def _stream_failure(error: Exception, wrote_something: bool) -> str:
+    own = model_key.current()
+    if own is not None:
+        # On the applicant's key the fault is told apart from ours, and the log gets the kind of
+        # error only: a provider's error body may repeat the key it was sent.
+        failed = model_key.failure(error, own.provider)
+        saved = SAVED_BEFORE_OUTAGE if wrote_something else ""
+        if failed is not None:
+            logger.warning("advisor turn on an applicant's key failed: %s (%s)", failed.code, model_key.kinds(error))
+            return _event({"type": "error", "code": failed.code, "message": failed.message + saved})
+        else:
+            logger.error("advisor stream failed on an applicant's key: %s\n%s",
+                         model_key.kinds(error), model_key.frames(error))
+            return _event({"type": "error", "code": "advisor_failed", "message": FAILED})
+    elif kind := outage(error):
+        # Expected while the provider is down (an account out of money answers every call with 402):
+        # one line, no traceback per turn.
+        logger.warning("advisor model unavailable: %s: %s", type(error).__name__, str(error)[:300])
+        if kind == ACCOUNT:
+            # The site's account refused for money: every turn fails until someone tops it up.
+            # Not awaited: the applicant's error event must not wait for the alert's mail.
+            _background(asyncio.to_thread(
+                alerts.alert, "model_account",
+                f"顾问的模型账户拒绝了请求（{type(error).__name__}），充值前每一轮都会失败。",
+            ))
+        message = UNAVAILABLE + (SAVED_BEFORE_OUTAGE if wrote_something else "")
+        return _event({"type": "error", "code": "model_unavailable", "message": message})
+    else:
+        logger.exception("advisor stream failed")
+        return _event({"type": "error", "code": "advisor_failed", "message": FAILED})
+
 
 async def _stream(graph_input, config: dict, resumed: Resumed | None = None) -> AsyncIterator[str]:
     if not model_configured() and model_key.current() is None:
@@ -368,20 +511,9 @@ async def _stream(graph_input, config: dict, resumed: Resumed | None = None) -> 
         return
     thread = config["configurable"]["thread_id"]
     run = _Steps()
-    retrieval, check = run.own("retrieval"), run.own("check")
-    wrote_something = False
-    paused = False
     try:
-        if resumed is None:
-            yield run.start(run.own("intent"), steps.INTENT, "classify_intent")
-        else:
-            # The paused step runs again from its top (`interrupt` re-enters the tool), so every call
-            # it left unanswered is answered in this stream.
-            for call in resumed.calls:
-                if call["id"] != resumed.asked:
-                    yield run.resume(call["id"], steps.TOOL, call["name"])
-                elif resumed.approved:
-                    yield run.start(f"{call['id']}:write", steps.TOOL, call["name"], title=steps.WRITE_TITLE, write=True)
+        for event in run.begin(resumed):
+            yield event
         # `durability="sync"`: each step's checkpoint is saved before the next step starts, so a process
         # that dies after a confirmed write leaves the thread past that write (openspec
         # advisor-persistence D4).
@@ -390,137 +522,22 @@ async def _stream(graph_input, config: dict, resumed: Resumed | None = None) -> 
         ):
             if mode == "messages":
                 chunk, meta = data
-                if (
-                    meta.get("langgraph_node") == "main_agent"
-                    and isinstance(chunk, AIMessageChunk)
-                    and isinstance(chunk.content, str)
-                    and chunk.content
-                ):
+                if _visible_token(chunk, meta):
                     yield _event({"type": "token", "text": chunk.content})
-                continue
-            for node, update in data.items():
-                if node == "__interrupt__":
-                    paused = True
-                    waiting = run.open_tools()
-                    for item in update:
-                        question = item.value if isinstance(item.value, dict) else {"summary": str(item.value)}
-                        asked = _asking_call([{"id": i, "name": n} for i, n in waiting], question)
-                        if asked:
-                            yield run.finish(asked, steps.WAITING, steps.WAITING_FOR_ANSWER)
-                        # `type` last: the interrupt payload carries its own `type`, which must not
-                        # replace the event type the client switches on. `base` stays on the server:
-                        # the answer reads it back from the paused turn (`_resume_value`).
-                        tied = {"stepId": asked} if asked else {}
-                        shown = {k: v for k, v in question.items() if k != "base"}
-                        yield _event({**shown, "kind": question.get("type"), "id": item.id, **tied, "type": "confirm"})
-                    # A call made beside the one that asked has not answered either: the step is
-                    # run again, whole, once the applicant has.
-                    for step_id, _ in run.open_tools():
-                        yield run.finish(step_id, steps.WAITING)
-                elif node == "classify_intent":
-                    route = (update.get("trace") or {}).get("route")
-                    yield run.finish(run.own("intent"), steps.DONE, steps.intent_result(update["intent"], route))
-                    yield _event(
-                        {"type": "intent", "intent": update["intent"], "confidence": update["intent_confidence"]}
-                    )
-                    if route == "requirements":
-                        yield run.start(retrieval, steps.RETRIEVAL, "retrieve_requirements")
-                    elif route == "passages":
-                        yield run.start(retrieval, steps.RETRIEVAL, "retrieve_passages")
-                elif node == "retrieve_requirements":
-                    yield run.end(retrieval, steps.requirements_result(update))
-                    yield _event(
-                        {
-                            "type": "citations",
-                            "gate": "pass" if update.get("evidence_strong") else "refuse",
-                            "citations": update.get("citations", []),
-                        }
-                    )
-                elif node == "retrieve_passages":
-                    yield run.end(retrieval, steps.passages_result(update))
-                    if update.get("evidence_strong"):
-                        yield run.start(check, steps.RETRIEVAL, "answer_passages")
-                    else:
-                        yield _event({"type": "citations", "gate": "refuse", "citations": []})
-                elif node == "answer_passages":
-                    yield run.end(check, steps.check_result(update))
-                    # Sent whole once every quote has been checked (openspec snapshot-rag D9).
-                    yield _event({
-                        "type": "citations",
-                        "gate": "pass" if update.get("citations") else "refuse",
-                        "citations": update.get("citations", []),
-                    })
-                    yield _event({"type": "token", "text": update["messages"][0].content})
-                elif node == "refuse":
-                    yield _event({"type": "token", "text": update["messages"][0].content})
-                elif node == "tools":
-                    for message in (update or {}).get("messages", []):
-                        if not isinstance(message, ToolMessage):
-                            continue
-                        wrote_something = wrote_something or wrote(message)
-                        call_id = message.tool_call_id
-                        name = message.name or run.name_of(call_id) or run.name_of(f"{call_id}:write") or ""
-                        outcome = steps.call_result(name, message)
-                        if resumed is not None and call_id == resumed.asked:
-                            if resumed.approved:
-                                yield run.finish(call_id, steps.DONE, steps.CONFIRMED)
-                                yield run.end(f"{call_id}:write", outcome)
-                            else:
-                                yield run.finish(call_id, outcome.status, outcome.result)
-                        else:
-                            yield run.end(call_id, outcome)
-                elif node == "main_agent":
-                    msg = update["messages"][-1]
-                    if isinstance(msg, AIMessage) and msg.tool_calls:
-                        for call in msg.tool_calls:
-                            args = call.get("args") or {}
-                            # The model names things by their ids; the applicant reads what they are.
-                            named = await asyncio.to_thread(_named, config["configurable"]["client_id"], args) if args else {}
-                            yield run.start(
-                                call["id"], steps.TOOL, call["name"],
-                                args=steps.call_args(call["name"], args, named=named),
-                                write=call["name"] in steps.WRITES_DIRECTLY,
-                            )
-                            yield _event({"type": "tool", "name": call["name"]})
+            else:
+                async for event in run.updates(data, config, resumed):
+                    yield event
     except Exception as error:  # noqa: BLE001 - the stream must close with an error event, not hang
         for event in run.close_all(steps.FAILED, steps.INTERRUPTED):
             yield event
-        own = model_key.current()
-        if own is not None:
-            # On the applicant's key the fault is told apart from ours, and the log gets the kind of
-            # error only: a provider's error body may repeat the key it was sent.
-            failed = model_key.failure(error, own.provider)
-            saved = SAVED_BEFORE_OUTAGE if wrote_something else ""
-            if failed is not None:
-                logger.warning("advisor turn on an applicant's key failed: %s (%s)", failed.code, model_key.kinds(error))
-                yield _event({"type": "error", "code": failed.code, "message": failed.message + saved})
-            else:
-                logger.error("advisor stream failed on an applicant's key: %s\n%s",
-                             model_key.kinds(error), model_key.frames(error))
-                yield _event({"type": "error", "code": "advisor_failed", "message": FAILED})
-        elif kind := outage(error):
-            # Expected while the provider is down (an account out of money answers every call with 402):
-            # one line, no traceback per turn.
-            logger.warning("advisor model unavailable: %s: %s", type(error).__name__, str(error)[:300])
-            if kind == ACCOUNT:
-                # The site's account refused for money: every turn fails until someone tops it up.
-                # Not awaited: the applicant's error event must not wait for the alert's mail.
-                _background(asyncio.to_thread(
-                    alerts.alert, "model_account",
-                    f"顾问的模型账户拒绝了请求（{type(error).__name__}），充值前每一轮都会失败。",
-                ))
-            message = UNAVAILABLE + (SAVED_BEFORE_OUTAGE if wrote_something else "")
-            yield _event({"type": "error", "code": "model_unavailable", "message": message})
-        else:
-            logger.exception("advisor stream failed")
-            yield _event({"type": "error", "code": "advisor_failed", "message": FAILED})
+        yield _stream_failure(error, run.wrote_something)
     else:
         if halt.requested(thread):
             # Asked to stop: the graph ended at its next edge. A tool the model had asked for was not run.
             for event in run.close_all(steps.STOPPED, steps.HALTED):
                 yield event
-            yield _event({"type": "stopped", "wrote": wrote_something})
-        elif not paused:
+            yield _event({"type": "stopped", "wrote": run.wrote_something})
+        elif not run.paused:
             # Only the step cap leaves a call open at a normal end (`graph.should_continue`).
             for event in run.close_all(steps.STOPPED, steps.OUT_OF_STEPS):
                 yield event

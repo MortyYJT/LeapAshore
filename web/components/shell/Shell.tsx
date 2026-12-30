@@ -3,11 +3,11 @@ import Link from "next/link";
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { useAdvisorDock } from "@/components/advisor/AdvisorProvider";
-import { Dock } from "@/components/advisor/Dock";
+import { Advisor } from "@/components/advisor/Advisor";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { activeRecord } from "@/lib/application-records";
 import { beijingToday } from "@/lib/deadlines";
-import { isAdvisorRoute, isNavCurrent, routeShape } from "@/lib/navigation";
+import { NAV_LINKS as links, isAdvisorRoute, isNavCurrent, routeShape } from "@/lib/navigation";
 import { overviewOf, programOf, type OverviewRow } from "@/lib/overview";
 
 import { AddProgramToast } from "./AddProgram";
@@ -19,16 +19,7 @@ import { useNavigation } from "./Navigation";
 import { RouteSkeleton } from "./RouteSkeleton";
 import { UserCenter } from "./UserCenter";
 
-/** The same six destinations are available from the phone's tab bar. */
-const links: { label: string; short: string; href: string; icon: IconName }[] = [
-  { label: "AI 顾问", short: "顾问", href: "/advisor", icon: "advisor" },
-  { label: "总览", short: "总览", href: "/overview", icon: "overview" },
-  { label: "我的申请", short: "申请", href: "/applications", icon: "applications" },
-  { label: "材料", short: "材料", href: "/materials", icon: "materials" },
-  { label: "申请路线图", short: "路线图", href: "/roadmap", icon: "roadmap" },
-  { label: "学校库", short: "学校库", href: "/schools", icon: "schools" },
-];
-
+/** Search also reaches the profile outside the rail and phone tabs. */
 const searchable: { label: string; href: string; icon: IconName }[] = [
   ...links,
   { label: "申请背景与资料", href: "/me", icon: "profile" },
@@ -215,7 +206,11 @@ export function Shell({ children }: { children: ReactNode }) {
           {children}
         </div>
       </div>
-      {hasDock && <Dock />}
+      {hasDock && (
+        <aside className="dock" id="advisor-dock" aria-label="顾问" inert={!dock.open}>
+          <Advisor variant="dock" />
+        </aside>
+      )}
       <AddProgramToast />
       <dialog
         className="dialog workspace-search-dialog"

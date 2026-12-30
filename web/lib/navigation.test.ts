@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { NAV_HREFS, clickDestination, clickQuery, isNavCurrent, pushDestination, pushQuery, routeShape, type LinkClick } from "./navigation.ts";
+import { NAV_LINKS, clickDestination, clickQuery, isNavCurrent, pushDestination, pushQuery, routeShape, type LinkClick } from "./navigation.ts";
 
 const HERE = { origin: "https://app.example", pathname: "/" };
 const click = (href: string, over: Partial<LinkClick> = {}): LinkClick => ({
@@ -14,10 +14,15 @@ const click = (href: string, over: Partial<LinkClick> = {}): LinkClick => ({
   defaultPrevented: true,
   ...over,
 });
-const current = (pathname: string) => NAV_HREFS.filter((href) => isNavCurrent(href, pathname));
+const hrefs = NAV_LINKS.map((link) => link.href);
+const current = (pathname: string) => hrefs.filter((href) => isNavCurrent(href, pathname));
 
 test("each top-level route marks exactly its own rail entry", () => {
-  for (const href of NAV_HREFS) assert.deepEqual(current(href), [href]);
+  assert.equal(new Set(hrefs).size, 6);
+  for (const href of hrefs) {
+    assert.ok(routeShape(href), href);
+    assert.deepEqual(current(href), [href]);
+  }
 });
 
 test("the launch route opens the advisor, and the timeline keeps its own entry", () => {

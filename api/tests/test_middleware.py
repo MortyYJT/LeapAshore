@@ -1,14 +1,15 @@
-"""The body limit that has to run before anything reads the body.
-
-The point of this middleware is not the status code — the upload service also refuses an oversize
-file — but *when* it refuses. Starlette spools a multipart body to a temporary file before an endpoint
-runs, so an endpoint-level limit still lets the whole request land on disk first. These tests assert
-the wrapped application is never entered at all.
-"""
+"""Request size checks, request IDs and error responses."""
 
 import asyncio
+import logging
 
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.main import app as real_app
 from app.middleware import BodySizeLimitMiddleware
+from app.telemetry import request_id
 
 
 def drive(*, method: str, path: str, headers: list[tuple[bytes, bytes]], max_bytes: int = 10):
@@ -38,50 +39,42 @@ def drive(*, method: str, path: str, headers: list[tuple[bytes, bytes]], max_byt
     return reached, messages
 
 
-def test_a_declared_oversize_body_never_reaches_the_app():
-    reached, messages = drive(
-        method="POST",
-        path="/api/documents",
-        headers=[(b"content-length", b"11")],
-    )
-
-    assert reached == [], "the body was read before it was refused"
-    assert messages[0]["status"] == 413
-
-
-def test_a_body_within_the_limit_is_left_alone():
-    reached, messages = drive(
-        method="POST",
-        path="/api/documents",
-        headers=[(b"content-length", b"10")],
-    )
-
-    assert reached == ["/api/documents"]
-    assert messages[0]["status"] == 200
+@pytest.mark.parametrize("method,path,length,expected", [
+    ("POST", "/api/documents", 11, 413),
+    ("POST", "/api/documents", 10, 200),
+    ("POST", "/api/documents", None, 200),  # The upload service counts chunked bodies.
+    ("POST", "/api/applications", 1 << 30, 200),
+    ("GET", "/api/documents", 1 << 30, 200),
+])
+def test_declared_size_checked_before_the_app_reads_the_body(method, path, length, expected):
+    headers = [] if length is None else [(b"content-length", str(length).encode())]
+    reached, messages = drive(method=method, path=path, headers=headers)
+    assert reached == ([] if expected == 413 else [path])
+    assert messages[0]["status"] == expected
 
 
-def test_another_path_is_left_alone():
-    reached, _ = drive(
-        method="POST",
-        path="/api/applications",
-        headers=[(b"content-length", str(1 << 30).encode())],
-    )
-
-    assert reached == ["/api/applications"]
-
-
-def test_a_request_without_a_declared_length_is_left_alone():
-    """A chunked body declares no length; the counting copy in the service is what bounds it."""
-    reached, _ = drive(method="POST", path="/api/documents", headers=[])
-
-    assert reached == ["/api/documents"]
+def test_every_response_carries_an_id_and_a_good_incoming_one_is_kept():
+    # Not a context manager: that would run the app's shutdown, which closes the shared checkpointer.
+    client = TestClient(real_app)
+    made = client.get("/api/health").headers["X-Request-ID"]
+    kept = client.get("/api/health", headers={"X-Request-ID": "proxy-abc12345"}).headers["X-Request-ID"]
+    replaced = client.get("/api/health", headers={"X-Request-ID": "bad id\n"}).headers["X-Request-ID"]
+    assert len(made) == 16 and kept == "proxy-abc12345" and replaced != "bad id\n"
 
 
-def test_a_get_is_left_alone():
-    reached, _ = drive(
-        method="GET",
-        path="/api/documents",
-        headers=[(b"content-length", str(1 << 30).encode())],
-    )
+def test_an_unhandled_error_answers_500_with_the_id_and_logs_it(caplog):
+    request_id.install()
+    app = FastAPI()
 
-    assert reached == ["/api/documents"]
+    @app.get("/boom")
+    def boom():
+        raise RuntimeError("boom")
+
+    app.add_middleware(request_id.RequestIdMiddleware)
+    with caplog.at_level(logging.ERROR, logger="app.telemetry.request_id"):
+        with TestClient(app, raise_server_exceptions=False) as client:
+            response = client.get("/boom")
+    assert response.status_code == 500
+    rid = response.headers["X-Request-ID"]
+    record = next(r for r in caplog.records if r.name == "app.telemetry.request_id")
+    assert record.request_id == rid and record.exc_info

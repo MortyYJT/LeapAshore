@@ -1,55 +1,21 @@
-# Session handoff
+# LeapAshore 交接
 
-只写当前状态。历史在 git 里：11-19 到 11-24 的逐次发布见本文件在 `d5887a0` 的版本，更早的见标签 `archive/handoff-3e77448`、`archive/handoff-ea27c68`。决定见 `note/decisions.md`，数字见 `docs/measurements.md`，运维见 `docs/deploy.md`。
+## 工程整改 · 2026-12-31
 
-## 2026-12-30 · 顾问首页与总览
+[#140](https://github.com/MortyYJT/LeapAshore/pull/140) 隔离测试数据，补查换号和跨设备更新冲突，拆分顾问事件与采集处理。复查时用[本地命令](../README.md#checks)和[测量记录](../docs/measurements.md#isolated-product-verification-pr-140)，按提交核对[主线检查](https://github.com/MortyYJT/LeapAshore/actions/workflows/ci.yml?query=branch%3Amain)和[部署记录](https://github.com/MortyYJT/LeapAshore/actions/workflows/deploy.yml)。Web 的选校提交会附带账号 ID，一起发布或回退 Web 与 API。
 
-Web 的 `/` 和 `/advisor` 都进入 AI 顾问，`/overview` 提供完整时间表。未登录可查校或查看示例。已有申请时优先展示 14 天内的待办，支持直达指定申请的材料清单。勾选材料不改变提交状态。人工核验与个人申请的权限保持分离。部署状态以 GitHub Actions 为准。
+## 整改前的主线基准 · 2026-12-30
 
-Mac 源码、构建工具、原生测试均在本仓库的 `macos/LeapAshore`。在根目录运行 `make mac-install` 会替换桌面的正式应用。安装前先退出已有客户端。版本号与源码提交可在应用的 Info.plist 核对。详见[客户端说明](../docs/mac.md)。
+[主线快照 8edde3a](https://github.com/MortyYJT/LeapAshore/commit/8edde3a8749094fdd57ab226812325ce48a54347)包含 [#137 账号访问](https://github.com/MortyYJT/LeapAshore/pull/137)和 [#139 顾问首页与原生客户端](https://github.com/MortyYJT/LeapAshore/pull/139)。Web 的 `/`、`/advisor` 和 Mac 默认进入顾问，`/overview` 保留完整时间表。勾选材料不改变申请状态，个人确认不改变学校来源的人工核验状态。
 
-CUP 在[独立仓库](https://github.com/MortyYJT/computer-use-pro)开发和测试。当前 Web 和 Mac 均未接入桌面任务。材料复查和新一轮采集保留在各自的分支。
+- **发布证据**　该提交有 [CI 回执](https://github.com/MortyYJT/LeapAshore/actions/runs/52770952442)和[自动部署回执](https://github.com/MortyYJT/LeapAshore/actions/runs/52772495119)。当次只更新 Web，API 保持在 [67d0080](https://github.com/MortyYJT/LeapAshore/commit/67d0080d58577ebcb020897c5e510e28e65a700f)。运行版本以部署记录和服务器上的 `deploy/.cd-deployed` 为准。账号实测、回滚演练与 Mac 安装需单独举证。
+- **本机客户端**　构建、测试和安装分开，见[Mac 指南](../docs/mac.md)。[CUP](https://github.com/MortyYJT/computer-use-pro) 在独立仓库做实验。Web 与正式 Mac 客户端均未接入桌面任务。
+- **未合入的材料工作**　原分支已归档。复查见[标签](https://github.com/MortyYJT/LeapAshore/tree/archive/a1-material-review-5f793c7)和[提交 5f793c7](https://github.com/MortyYJT/LeapAshore/commit/5f793c7745b050a4a9caffa2134851d039607afa)，采集见[标签](https://github.com/MortyYJT/LeapAshore/tree/archive/materials-wave-1-561d49f)和[提交 561d49f](https://github.com/MortyYJT/LeapAshore/commit/561d49f471a6c6f62aa1c19fe4dbd2d13f1ef1f1)。恢复时对照最新主线逐文件核查，尤其是 Imperial、MIT、Stanford 的材料。历史批次不能计入主线覆盖率。
 
-## 历史生产记录（2026-12-06）
+## 接续工作
 
-- 地址 https://leapashore.mortyyjt.site 。api 镜像为 `main` 的 `e6f32c7`（PR #135，只多了评估文件，应用代码同 #133），Alembic `d4b6e8f0a2c1`。登录模式开启。
-- **部署已经自动化（PR #130）**：`main` 上 CI 通过后，GitHub 构建镜像推 GHCR，服务器按 digest 拉取切换；改 api 时先备份数据库，健康检查不过自动回滚。手动重部署或回退：Actions → Deploy → Run workflow。细节、退出码、手动回滚见 `docs/deploy.md`「Continuous deployment」。服务器 `deploy/.cd-deployed` 记着每个镜像的部署提交。
-- 已经走过的 CD 部署：#131（只 web）、#132（api+web，含迁移和备份 `~/db-backup-20261202-004148-pre-cd-c566b76.sql.gz`）、#133（api+web，含迁移）、#135（只 api，备份 `~/db-backup-20261206-023742-pre-cd-e6f32c7.sql.gz`）。全部成功，没有触发过回滚。
-- 可观测性（PR #132）：顾问每轮一行 `advisor_runs`（不含内容）、请求 id、`/admin` 的「运行状况」、告警邮件、GitHub 定时探活。Langfuse 代码已上线但**关着**（没有 key）；告警邮件**没配地址**，目前只写日志和管理页。
-- 服务器 Caddyfile 里有 Melbourne Marketplace 的站点块，仓库已同步；CD 发现服务器的 `deploy/` 和仓库不一致会停下，要人工同步。
+[任务清单](../TASKS.md)区分已验收与待核对的事项。后端测试不得连接日常开发库，走查使用临时库和合成核验样本。另查学校真实原文时，需要匹配版本的快照与分块。[本地检查](../README.md#checks)和[运维手册](../docs/deploy.md)分别说明准备方式。学校快照、批次草稿和原始报告只在本机，勿提交。
 
-## 进行中
+留出集标签和复核均由模型完成。`h-multi-step-03` 的标签有误，报告沿用原标签。记忆评估的 `CHANGE_MARKERS` 含「现在」「最新」，仍有将旧值误判为新值的风险。复测时保留原记录并标明新口径。
 
-- **留出集评估已合并（PR #135）**：检索分场景（`hybrid` 跨语言 0.438→0.735、口语模糊 0.285→0.650、复杂多条件 0.622→0.747、精确名对照 0.751→0.761）、工具选择留出集（PR #106 前 52/84，现在 82–83/84）、记忆保留（同等预算滑动窗口 27.3%、分层 97.0%）。数字在 `docs/measurements.md`，做法在 decisions 12-05、12-06。测试只回放记录，不连库、不调模型。
-  - 待 MortyYJT：新写的 40 道检索题、84 道工具题和记忆保留的对话/探针/复核都是模型做的、没人复核；`h-multi-step-03` 的标签事后看是错的（数字照原标签报）。
-  - 审查留下的低优先级问题：`api/evals/memory_retention.py` 的 `CHANGE_MARKERS` 含「现在」「最新」，把旧值说成现在的回答可能被判对；三次记录里没有出现，数字不受影响。
-- **#111 材料提取（热门专业 × QS 前 200，共 2,113 个项目）**：工具已上线（PR #133：PDF 转文字、`targets --hot`、`links`、`accept --unread`）。第一波在分支 `claude/materials-wave-1`（已推送，未开 PR）：读完 77 个（原有 19 + 新增 58）。batch-002 剩 4 个、batch-003 剩 30 个，读的子代理因用量上限停了。批次文件和报告在本机 `api/var/work/materials/waves/`。实测每个项目约 5–6k token、每批 3–5 分钟；全部 73 批估计约 1,200 万 token。
-  - 下一步：补完 002/003 → 新上下文审查 → `make verify` → PR → 合并后在生产 `importer --materials-only` 导入（见 deploy.md「Import extracted materials」）→ 下一波。
-  - 读者报告里拿不准的约定（视频类陈述、Imperial 商学院 3 个 404 链接标了 `--unread` 等）在各 batch 报告里，合 PR 前汇总进 decisions。
-- **#109 剩余页面改线路图设计**：没开始。起点是本地分支 `claude/routes-line-map`，先 `git rebase --onto origin/main e6a949d claude/routes-line-map`。
-
-## 待 MortyYJT
-
-- 告警邮箱：服务器 `deploy/.env` 加 `ALERT_EMAIL=…`，再 `up -d --force-recreate --no-deps api worker beat`。
-- Langfuse：key 和区域（EU/US），填 `LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY`、（US 时）`LANGFUSE_BASE_URL`。
-- 登录一次后给自己管理员权限：api 容器里 `python -m app.roles grant <登录邮箱>`，才能看 `/admin`。
-- #112 的学校简称表（`web/lib/school-abbreviations.ts`，二选一的几处列在 decisions 12-02）。
-- #112 里要本人登录才能做的线上检查（顾问改申请、两台设备冲突、手机安装、收到提醒邮件、自带密钥）。
-- 历次待复核项：顾问记忆预算、提醒每日上限 1 / 补发 2 天 / 重试 4 次、告警阈值（10 个 5xx / 5 分钟）。
-
-## 本地
-
-- 只有 `leapashore/` 一个文件夹（评估工作树已在 #135 合并后删除）；本地分支 `main`、`claude/routes-line-map`、`claude/materials-wave-1`，以及本 PR 的分支。
-- 本地库 `leapashore_evalresume`：`leapashore_evalci`（9,744 个项目、全部有 bge-m3 向量）的副本，迁移到当前 head，两项留出集评估都在它上面跑。`interview-prep/` 只在本机（`.git/info/exclude`）。
-- `api/var/`（快照约 3G、提取草稿、批次报告）不进 git。
-
-## 坑
-
-- 评估标签里的正则，`(?i)` 必须放在最前面：放在中间时 Python 3.11+ 只在打分那一刻报错，钱已经花了（12-05 丢了 0.55 元）。原集 `manual-add-05` 也有这个问题，还没触发。
-- `tests/test_model_key.py` 的 503 用例在整套后端单测里偶发失败（redis-py `AttributeError: 'list' object has no attribute 'get'`，共享本地 Redis），单独重跑通过。
-- 本机 shell 导出了 `NODE_ENV`、`NODE_DEBUG`，构建前 unset。Docker Desktop 会自己停，测试前看 `docker ps`。
-- `make api-dev-bg` 不要接管道（会挂住）；从某个后台 shell 启动的 uvicorn 会随那个 shell 被停掉。
-- 测试里 `with TestClient(app)` 会跑应用的关闭钩子，关掉共享的顾问 checkpointer，后面的测试会挂；不要用上下文管理器。
-- 走查偶发「AdminPage cannot have a negative time stamp」是 dev server 跑久了，重启 web dev server 再跑。走查生成的编号截图位于 `docs/screenshots/`，由 Git 忽略。
-- 对服务器连续 SSH 会被断，间隔 160 秒以上；CD 的部署在服务器上脱离会话运行，断线后用 `result` 取结果。
-- 子代理共用用户的用量上限：一次并行开 4 个 Opus 读者，约 10 分钟内就会碰到 5 小时上限。
+[产品决定](decisions.md) · [测量与限制](../docs/measurements.md) · [历次发布、批次进度与排查笔记](https://github.com/MortyYJT/LeapAshore/blob/8edde3a8749094fdd57ab226812325ce48a54347/note/handoff.md)

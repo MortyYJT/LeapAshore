@@ -9,7 +9,7 @@ import XCTest
             guard let number = env["LEAP_TEST_PORT"], let port = UInt16(number),
                 let root = env["LEAP_TEST_ASSETS"], let mail = env["LEAP_TEST_MAIL"]
             else {
-                throw XCTSkip("Use the synthetic reviewer created by Tools/check-desktop.py.")
+                throw XCTSkip("Use make mac-test for the temporary API fixtures")
             }
             let domain = "desktop.reviewer." + UUID().uuidString
             let prefs = try XCTUnwrap(UserDefaults(suiteName: domain))

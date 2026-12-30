@@ -27,7 +27,7 @@
 // spelling is `web/lib/roadmap-response.fixture.json` — a captured `GET /api/roadmap` body — which
 // `roadmap-source.test.ts` maps and compares field by field.
 
-import { toSourceStatus } from "./source-status.ts";
+import { toSourceStatus } from "./taxonomy.ts";
 import type { TaskRow } from "./roadmap-sync";
 import type { RoadmapDefinition, MaterialItem } from "./types";
 

@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, useLayoutEffect, useRef } from "react";
+import { useMemo, useState, useLayoutEffect, useRef } from "react";
 
-import { LoginPrompt, RequireAccount } from "@/components/auth/AuthProvider";
+import { LoginPrompt, RequireAccount, useAuth } from "@/components/auth/AuthProvider";
 import { TiersBody } from "@/components/shell/RouteSkeleton";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { Button, LoadingPanel, Notice } from "@/components/ui";
@@ -11,10 +11,10 @@ import { fetchAllPrograms, fetchProgramPage } from "@/lib/api";
 import { hasBasics, missingBasics, toApplicant } from "@/lib/assess";
 import { verifiedMark } from "@/lib/taxonomy";
 import { useCachedRead } from "@/lib/hooks/useCachedRead";
-import { useProfile } from "@/lib/hooks/useProfile";
+import { usePortfolio, useProfile } from "@/lib/hooks/useAccountResources";
 import { TIER_PROGRAMS_KEY } from "@/lib/resource-keys";
-import { usePortfolio } from "@/lib/hooks/usePortfolio";
-import { addToDraft, followSaved, readDraft, removeFromDraft, writeDraft } from "@/lib/portfolio-draft";
+import { toPortfolioProgram } from "@/lib/programs-source";
+import { addToDraft, draftOwner, followSaved, readDraft, removeFromDraft, writeDraft } from "@/lib/portfolio-draft";
 import {
   REACH_AVERAGE_SHORTFALL,
   REACH_IELTS_SHORTFALL,
@@ -44,14 +44,18 @@ const sign = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(Mat
  * four basics is asked to 先补信息 here.
  */
 export default function TiersPage() {
+  const { state, refresh } = useAuth();
+  const owner = draftOwner(state);
   return (
     <RequireAccount what="分档结果" fallback={<Page><LoginPrompt what="你的分档结果" /></Page>} pending={<Page><TiersBody /></Page>}>
-      <Tiers />
+      {owner ? <Tiers key={owner} owner={owner} /> : (
+        <Page><Notice error>暂时无法确认账号。<button className="btn btn-text" onClick={() => void refresh()}>重试</button></Notice></Page>
+      )}
     </RequireAccount>
   );
 }
 
-function Tiers() {
+function Tiers({ owner }: { owner: string }) {
   const profile = useProfile();
   const portfolio = usePortfolio();
   const [draft, setDraft] = useState<PortfolioItem[] | null>(null);
@@ -80,13 +84,13 @@ function Tiers() {
   useLayoutEffect(() => {
     const previous = lastSaved.current;
     lastSaved.current = portfolio.data;
-    setDraft((current) => followSaved(current, readDraft(sessionStorage), portfolio.data, portfolio.loading, previous));
-  }, [portfolio.loading, portfolio.data]);
+    setDraft((current) => followSaved(current, readDraft(sessionStorage, owner), portfolio.data, portfolio.loading, previous));
+  }, [owner, portfolio.loading, portfolio.data]);
 
   const update = (next: PortfolioItem[]) => {
     setDraft(next);
     // The saved portfolio is stated with the first write, as the base a later confirm is checked against.
-    writeDraft(sessionStorage, next, portfolio.data);
+    writeDraft(sessionStorage, next, portfolio.data, owner);
   };
 
   const tiered = useMemo(() => {
@@ -118,7 +122,7 @@ function Tiers() {
 
   const inDraft = (slug: string) => draft?.find((r) => r.programSlug === slug) ?? null;
   const add = (program: Program, tier: PortfolioTier, needsReview: boolean) =>
-    draft && update(addToDraft(draft, { programSlug: program.slug, program: { university: program.university, nameEn: program.name }, tier, needsReview }));
+    draft && update(addToDraft(draft, { programSlug: program.slug, program: toPortfolioProgram(program), tier, needsReview }));
   const remove = (program: Program) => draft && update(removeFromDraft(draft, program.slug));
   const applicant = toApplicant(profile.data);
 

@@ -3,12 +3,26 @@
 // those two pages and nothing reaches the server until the confirm action writes it whole. Leaving
 // without confirming changes nothing on the server, which is the spec's own scenario.
 
+import type { AuthState } from "./auth.ts";
 import type { PortfolioProgram } from "./programs-source.ts";
 import type { ApplicationStatus, PortfolioItem, PortfolioTier } from "./types.ts";
 
 export const DRAFT_KEY = "leapashore-portfolio-draft";
 /** The saved rows the stored draft was first made from; see `writeDraft`. */
 export const DRAFT_BASE_KEY = "leapashore-portfolio-draft-base";
+const DRAFT_OWNER_KEY = "leapashore-portfolio-draft-owner";
+
+/** Only an explicit no-login configuration is anonymous. An unanswered session is not a sign-out. */
+export function draftOwner(state: AuthState | null): string | null | undefined {
+  if (!state) return undefined;
+  if (state.account?.id) return `account:${state.account.id}`;
+  return state.authEnabled === false ? "anonymous" : null;
+}
+
+/** A different tab can end the session without clearing this tab's storage. Never adopt legacy rows. */
+export function discardForeignDraft(storage: Storage, owner: string | null | undefined): void {
+  if (owner !== undefined && (!owner || owner !== storage.getItem(DRAFT_OWNER_KEY))) clearDraft(storage);
+}
 
 /** One saved portfolio row as it was read: what `PUT /api/applications` takes in `base`. */
 export interface BaseRow {
@@ -119,7 +133,8 @@ function isItem(value: unknown): value is PortfolioItem {
 }
 
 /** The stored draft, or null when there is none or the stored copy cannot be read. */
-export function readDraft(storage: Storage): PortfolioItem[] | null {
+export function readDraft(storage: Storage, owner: string): PortfolioItem[] | null {
+  if (owner !== storage.getItem(DRAFT_OWNER_KEY)) return null;
   const raw = storage.getItem(DRAFT_KEY);
   if (raw === null) return null;
   try {
@@ -138,16 +153,19 @@ export function readDraft(storage: Storage): PortfolioItem[] | null {
  * draft outlives a page load, and a page that read the newer portfolio and then stated it as the
  * base would overwrite the other device's change without either side being told.
  */
-export function writeDraft(storage: Storage, draft: PortfolioItem[], saved?: PortfolioItem[] | null): void {
+export function writeDraft(storage: Storage, draft: PortfolioItem[], saved: PortfolioItem[] | null, owner: string): void {
+  discardForeignDraft(storage, owner);
+  storage.setItem(DRAFT_OWNER_KEY, owner);
   // A page whose read of the portfolio failed starts its draft from nothing, and says so: an empty
   // base is refused by the server when a portfolio does exist, where a base taken later from a fresh
   // read would let the draft replace it unseen.
-  if (storage.getItem(DRAFT_BASE_KEY) === null) writeDraftBase(storage, baseOf(saved ?? []));
+  if (storage.getItem(DRAFT_BASE_KEY) === null) writeDraftBase(storage, baseOf(saved ?? []), owner);
   storage.setItem(DRAFT_KEY, JSON.stringify(draft));
 }
 
 /** The saved rows the stored draft was made from, or null when that was never recorded. */
-export function readDraftBase(storage: Storage): BaseRow[] | null {
+export function readDraftBase(storage: Storage, owner: string): BaseRow[] | null {
+  if (owner !== storage.getItem(DRAFT_OWNER_KEY)) return null;
   const raw = storage.getItem(DRAFT_BASE_KEY);
   if (raw === null) return null;
   try {
@@ -162,13 +180,17 @@ export function readDraftBase(storage: Storage): BaseRow[] | null {
 }
 
 /** Restate the base, after a refused confirm showed the applicant the portfolio the server holds. */
-export function writeDraftBase(storage: Storage, base: BaseRow[]): void {
+export function writeDraftBase(storage: Storage, base: BaseRow[], owner: string): void {
+  if (owner !== storage.getItem(DRAFT_OWNER_KEY)) return;
   storage.setItem(DRAFT_BASE_KEY, JSON.stringify(base));
 }
 
-export function clearDraft(storage: Storage): void {
+/** Logout clears the entire tab. A late confirm must only clear the draft it belongs to. */
+export function clearDraft(storage: Storage, owner?: string): void {
+  if (owner !== undefined && owner !== storage.getItem(DRAFT_OWNER_KEY)) return;
   storage.removeItem(DRAFT_KEY);
   storage.removeItem(DRAFT_BASE_KEY);
+  storage.removeItem(DRAFT_OWNER_KEY);
 }
 
 /**

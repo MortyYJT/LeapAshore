@@ -64,11 +64,6 @@ export function Pill({ kind = "neutral", children }: { kind?: "neutral" | "sampl
   return <span className={`pill pill-${kind}`}>{children}</span>;
 }
 
-/** The PRD §7.7 rule 4 marker for any sample value still on screen. */
-export function Sample() {
-  return <Pill kind="sample">示例</Pill>;
-}
-
 export function Panel({
   label,
   className = "",

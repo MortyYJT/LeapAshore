@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
-import { AuthApiError, displayIdentity, updateIdentity } from "@/lib/auth";
+import { AuthApiError, displayIdentity, identityChanges, updateIdentity, type Account } from "@/lib/auth";
 import { toAvatarDataUrl } from "@/lib/avatar";
 import { useAuth } from "@/components/auth/AuthProvider";
 import {
@@ -45,78 +45,24 @@ const DEFAULTS: Preferences = {
 };
 
 export function UserCenter() {
-  const { state, ready, signOut, gated, openLogin, openPasswordSettings, refresh, applyIdentity } = useAuth();
+  const { state, ready, signOut, gated, openLogin, openPasswordSettings, refresh } = useAuth();
   const { mode: installMode, install } = useInstall();
   const [prefs, setPrefs] = useState(DEFAULTS);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState("profile");
   const [message, setMessage] = useState("");
-  const [uploading, setUploading] = useState(false);
   const [shown, setShown] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const file = useRef<HTMLInputElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
-  const key = `leapashore:preferences:${state?.account?.email ?? "browser"}`;
   const owner = state?.account ?? null;
+  const key = `leapashore:preferences:${owner?.email ?? "browser"}`;
   const saved = displayIdentity(owner, loadedKey === key ? prefs : DEFAULTS);
   const name = owner ? saved.name || "申请者" : "未登录";
-  const [draft, setDraft] = useState<{
-    id: string; profileVersion: number; name: string; avatar: string;
-  } | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [conflict, setConflict] = useState(false);
-  const editing = draft && owner && draft.id === owner.id ? draft : null;
-  const photo = editing?.avatar ?? saved.avatar;
-  const nickname = editing?.name ?? saved.name;
-  const busy = saving || uploading;
-  const editId = useRef(0);
-
-  useEffect(() => {
-    editId.current += 1;
-    setDraft(null);
-    setMessage("");
-    setConflict(false);
-  }, [owner?.id, shown]);
-
-  function edit(fields: {name?: string; avatar?: string}) {
-    if (!owner) return;
-    setMessage("");
-    setDraft({
-      id: owner.id, profileVersion: editing?.profileVersion ?? owner.profileVersion,
-      name: nickname, avatar: photo, ...fields,
-    });
-  }
-
-  async function save() {
-    if (!owner || busy) return;
-    const revision = editId.current;
-    setMessage("");
-    setSaving(true);
-    try {
-      const changes = {
-        ...(nickname.trim() !== (owner.displayName ?? "") || saved.localOnly ? {displayName: nickname.trim() || null} : {}),
-        ...(photo !== (owner.avatar ?? "") || saved.localOnly ? {avatar: photo || null} : {}),
-      };
-      if (!Object.keys(changes).length) { setDraft(null); return; }
-      const { account } = await updateIdentity(editing ?? owner, changes);
-      applyIdentity(account);
-      if (revision !== editId.current) return;
-      if (saved.localOnly) setPrefs((p) => ({ ...p, name: "", avatar: "" }));
-      setDraft(null);
-      setMessage("已同步");
-    } catch (e) {
-      if (revision !== editId.current) return;
-      if (e instanceof AuthApiError && e.status === 409) setConflict(true);
-      if (e instanceof AuthApiError && e.status === 401) void refresh();
-      setMessage(e instanceof AuthApiError ? e.message : "保存失败，请重试。");
-    } finally {
-      setSaving(false);
-    }
-  }
+  useEffect(() => setMessage(""), [owner?.id, shown]);
 
   useLayoutEffect(() => {
     const list = tabs.current;
@@ -225,48 +171,9 @@ export function UserCenter() {
   async function installApp() {
     if ((await install()) === "accepted") setMessage("已安装，可以从桌面或主屏幕打开。");
   }
-  async function upload(e: ChangeEvent<HTMLInputElement>) {
-    const selected = e.target.files?.[0];
-    e.target.value = "";
-    if (!selected) return;
-    if (
-      !["image/jpeg", "image/png", "image/webp"].includes(selected.type) ||
-      selected.size > 5 * 1024 * 1024
-    ) {
-      setMessage("请选择 5 MB 以内的 JPG、PNG 或 WebP 图片。");
-      return;
-    }
-    const revision = editId.current;
-    setUploading(true);
-    try {
-      const url = await toAvatarDataUrl(selected);
-      if (revision === editId.current) edit({ avatar: url });
-    } catch {
-      if (revision === editId.current) setMessage("图片读取失败。");
-    } finally {
-      setUploading(false);
-    }
-  }
-  function avatar(large = false) {
-    const image = large ? photo : saved.avatar;
-    return (
-      <span className={`uc-avatar${large ? " uc-avatar-large" : ""}`}>
-        {image ? (
-          <img src={image} alt="用户头像" />
-        ) : (
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
-          </svg>
-        )}
-      </span>
-    );
+
+  function panel(id: (typeof TABS)[number]["id"]) {
+    return { id: "uc-panel-" + id, role: "tabpanel", "aria-labelledby": "uc-tab-" + id, hidden: tab !== id };
   }
 
   return (
@@ -279,15 +186,15 @@ export function UserCenter() {
         aria-controls="user-menu"
         onClick={() => setOpen((v) => !v)}
       >
-        {avatar()}
+        <Avatar image={saved.avatar} />
         <span className="uc-name">{name}</span>
       </button>
       <div className="uc-menu" id="user-menu" aria-label="用户菜单" data-open={open} inert={!open}>
         <div className="uc-identity">
-          {avatar()}
+          <Avatar image={saved.avatar} />
           <div>
             <strong>{name}</strong>
-            {state?.account?.email && <p>{state.account.email}</p>}
+            {owner?.email && <p>{owner.email}</p>}
           </div>
         </div>
         <div className="uc-menu-group">
@@ -326,7 +233,7 @@ export function UserCenter() {
             </button>
           </div>
         )}
-        {state?.account && (
+        {owner && (
           <div className="uc-menu-group">
             <button
               onClick={() => {
@@ -378,31 +285,18 @@ export function UserCenter() {
                     setMessage("");
                   }}
                   onKeyDown={(e) => {
-                    const ids = TABS.map((each) => each.id);
-                    if (
-                      [
-                        "ArrowDown",
-                        "ArrowRight",
-                        "ArrowLeft",
-                        "ArrowUp",
-                        "Home",
-                        "End",
-                      ].includes(e.key)
-                    ) {
-                      e.preventDefault();
-                      const i =
-                        e.key === "Home"
-                          ? 0
-                          : e.key === "End"
-                            ? ids.length - 1
-                            : (ids.indexOf(tab as (typeof ids)[number]) +
-                                (["ArrowDown", "ArrowRight"].includes(e.key)
-                                  ? 1
-                                  : ids.length - 1)) %
-                              ids.length;
-                      setTab(ids[i]);
-                      document.getElementById(`uc-tab-${ids[i]}`)?.focus();
-                    }
+                    const index = TABS.findIndex(({ id }) => id === tab);
+                    const count = TABS.length;
+                    const next: Record<string, number> = {
+                      Home: 0, End: count - 1,
+                      ArrowDown: index + 1, ArrowRight: index + 1,
+                      ArrowUp: index - 1, ArrowLeft: index - 1,
+                    };
+                    if (!Object.hasOwn(next, e.key)) return;
+                    e.preventDefault();
+                    const { id } = TABS[(next[e.key] + count) % count];
+                    setTab(id);
+                    document.getElementById(`uc-tab-${id}`)?.focus();
                   }}
                 >
                   {item.label}
@@ -418,49 +312,17 @@ export function UserCenter() {
             >
               <Icon name="close" />
             </button>
-            <section
-              id="uc-panel-profile"
-              role="tabpanel"
-              aria-labelledby="uc-tab-profile"
-              hidden={tab !== "profile"}
-            >
+            <section {...panel("profile")}>
               <h2>个人资料</h2>
               {owner ? (
-                <>
-                  <div className="uc-photo" style={{ marginTop: 24 }}>
-                    {avatar(true)}
-                    <div>
-                      <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => file.current?.click()}>
-                        {uploading ? "正在处理…" : "更换头像"}
-                      </button>
-                      <button type="button" className="btn btn-text" disabled={!photo || busy} onClick={() => edit({avatar: ""})}>
-                        移除
-                      </button>
-                      <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={upload} />
-                    </div>
-                  </div>
-                  <label className="uc-field">
-                    昵称
-                    <input className="input" value={nickname} maxLength={30} autoComplete="nickname" disabled={busy}
-                      onChange={(e) => edit({name: e.target.value})} />
-                  </label>
-                  <div className="toolbar" style={{ marginTop: 20 }}>
-                    {conflict ? (
-                      <button type="button" className="btn btn-secondary" onClick={async () => {
-                        await refresh();
-                        setDraft(null);
-                        setConflict(false);
-                        setMessage("");
-                      }}>重新载入</button>
-                    ) : (
-                      <button type="button" className="btn btn-primary" disabled={busy || (!editing && !saved.localOnly)} onClick={save}>
-                        {saving ? "同步中…" : saved.localOnly ? "同步到账号" : "保存"}
-                      </button>
-                    )}
-                    {editing && !conflict && <button type="button" className="btn btn-text" disabled={busy}
-                      onClick={() => { setDraft(null); setMessage(""); }}>取消</button>}
-                  </div>
-                </>
+                <IdentityEditor
+                  key={owner.id}
+                  owner={owner}
+                  saved={saved}
+                  shown={shown}
+                  report={setMessage}
+                  clearLocal={() => setPrefs((p) => ({ ...p, name: "", avatar: "" }))}
+                />
               ) : (
                 <button className="btn btn-primary" style={{marginTop: 20}} onClick={() => {
                   dialog.current?.close();
@@ -468,12 +330,7 @@ export function UserCenter() {
                 }}>登录</button>
               )}
             </section>
-            <section
-              id="uc-panel-appearance"
-              role="tabpanel"
-              aria-labelledby="uc-tab-appearance"
-              hidden={tab !== "appearance"}
-            >
+            <section {...panel("appearance")}>
               <h2>外观</h2>
               <p className="uc-description">选择适合你的工作空间。</p>
               <div className="uc-row">
@@ -527,36 +384,21 @@ export function UserCenter() {
                 </div>
               )}
             </section>
-            <section
-              id="uc-panel-reminders"
-              role="tabpanel"
-              aria-labelledby="uc-tab-reminders"
-              hidden={tab !== "reminders"}
-            >
+            <section {...panel("reminders")}>
               <h2>截止提醒</h2>
               <ReminderSettingsPanel active={shown && tab === "reminders"} report={setMessage} />
             </section>
-            <section
-              id="uc-panel-model"
-              role="tabpanel"
-              aria-labelledby="uc-tab-model"
-              hidden={tab !== "model"}
-            >
+            <section {...panel("model")}>
               <h2>模型密钥</h2>
               <ModelKeySettingsPanel report={setMessage} close={() => dialog.current?.close()} />
             </section>
-            <section
-              id="uc-panel-account"
-              role="tabpanel"
-              aria-labelledby="uc-tab-account"
-              hidden={tab !== "account"}
-            >
+            <section {...panel("account")}>
               <h2>账号</h2>
               <div className="uc-row">
                 <div>
-                  <h3>{state?.account ? "登录邮箱" : "未登录"}</h3>
+                  <h3>{owner ? "登录邮箱" : "未登录"}</h3>
                   <p className="uc-hint">
-                    {state?.account?.email ?? "尚未登录账号。"}
+                    {owner?.email ?? "尚未登录账号。"}
                   </p>
                 </div>
               </div>
@@ -580,7 +422,7 @@ export function UserCenter() {
                   查看
                 </Link>
               </div>
-              {state?.account && (
+              {owner && (
                 <details className="uc-advanced">
                   <summary>账号高级操作</summary>
                   <p className="uc-hint">
@@ -603,5 +445,156 @@ export function UserCenter() {
         </div>
       </dialog>
     </div>
+  );
+}
+
+function Avatar({ image, large = false }: { image: string; large?: boolean }) {
+  return (
+    <span className={large ? "uc-avatar uc-avatar-large" : "uc-avatar"}>
+      {image ? <img src={image} alt="用户头像" /> : (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+/** Keyed by account. A draft keeps the version it started with even if focus refreshes the account. */
+function IdentityEditor({ owner, saved, shown, report, clearLocal }: {
+  owner: Account;
+  saved: ReturnType<typeof displayIdentity>;
+  shown: boolean;
+  report: (message: string) => void;
+  clearLocal: () => void;
+}) {
+  const { applyIdentity, refresh } = useAuth();
+  const [draft, setDraft] = useState<{ profileVersion: number; name: string; avatar: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [conflict, setConflict] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  const editId = useRef(0);
+  const busy = saving || uploading;
+  const photo = draft?.avatar ?? saved.avatar;
+  const nickname = draft?.name ?? saved.name;
+
+  // A response from a closed dialog must not replace a new draft or its status message.
+  useEffect(() => {
+    setDraft(null);
+    setConflict(false);
+    return () => { editId.current += 1; };
+  }, [shown]);
+
+  function edit(fields: { name?: string; avatar?: string }) {
+    report("");
+    setDraft({ profileVersion: draft?.profileVersion ?? owner.profileVersion, name: nickname, avatar: photo, ...fields });
+  }
+
+  function cancel() {
+    setDraft(null);
+    setConflict(false);
+    report("");
+  }
+
+  async function reload() {
+    if (busy || !draft) return;
+    const revision = editId.current;
+    setSaving(true);
+    try {
+      const current = (await refresh({ requireFresh: true }))?.account;
+      if (revision !== editId.current) return;
+      // Only discard the draft for a newer version of the same account.
+      if (current?.id === owner.id && current.profileVersion > draft.profileVersion) cancel();
+      else report("重新载入失败，请重试。");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function save() {
+    if (busy) return;
+    const changes = identityChanges(owner, nickname, photo, saved.localOnly);
+    if (!Object.keys(changes).length) return cancel();
+    const revision = editId.current;
+    report("");
+    setSaving(true);
+    const base = { id: owner.id, profileVersion: draft?.profileVersion ?? owner.profileVersion };
+    try {
+      const { account } = await updateIdentity(base, changes);
+      applyIdentity(account);
+      if (revision !== editId.current) return;
+      if (saved.localOnly) clearLocal();
+      setDraft(null);
+      report("已同步");
+    } catch (e) {
+      if (revision !== editId.current) return;
+      if (e instanceof AuthApiError && e.status === 409) {
+        // Direct sync of a legacy local profile can conflict before the first edit.
+        setDraft({ profileVersion: base.profileVersion, name: nickname, avatar: photo });
+        setConflict(true);
+      }
+      if (e instanceof AuthApiError && e.status === 401) void refresh();
+      report(e instanceof AuthApiError ? e.message : "保存失败，请重试。");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function upload(e: ChangeEvent<HTMLInputElement>) {
+    const selected = e.target.files?.[0];
+    e.target.value = "";
+    if (!selected) return;
+    if (
+      !["image/jpeg", "image/png", "image/webp"].includes(selected.type) ||
+      selected.size > 5 * 1024 * 1024
+    ) {
+      report("请选择 5 MB 以内的 JPG、PNG 或 WebP 图片。");
+      return;
+    }
+    const revision = editId.current;
+    setUploading(true);
+    try {
+      const url = await toAvatarDataUrl(selected);
+      if (revision === editId.current) edit({ avatar: url });
+    } catch {
+      if (revision === editId.current) report("图片读取失败。");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="uc-photo" style={{ marginTop: 24 }}>
+        <Avatar image={photo} large />
+        <div>
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => file.current?.click()}>
+            {uploading ? "正在处理…" : "更换头像"}
+          </button>
+          <button type="button" className="btn btn-text" disabled={!photo || busy} onClick={() => edit({avatar: ""})}>
+            移除
+          </button>
+          <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={upload} />
+        </div>
+      </div>
+      <label className="uc-field">
+        昵称
+        <input className="input" value={nickname} maxLength={30} autoComplete="nickname" disabled={busy}
+          onChange={(e) => edit({name: e.target.value})} />
+      </label>
+      <div className="toolbar" style={{ marginTop: 20 }}>
+        {conflict ? (
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={reload}>重新载入</button>
+        ) : (
+          <button type="button" className="btn btn-primary" disabled={busy || (!draft && !saved.localOnly)} onClick={save}>
+            {saving ? "同步中…" : saved.localOnly ? "同步到账号" : "保存"}
+          </button>
+        )}
+        {draft && !conflict && <button type="button" className="btn btn-text" disabled={busy}
+          onClick={cancel}>取消</button>}
+      </div>
+    </>
   );
 }

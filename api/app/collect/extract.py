@@ -33,7 +33,7 @@ from pydantic import BaseModel, Field, field_validator
 from app.agent.llm import get_chat_model
 from app.collect.faithful import check_program
 from app.collect.snapshot import SNAPSHOT_ROOT
-from app.collect.verify import LIST_FIELDS, MACHINE_CHECKED, NEEDS_HUMAN, drop_failing, usable, verify
+from app.collect.verify import LIST_FIELDS, NEEDS_HUMAN, drop_failing, usable, verify
 from app.config import settings
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "requirements"

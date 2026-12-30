@@ -53,3 +53,5 @@ packages = ["app"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Refuse to execute test bodies if the isolation plugin is explicitly disabled.
+usefixtures = ["require_db"]
