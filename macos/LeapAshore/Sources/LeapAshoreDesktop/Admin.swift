@@ -150,34 +150,52 @@ private struct RunningStatus: View {
     func counts(_ fields: V) -> String {
         fields.obj.keys.sorted().map { $0 + " " + fields[$0].s }.joined(separator: " · ").nonempty ?? "无"
     }
+    private var statistics: [(String, String)] {
+        let advisor = info.advisor
+        let accounts = "\(info.accounts.total.s)（7 天新增 \(info.accounts.new7d.s)）"
+        let turns = "\(advisor.turns24h.s) / \(advisor.turns7d.s)"
+        return [
+            ("账号", accounts), ("7 天内来过的客户端", info.clientsSeen7d.s), ("24 小时 / 7 天顾问轮次", turns),
+        ]
+    }
+
+    private var outcomes: String {
+        let rows = m.rules("outcomeRows", info.advisor.byOutcome7d).list
+        return rows.map { $0.label.s + " " + $0["count"].s }.joined(separator: " · ")
+    }
+
+    private var latency: String {
+        let ms = info.advisor.latencyMs
+        let median = m.rules("seconds", ms.p50).s
+        let p95 = m.rules("seconds", ms.p95).s
+        return "耗时 p50 / p95  \(median) / \(p95)"
+    }
+
+    private var toolUsage: String {
+        let advisor = info.advisor
+        let sum = advisor.costByDay.list.reduce(0.0) { $0 + $1.costCny.f }
+        let cost = String(format: "%.2f", sum)
+        let rate = m.rules("toolFailureRate", advisor).s
+        return "工具调用失败  \(advisor.toolFailures7d.n) / \(advisor.toolCalls7d.n)  \(rate)    费用 ¥\(cost)"
+    }
+
+    private func alertText(_ alert: V) -> String {
+        let suffix = alert.mailed.flag ? " · 已发送邮件" : ""
+        return "\(alert.at.s) · \(alert.kind.s) · \(alert.summary.s)\(suffix)"
+    }
+
     var body: some View {
-        let a = info.advisor
-        let sums = a.costByDay.list.reduce(0.0) { $0 + $1.costCny.f }
         VStack(alignment: .leading, spacing: 10) {
             Head(title: "运行状况")
-            FactStrip(values: [
-                ("账号", info.accounts.total.s + "（7 天新增 " + info.accounts.new7d.s + "）"),
-                ("7 天内来过的客户端", info.clientsSeen7d.s), ("24 小时 / 7 天顾问轮次", a.turns24h.s + " / " + a.turns7d.s),
-            ])
-            Text(
-                "7 天结果  "
-                    + m.rules("outcomeRows", a.byOutcome7d).list.map { $0.label.s + " " + $0["count"].s }
-                    .joined(separator: " · ")
-            ).bodyText(13)
-            Text("7 天错误  " + counts(a.errors7d)).bodyText(13)
-            Text(
-                "耗时 p50 / p95  " + m.rules("seconds", a.latencyMs.p50).s + " / "
-                    + m.rules("seconds", a.latencyMs.p95).s
-            ).bodyText(13)
-            Text(
-                "工具调用失败  \(a.toolFailures7d.n) / \(a.toolCalls7d.n)  " + m.rules("toolFailureRate", a).s
-                    + "    费用 ¥" + String(format: "%.2f", sums)
-            ).bodyText(13)
+            FactStrip(values: statistics)
+            Text("7 天结果  " + outcomes).bodyText(13)
+            Text("7 天错误  " + counts(info.advisor.errors7d)).bodyText(13)
+            Text(latency).bodyText(13)
+            Text(toolUsage).bodyText(13)
             Text("提醒  " + counts(info.reminders)).bodyText(13)
             Text("采集  " + counts(info.collection)).bodyText(13)
-            ForEach(info.alerts.list, id: \.self) { a in
-                Text(a.at.s + " · " + a.kind.s + " · " + a.summary.s + (a.mailed.flag ? " · 已发送邮件" : ""))
-                    .bodyText(13, .caution)
+            ForEach(info.alerts.list, id: \.self) { alert in
+                Text(alertText(alert)).bodyText(13, .caution)
             }
         }
     }

@@ -146,44 +146,59 @@ private struct MaterialRequirement: View {
         HStack(alignment: .top, spacing: 12) {
             Text(m.rules("typeLabel", col.type).s).type(14, .semibold).frame(width: 92, alignment: .leading)
                 .padding(.top, 1)
-            VStack(alignment: .leading, spacing: 8) {
-                if grouped {
-                    Rows(gap: 5) { ForEach(common, id: \.line.record.id) { r in Bullet(row: r.line) } }
-                    Text(col.common.s.isEmpty ? "份数未注明" : "要 " + col.common.s).bodyText(14, .ink)
-                    Sources(requests: common)
-                }
-                ForEach(separate, id: \.line.record.id) { req in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Bullet(row: req.line).help(req.line.record.school.s)
-                        description(req).bodyText(14, .ink).textSelection(.enabled)
-                        if req.entries.list.contains(where: { $0.changed.flag && !$0.ready.flag }) {
-                            Text("官网要求变更 · 待核对").bodyText(12, .caution)
-                        }
-                        Sources(requests: [req])
-                    }.opacity(dim(req.line))
-                }
-                if !col.absent.list.isEmpty {
-                    Text(col.absent.list.map(\.record.school.s).joined(separator: "、") + " · 未列出").bodyText(
-                        12, .dim)
-                }
-            }.frame(maxWidth: .infinity, alignment: .leading)
+            details.frame(maxWidth: .infinity, alignment: .leading)
             Rows(gap: 6) {
                 ForEach(requests, id: \.line.record.id) { req in
-                    Button {
-                        Task {
-                            await m.toggleChecks(
-                                req.line.record, items: req.entries.list, ready: !req.ready.flag)
-                        }
-                    } label: {
-                        Bullet(row: req.line, hollow: !req.ready.flag)
-                    }.buttonStyle(.plain).disabled(m.blocked).opacity(dim(req.line))
-                        .help(req.line.record.school.s + " · " + col.name.s + (req.ready.flag ? "已备好" : "未备好"))
-                        .accessibilityLabel(req.line.record.school.s + "的" + col.name.s).accessibilityValue(
-                            req.ready.flag ? "已备好" : "未备好")
+                    readinessButton(req)
                 }
             }.frame(width: CGFloat(min(4, requests.count) * 52 - 6), alignment: .trailing)
         }
     }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if grouped {
+                Rows(gap: 5) { ForEach(common, id: \.line.record.id) { r in Bullet(row: r.line) } }
+                Text(col.common.s.isEmpty ? "份数未注明" : "要 " + col.common.s).bodyText(14, .ink)
+                Sources(requests: common)
+            }
+            ForEach(separate, id: \.line.record.id) { req in
+                requirement(req)
+            }
+            if !col.absent.list.isEmpty {
+                let schools = col.absent.list.map(\.record.school.s).joined(separator: "、")
+                Text(schools + " · 未列出").bodyText(12, .dim)
+            }
+        }
+    }
+
+    private func requirement(_ req: V) -> some View {
+        let needsReview = req.entries.list.contains { $0.changed.flag && !$0.ready.flag }
+        return VStack(alignment: .leading, spacing: 6) {
+            Bullet(row: req.line).help(req.line.record.school.s)
+            description(req).bodyText(14, .ink).textSelection(.enabled)
+            if needsReview {
+                Text("官网要求变更 · 待核对").bodyText(12, .caution)
+            }
+            Sources(requests: [req])
+        }.opacity(dim(req.line))
+    }
+
+    private func readinessButton(_ req: V) -> some View {
+        let record = req.line.record
+        let ready = req.ready.flag
+        let status = ready ? "已备好" : "未备好"
+        let label = record.school.s + "的" + col.name.s
+        let hint = record.school.s + " · " + col.name.s + status
+        return Button {
+            Task { await m.toggleChecks(record, items: req.entries.list, ready: !ready) }
+        } label: {
+            Bullet(row: req.line, hollow: !ready)
+        }
+        .buttonStyle(.plain).disabled(m.blocked).opacity(dim(req.line))
+        .help(hint).accessibilityLabel(label).accessibilityValue(status)
+    }
+
     func dim(_ line: V) -> Double { m.picked.isEmpty || m.picked == line.record.id.s ? 1 : 0.38 }
     func description(_ req: V) -> Text {
         var a = AttributedString()
