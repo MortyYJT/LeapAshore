@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 
+#if LEAP_UI_TEST
 private struct TestMarker: NSViewRepresentable {
     let key: String
     final class PassThrough: NSView {
@@ -449,3 +450,8 @@ extension WindowCheck {
         model.recompute()
     }
 }
+#else
+extension View {
+    func qa(_ id: String) -> some View { accessibilityIdentifier(id) }
+}
+#endif

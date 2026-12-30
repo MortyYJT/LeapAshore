@@ -27,6 +27,7 @@ plutil -insert LeapSourceRevision -string "$revision" "$info"
 swift "$pkg/Tools/icon.swift" "$stage/LeapAshore.iconset"
 iconutil -c icns -o "$res/AppIcon.icns" "$stage/LeapAshore.iconset"
 args=(--package-path "$pkg" --scratch-path "$work/build" -c release)
+if [[ "$action" == test ]]; then args+=(-Xswiftc -DLEAP_UI_TEST); fi
 swift build "${args[@]}" --product LeapAshoreDesktop -j 6
 location=$(swift build "${args[@]}" --show-bin-path)
 cp "$location/LeapAshoreDesktop" "$bin/"
@@ -37,8 +38,12 @@ echo "Verified LeapAshore $(plutil -extract CFBundleShortVersionString raw "$inf
 if [[ "$action" == test ]]; then
     mkdir "$stage/qa"
     LEAP_QA="$stage/qa" "$bin/LeapAshoreDesktop" --verify-desktop
-    LEAP_TEST_BUNDLE="$res" python3 -IB "$pkg/Tools/check-desktop.py"
+    LEAP_TEST_BUNDLE="$res" api/.venv/bin/python -IB api/tests/clients.py mac
     exit
+fi
+if grep -aq -- '--verify-desktop' "$bin/LeapAshoreDesktop"; then
+    echo 'Window checks must only be compiled for mac-test' >&2
+    exit 1
 fi
 target="$work/LeapAshore.app"
 if [[ "$action" == install ]]; then

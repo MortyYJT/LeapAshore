@@ -17,6 +17,11 @@ import XCTest
                 email: "person@example.test", code: "123456", password: "should not be sent")
             XCTAssertEqual(code.body.purpose.s, "login")
             XCTAssertFalse(code.body.password.present)
+            let registration = try LoginMethod.register.request(
+                email: "a@example.test", code: "001234", password: "isolated password")
+            XCTAssertEqual(registration.path, "auth/register")
+            XCTAssertEqual(registration.body.code.s, "001234")
+            XCTAssertTrue(registration.body.password.present)
             XCTAssertThrowsError(try LoginMethod.reset.request(email: "", code: "", password: ""))
         }
 
