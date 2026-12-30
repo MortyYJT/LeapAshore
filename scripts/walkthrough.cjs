@@ -1121,6 +1121,15 @@ async function accountSwitchPass(browser, [first, , next], errors) {
       await edit.inputValue() === "considering" && !await unsaved.count();
     await a.locator(`tr[data-program="${own.programId}"]`).waitFor();
     check("选校：另一标签换号，原页不再显示旧草稿", await hasOnlySecond());
+    const [record] = (await apiAs(context, "/api/application-records")).body;
+    const rail = a.locator(".rail-legend button");
+    const title = `${record.school} · ${record.name}`;
+    await a.waitForFunction(expected => {
+      const items = document.querySelectorAll(".rail-legend button");
+      return items.length === 1 && items[0].title === expected;
+    }, title, { timeout: 5000 }).catch(() => {});
+    check("换号：刷新前侧栏只显示新账号的申请", await rail.count() === 1 &&
+      await rail.first().getAttribute("title") === title, { rows: await rail.count() });
     await a.reload();
     await rows.first().waitFor();
     const isolated = await hasOnlySecond();

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { LoadingPanel } from "@/components/ui";
 import { AUTH_CHANGED, fetchAuthState, logout, type Account, type AuthState } from "@/lib/auth";
@@ -63,6 +63,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const stateRef = useRef<AuthState | null>(null);
   const waiting = useRef<((ok: boolean) => void) | null>(null);
 
+  // A change of signed-in owner must drop page state too, including the shared application rail.
+  // Keep the anonymous page mounted through login so pending advisor messages can continue.
+  const [visit, setVisit] = useState(0);
+  const setSession = useCallback((next: AuthState) => {
+    const previous = accountOf(stateRef.current);
+    if (previous && previous !== accountOf(next)) setVisit(n => n + 1);
+    stateRef.current = next;
+    setState(next);
+  }, []);
+
   const readId = useRef(0);
   const lastAccount = useRef<string | null | undefined>(undefined);
   const refresh = useCallback<AuthContext["refresh"]>(async ({ requireFresh } = {}) => {
@@ -73,15 +83,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // A newly keyed portfolio mounts with the next account. Drop the old cached rows before
       // that first render, even when the switch happened in a different tab.
       if (lastAccount.current !== undefined && lastAccount.current !== accountOf(next)) clearResourceCache();
-      stateRef.current = next;
-      setState(next);
+      setSession(next);
       return next;
     } catch {
       return requireFresh ? null : stateRef.current;
     } finally {
       setReady(true);
     }
-  }, []);
+  }, [setSession]);
 
   useEffect(() => {
     void refresh();
@@ -159,8 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   function passwordChanged() {
     readId.current += 1;
-    stateRef.current = { authEnabled: true, authVersion: 2, account: null };
-    setState(stateRef.current);
+    setSession({ authEnabled: true, authVersion: 2, account: null });
     forgetModelKey();
     clearDraft(sessionStorage);
     announce();
@@ -173,8 +181,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (ok) {
         if (verified) {
           readId.current += 1;
-          stateRef.current = verified;
-          setState(verified);
+          setSession(verified);
         } else {
           await refresh();
         }
@@ -185,7 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resolve?.(ok);
       if (ok && landing) push(landing);
     },
-    [dialog, refresh, push],
+    [dialog, refresh, push, setSession],
   );
 
   const signOut = useCallback(async () => {
@@ -215,7 +222,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider value={value}>
-      {children}
+      <Fragment key={visit}>{children}</Fragment>
       {dialog && (
         <LoginDialog
           passwordOwner={dialog.passwordOwner}
