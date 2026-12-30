@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   mac:
-    runs-on: macos-15
+    # Keep the hosted test job independent of arm64 runner capacity.
+    runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -38,6 +39,13 @@ jobs:
         run: |
           swift test --package-path macos/LeapAshore --scratch-path .build/mac/build \
             --filter 'testWireValues|testReadOnlyGuardBeforeIO|testSeparateForms'
+      - name: Compile and verify the Apple Silicon target
+        shell: bash
+        run: |
+          args=(--package-path macos/LeapAshore --scratch-path .build/mac/arm64
+                --triple arm64-apple-macosx14.0 --sdk "$(xcrun --sdk macosx --show-sdk-path)" -c release)
+          swift build "${args[@]}" --product LeapAshoreDesktop -j 4
+          lipo -verify_arch arm64 "$(swift build "${args[@]}" --show-bin-path)/LeapAshoreDesktop"
 
   web:
     runs-on: ubuntu-latest

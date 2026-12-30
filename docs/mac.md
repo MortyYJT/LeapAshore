@@ -12,6 +12,10 @@ Run the following commands from the repository root. Building uses the current m
 
 The app uses a single bundle identifier. Its Info.plist records the marketing version, build number and LeapSourceRevision. A dirty source checkout is labelled accordingly. Developer builds and test data are ignored by Git. Production service deployment remains independent of local app installation.
 
+## Continuous integration
+
+The hosted Intel Mac packages the app and runs the offline tests. It also compiles the Apple Silicon target and checks its architecture. Neither build is distributed. Run `make mac-test` on the target Mac for the full window and API checks.
+
 ## Code ownership
 
 - `macos/LeapAshore` contains the native screens, network client, tests and packaging tools.
