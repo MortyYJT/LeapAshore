@@ -70,7 +70,7 @@ export function Unsubscribe() {
             {signedIn ? "打开提醒设置" : "登录并打开提醒设置"}
           </button>
         )}
-        <Link className="btn btn-secondary" href="/" referrerPolicy="no-referrer">
+        <Link className="btn btn-secondary" href="/overview" referrerPolicy="no-referrer">
           回到总览
         </Link>
       </div>

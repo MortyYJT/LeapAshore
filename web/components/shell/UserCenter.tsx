@@ -274,7 +274,7 @@ export function UserCenter() {
       <button
         className="uc-trigger"
         ref={trigger}
-        aria-label="我的，打开用户菜单"
+        aria-label={`${name}，我的，打开用户菜单`}
         aria-expanded={open}
         aria-controls="user-menu"
         onClick={() => setOpen((v) => !v)}

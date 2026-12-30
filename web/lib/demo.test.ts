@@ -163,7 +163,7 @@ test("the applicant's side is a fixed mix: the nearest still open, one submitted
   assert.equal(model.rows.length, 5);
   assert.equal(model.sentCount, 1);
   assert.equal(model.unknown.length, 1);
-  assert.deepEqual(model.next.map((action) => action.kind), ["confirm", "materials", "submit"]);
+  assert.deepEqual(model.next.map((action) => action.kind), ["materials", "confirm", "submit"]);
 });
 
 test("with fewer than two dated programs there is no demo", () => {

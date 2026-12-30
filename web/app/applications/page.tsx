@@ -10,6 +10,7 @@ import { arrivalOf } from "@/lib/add-program";
 import { Icon } from "@/components/shell/Icon";
 import { ConflictNotice, Notice } from "@/components/ui";
 import {
+  activeRecord,
   differsFromForm,
   writeApplicationRecord,
   RECORD_STATUSES,
@@ -23,7 +24,6 @@ export default function ApplicationsPage() {
   return (
     <main className="page personal-applications">
       <h1>我的申请</h1>
-      <p className="lede">集中管理每个项目的截止日期、材料和申请进度。</p>
       <RequireAccount what="你的申请" pending={<ApplicationsBody />}>
         <Applications />
       </RequireAccount>
@@ -153,10 +153,11 @@ function Applications() {
                   ? "当前筛选下没有申请"
                   : "从第一份申请开始"}
               </h2>
-              <p className="muted">
-                手动添加项目，或在学校页的项目旁点「加入申请」。未知的截止日期会保留为待确认。
-              </p>
-              <Link href="/schools">浏览学校库 →</Link>
+              {records.data?.length ? (
+                <button className="btn btn-text" type="button" onClick={() => setFilter("all")}>显示全部申请</button>
+              ) : (
+                <Link className="link" href="/schools">浏览学校和项目</Link>
+              )}
             </section>
           ) : (
             rows.map((record) => (
@@ -222,9 +223,11 @@ function Applications() {
                       项目详情
                     </Link>
                   )}
-                  <Link className="btn btn-text btn-small" href="/materials">
-                    材料
-                  </Link>
+                  {activeRecord(record) && (
+                    <Link className="btn btn-text btn-small" href={`/materials?record=${encodeURIComponent(record.id)}`}>
+                      材料清单
+                    </Link>
+                  )}
                   {deleting === record.id ? (
                     <>
                       <button

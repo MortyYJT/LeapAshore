@@ -37,7 +37,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "总览", url: "/", icons: [ICON] },
+      { name: "总览", url: "/overview", icons: [ICON] },
       { name: "我的申请", url: "/applications", icons: [ICON] },
       { name: "AI 顾问", short_name: "顾问", url: "/advisor", icons: [ICON] },
     ],

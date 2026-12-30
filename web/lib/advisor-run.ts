@@ -8,7 +8,7 @@
  */
 
 import type { AdvisorEvent, Change, ChangeTarget, Citation, Detail, StepStatus } from "./advisor.ts";
-import type { Overview } from "./overview.ts";
+import { deadlineQuestion, programOf, type Overview } from "./overview.ts";
 
 export interface StepBlock {
   type: "step";
@@ -171,7 +171,10 @@ export function applyEvent(turn: Turn, event: AdvisorEvent): Turn {
       return { ...turn, blocks: [...turn.blocks, { type: "confirm", state: "pending", ...fields }] };
     }
     case "error": {
-      let blocks: Block[] = [...turn.blocks, { type: "error", code: event.code, message: event.message }];
+      const message = event.code === "not_configured"
+        ? "顾问暂时无法回答。你仍可以查学校、核对材料或更新申请。"
+        : event.message;
+      let blocks: Block[] = [...turn.blocks, { type: "error", code: event.code, message }];
       // The server found nothing to confirm: the change was answered elsewhere, or it has expired.
       if (event.code === "nothing_pending") {
         blocks = blocks.map((block) =>
@@ -286,14 +289,23 @@ export function hasPending(turn: Turn): boolean {
 export function starterQuestions(overview: Pick<Overview, "rows" | "unknown" | "nearest"> | null): string[] {
   const rows = overview?.rows.filter((row) => !row.sent) ?? [];
   if (!rows.length) return ["我该从哪一步开始准备申请？", "帮我看看我的背景还缺哪几项没填"];
-  const name = (row: (typeof rows)[number]) => `${row.record.school} ${row.record.name}`;
+  const name = (row: (typeof rows)[number]) => `${row.record.school} ${programOf(row.record)}`;
   const questions: string[] = [];
   const undated = overview?.unknown[0];
-  if (undated) questions.push(`${name(undated)} 的申请截止日期是哪天？`);
+  if (undated) questions.push(deadlineQuestion(undated.record));
   const asked = overview?.nearest ?? rows.find((row) => row !== undated) ?? rows[0];
   questions.push(`${name(asked)} 的语言和均分要求是什么？`);
   questions.push(rows.length > 1 ? "按截止日期排一下我的申请，接下来先做哪个？" : "我这个申请接下来该准备什么？");
   return questions;
+}
+
+export const MAX_DRAFT = 2000;
+
+/** Idempotent on remount. Refuse the insertion as a whole if the user's own text would be truncated. */
+export function appendAdvisorQuestion(draft: string, question: string): string | null {
+  if (!question.trim() || draft === question || draft.endsWith(`\n${question}`)) return draft;
+  const next = draft.trim() ? `${draft}\n${question}` : question;
+  return next.length <= MAX_DRAFT ? next : null;
 }
 
 // ---------- keeping the conversation across a reload ----------

@@ -5,8 +5,9 @@ import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent, type Re
 import { useAdvisorDock } from "@/components/advisor/AdvisorProvider";
 import { Dock } from "@/components/advisor/Dock";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { activeRecord } from "@/lib/application-records";
 import { beijingToday } from "@/lib/deadlines";
-import { isNavCurrent, routeShape } from "@/lib/navigation";
+import { isAdvisorRoute, isNavCurrent, routeShape } from "@/lib/navigation";
 import { overviewOf, programOf, type OverviewRow } from "@/lib/overview";
 
 import { AddProgramToast } from "./AddProgram";
@@ -18,17 +19,14 @@ import { useNavigation } from "./Navigation";
 import { RouteSkeleton } from "./RouteSkeleton";
 import { UserCenter } from "./UserCenter";
 
-/**
- * `short` is the label under the icon in the phone's tab bar. A `railOnly` entry is in the rail and
- * not among the phone's five tabs; on a phone it is reached from the overview, 我的申请 and the menu.
- */
-const links: { label: string; short: string; href: string; icon: IconName; railOnly?: boolean }[] = [
-  { label: "总览", short: "总览", href: "/", icon: "overview" },
-  { label: "申请路线图", short: "路线图", href: "/roadmap", icon: "roadmap" },
-  { label: "我的申请", short: "申请", href: "/applications", icon: "applications" },
-  { label: "材料", short: "材料", href: "/materials", icon: "materials", railOnly: true },
-  { label: "学校库", short: "学校库", href: "/schools", icon: "schools" },
+/** The same six destinations are available from the phone's tab bar. */
+const links: { label: string; short: string; href: string; icon: IconName }[] = [
   { label: "AI 顾问", short: "顾问", href: "/advisor", icon: "advisor" },
+  { label: "总览", short: "总览", href: "/overview", icon: "overview" },
+  { label: "我的申请", short: "申请", href: "/applications", icon: "applications" },
+  { label: "材料", short: "材料", href: "/materials", icon: "materials" },
+  { label: "申请路线图", short: "路线图", href: "/roadmap", icon: "roadmap" },
+  { label: "学校库", short: "学校库", href: "/schools", icon: "schools" },
 ];
 
 const searchable: { label: string; href: string; icon: IconName }[] = [
@@ -56,12 +54,12 @@ export function Shell({ children }: { children: ReactNode }) {
   const { pathname, committed, scrollY, onLinkClick, push } = useNavigation();
   const pendingShape = pathname !== committed ? routeShape(pathname) : null;
   const dock = useAdvisorDock();
-  const hasDock = committed !== "/advisor";
+  const hasDock = !isAdvisorRoute(committed);
   // Leaving the advisor's page, the width already makes room for the dock in the click's frame, so the
   // placeholder of the next page is laid out at its final width and nothing narrows when that page
   // arrives (the dock itself waits for the commit, above). Going to it, the room stays until the dock
   // has gone, so the dock never covers the page.
-  const dockLayout = hasDock || pathname !== "/advisor";
+  const dockLayout = hasDock || !isAdvisorRoute(pathname);
   const [collapsed, setCollapsed] = useState(false);
   const [sidebarInteracted, setSidebarInteracted] = useState(false);
   const [tight, setTight] = useState(false);
@@ -138,10 +136,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="sidebar-brand">
             <Link className="brand" href="/" title="鱼跃彼岸 LeapAshore">
               <Mark />
-              <span className="brand-name">
-                <b>鱼跃彼岸</b>
-                <span>LeapAshore</span>
-              </span>
+              <span className="brand-name">LeapAshore</span>
             </Link>
             <button
               className="rail-button sidebar-brand-expand"
@@ -170,47 +165,36 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="rail-scroll">
           <nav className="rail-nav" aria-label="主导航" ref={nav}>
             <span className="nav-indicator" aria-hidden="true" />
-            {links.map(({ label, short, href, icon, railOnly }) => {
-              const current = isNavCurrent(href, pathname);
-              // From 901px the advisor's entry opens the dock; on a phone it is the tab that leads to its page.
-              const asDock = href === "/advisor" && hasDock;
-              return (
-                <Fragment key={href}>
-                {asDock && (
-                  <button
-                    type="button"
-                    id="advisor-toggle"
-                    className="nav-dock"
-                    title={`${label}（⌘/Ctrl J）`}
-                    aria-label={label}
-                    aria-expanded={dock.open}
-                    aria-controls="advisor-dock"
-                    onClick={() => dock.setOpen(!dock.open)}
-                  >
-                    <Icon name={icon} />
-                    <span className="nav-label nav-long">{label}</span>
-                    {/* The pane on the right, filled while the dock is open; a turn running out of sight spins here. */}
-                    {dock.running && !dock.open ? (
-                      <span className="nav-dock-state is-running" aria-hidden="true" />
-                    ) : (
-                      <Icon name={dock.open ? "dockOpen" : "dock"} className="nav-dock-state" />
-                    )}
-                  </button>
-                )}
+            {links.map(({ label, short, href, icon }) => (
+              <Fragment key={href}>
+                {href === "/applications" && <span className="nav-section" aria-hidden="true">申请工作区</span>}
                 <Link
                   href={href}
-                  className={asDock ? "nav-tab-only" : railOnly ? "nav-rail-only" : undefined}
                   title={label}
                   aria-label={label}
-                  aria-current={current ? "page" : undefined}
+                  aria-current={isNavCurrent(href, pathname) ? "page" : undefined}
                 >
                   <Icon name={icon} />
                   <span className="nav-label nav-long">{label}</span>
                   <span className="nav-label nav-short">{short}</span>
                 </Link>
-                </Fragment>
-              );
-            })}
+                {href === "/advisor" && hasDock && (
+                  <button
+                    type="button"
+                    id="advisor-toggle"
+                    className="nav-dock"
+                    title="在右侧打开或收起顾问（⌘/Ctrl J）"
+                    aria-label="侧边顾问"
+                    aria-expanded={dock.open}
+                    aria-controls="advisor-dock"
+                    onClick={() => dock.setOpen(!dock.open)}
+                  >
+                    <Icon name={dock.open ? "dockOpen" : "dock"} />
+                    {dock.running && !dock.open && <span className="nav-dock-state is-running" aria-hidden="true" />}
+                  </button>
+                )}
+              </Fragment>
+            ))}
           </nav>
           <RailLegend />
         </div>
@@ -306,17 +290,17 @@ function RailLegend() {
   const isDemo = !records.data && records.demo !== null;
   const source = records.data ?? records.demo;
   const rows = useMemo(() => (source ? overviewOf(source, beijingToday()).rows : []), [source]);
-  if (!rows.length) return null;
+  if (!rows.length || (isDemo && !["/overview", "/materials", "/roadmap"].includes(pathname))) return null;
   return (
     <section className="rail-legend" aria-labelledby="rail-legend-title">
       {isDemo ? (
         <h2 className="rail-legend-title is-demo" id="rail-legend-title">
-          <span>我的申请</span>
+          <span>示例项目</span>
           <span className="pill pill-sample">演示</span>
         </h2>
       ) : (
         <h2 className="rail-legend-title" id="rail-legend-title">
-          我的申请
+          申请项目
         </h2>
       )}
       <ul>
@@ -331,8 +315,13 @@ function RailLegend() {
                 aria-pressed={picked}
                 onClick={() => {
                   records.select(picked ? null : row.record.id);
-                  // The overview, the materials map and the roadmap draw the lines; from anywhere else a pick goes to the overview.
-                  if (!picked && pathname !== "/" && pathname !== "/materials" && pathname !== "/roadmap") push("/");
+                  if (pathname === "/materials" && new URLSearchParams(window.location.search).has("record")) {
+                    if (picked) push("/materials");
+                    else push(activeRecord(row.record) ? "/materials?record=" + encodeURIComponent(row.record.id) : "/overview");
+                    return;
+                  }
+                  // On the advisor page this same selection opens the project's checklist beside the conversation.
+                  if (!picked && !isAdvisorRoute(pathname) && !["/overview", "/materials", "/roadmap"].includes(pathname)) push("/overview");
                 }}
               >
                 <span className="bullet">{row.code}</span>

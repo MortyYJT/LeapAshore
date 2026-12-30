@@ -20,7 +20,7 @@ export function resolveAppearance(mode: AppearanceMode, systemDark: boolean): Ap
 }
 
 /** The rail's colour in each theme (`--rail` in app/globals.css): the browser's bars and the status bar take it. */
-export const THEME_COLOR = { light: "#f6f6f6", dark: "#141414" } as const;
+export const THEME_COLOR = { light: "#f5f5f6", dark: "#0c0c0e" } as const;
 
 /** The page's one `<meta name="theme-color">`, which the app keeps in step with its theme switch. */
 export const THEME_COLOR_META = "applied-theme-color";

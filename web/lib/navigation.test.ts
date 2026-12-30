@@ -20,9 +20,10 @@ test("each top-level route marks exactly its own rail entry", () => {
   for (const href of NAV_HREFS) assert.deepEqual(current(href), [href]);
 });
 
-test("the overview is current only on /", () => {
+test("the launch route opens the advisor, and the timeline keeps its own entry", () => {
   assert.equal(isNavCurrent("/", "/roadmap"), false);
-  assert.equal(isNavCurrent("/", "/"), true);
+  assert.deepEqual(current("/"), ["/advisor"]);
+  assert.deepEqual(current("/overview"), ["/overview"]);
 });
 
 test("pages reached from a section keep that section current", () => {
@@ -47,7 +48,8 @@ test("the destination of a click marks only its own rail entry", () => {
 
 test("every route has a shape", () => {
   const shapes: [string, string][] = [
-    ["/", "overview"],
+    ["/", "advisor"],
+    ["/overview", "overview"],
     ["/roadmap", "roadmap"],
     ["/applications", "applications"],
     ["/materials", "materials"],

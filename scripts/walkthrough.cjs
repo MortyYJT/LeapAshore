@@ -30,7 +30,7 @@ const OUT = path.join(ROOT, "docs/screenshots");
 const BASE = process.env.BASE_URL || "http://localhost:3000";
 const API_PYTHON = path.join(ROOT, "api/.venv/bin/python");
 const API_APP = path.join(ROOT, "api/app");
-const MAIL_LOG = path.join(ROOT, "api/var/mail.log");
+const MAIL_LOG = process.env.MAIL_LOG_PATH || path.join(ROOT, "api/var/mail.log");
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 
@@ -163,7 +163,7 @@ async function adminPass(browser, email, errors) {
   watch(a, "admin", errors);
   let confirmed = null;
   try {
-    await a.goto(`${BASE}/`);
+    await a.goto(`${BASE}/overview`);
     await settle(a);
     await sidebarLogin(a);
     await a.locator("dialog.dialog:not(.workspace-search-dialog)").waitFor();
@@ -174,7 +174,7 @@ async function adminPass(browser, email, errors) {
     await a.locator(".lt-empty").getByRole("link", { name: "添加申请项目" }).waitFor({ timeout: 15000 });
     await settle(a);
     check("总览（空账号）：只有时间轴和添加入口，没有申请行，也没有演示", (await a.locator(".lt-row").count()) === 0 && (await a.locator(".rail-legend").count()) === 0 && (await a.getByText("还没有申请。").count()) === 1
-      && (await a.locator(".demo-note, .pill-sample").count()) === 0 && (await a.locator("#advisor-dock .composer-hint").innerText()).includes("只引用已收录的官方页面"));
+      && (await a.locator(".demo-note, .pill-sample").count()) === 0 && await a.locator("#advisor-dock .advisor-info").isVisible());
     check("侧栏：登录后显示同步时间", /^已同步 \d\d:\d\d$/.test(await a.locator("button.rail-sync").innerText()), await a.locator("button.rail-sync").innerText());
     await screenshot(a, "overview-empty");
     const before = await a.goto(`${BASE}/admin`);
@@ -244,21 +244,28 @@ async function adminPass(browser, email, errors) {
  * the same title. Also: a second click made while the first is pending wins, back and forward work,
  * and a link inside a page and a search result behave like the rail.
  *
- * This needs the dev server, which never prefetches: on a production build the static routes are
- * already in memory and replace the placeholder before it can be observed.
+ * Keep this a cold navigation even in an optimized build. Its speculative route requests start
+ * before the first click and would otherwise fill the router cache during a previous step.
+ * Return visits with a warm cache are checked separately in returnVisitPass.
  */
 const NAV_BOUND = 250;
 async function navigationPass(browser, errors) {
   for (const [label, viewport, steps] of [
-    ["桌面", DESKTOP, [["/schools", "schools", "学校库"], ["/roadmap", "roadmap", "申请路线图"], ["/", "overview", "总览"]]],
-    ["390", PHONE, [["/schools", "schools", "学校库"], ["/roadmap", "roadmap", "申请路线图"], ["/applications", "applications", "我的申请"], ["/", "overview", "总览"]]],
+    ["桌面", DESKTOP, [["/schools", "schools", "学校库"], ["/roadmap", "roadmap", "申请路线图"], ["/overview", "overview", "总览"]]],
+    ["390", PHONE, [["/schools", "schools", "学校库"], ["/roadmap", "roadmap", "申请路线图"], ["/applications", "applications", "我的申请"], ["/overview", "overview", "总览"]]],
   ]) {
     const context = await browser.newContext({ viewport });
     const page = await context.newPage();
     watch(page, `nav-${label}`, errors);
     let holding = false;
     const held = [];
-    await page.route("**/*", (route) => (holding && /[?&]_rsc=/.test(route.request().url()) ? held.push(route) : route.continue()));
+    const prefetches = [];
+    await page.route("**/*", (route) => {
+      const request = route.request();
+      if (request.headers()["next-router-prefetch"]) return prefetches.push(route);
+      if (holding && /[?&]_rsc=/.test(request.url())) return held.push(route);
+      return route.continue();
+    });
     const release = async () => {
       holding = false;
       for (const route of held.splice(0)) await route.continue().catch(() => {});
@@ -299,7 +306,8 @@ async function navigationPass(browser, errors) {
     const nav = (href) => `nav[aria-label="主导航"] a[href="${href}"]`;
 
     await page.goto(`${BASE}/advisor`);
-    await settle(page);
+    // A deliberately held prefetch prevents networkidle. Wait for the actual signed-out state.
+    await page.locator('.start-actions[aria-busy="false"]').waitFor({ timeout: 30000 });
 
     if (label === "桌面") {
       // A second click while the first route is still on its way: the second one wins.
@@ -329,9 +337,9 @@ async function navigationPass(browser, errors) {
       await page.locator(".workspace-route main h1", { hasText: "申请路线图" }).waitFor({ timeout: 30000 });
       const back = (await page.locator("[data-route-skeleton]").count()) === 0 && (await page.locator(`${nav("/roadmap")}[aria-current="page"]`).count()) === 1;
       await page.goForward();
-      await page.waitForURL((url) => url.pathname === "/", { timeout: 30000 });
+      await page.waitForURL((url) => url.pathname === "/overview", { timeout: 30000 });
       await page.locator(".workspace-route main h1", { hasText: "总览" }).waitFor({ timeout: 30000 });
-      check("导航：后退和前进回到原来的页面，没有卡住的占位", back && (await page.locator("[data-route-skeleton]").count()) === 0 && (await page.locator(`${nav("/")}[aria-current="page"]`).count()) === 1);
+      check("导航：后退和前进回到原来的页面，没有卡住的占位", back && (await page.locator("[data-route-skeleton]").count()) === 0 && (await page.locator(`${nav("/overview")}[aria-current="page"]`).count()) === 1);
 
       // A link inside a page: a school's row. The rail keeps 学校库; the placeholder is the school page's.
       await page.locator(nav("/schools")).click();
@@ -376,6 +384,7 @@ async function navigationPass(browser, errors) {
       await arrived("/me");
     }
     await page.unroute("**/*");
+    await Promise.all(prefetches.map((route) => route.continue().catch(() => {})));
     await context.close();
   }
 }
@@ -456,7 +465,7 @@ async function returnVisitPass(browser, errors, email) {
   });
   check("回访：准备账号（入学时间和一条申请）", prepared[0] === 200 && prepared[1] === 201, prepared);
   // A full load, so the visit starts with nothing kept.
-  await page.goto(`${BASE}/`);
+  await page.goto(`${BASE}/overview`);
   await settle(page);
 
   const CONTENT = {
@@ -508,7 +517,7 @@ async function returnVisitPass(browser, errors, email) {
   const fill = await page.evaluate(() => ({ shift: window.__shifts.reduce((sum, entry) => sum + entry.value, 0), shifts: window.__shifts.filter((entry) => entry.value > 0.001), fills: window.__fills }));
   check("动效：慢网第一次打开各页，占位换成内容时版面不动（累计位移 < 0.01）", fill.shift < 0.01, fill);
   check("动效：慢网第一次打开，画过占位条的内容淡入", fill.fills > 0, fill);
-  await go("/");
+  await go("/overview");
   await page.locator(".workspace-route .task-rows").waitFor({ timeout: 30000 });
   await settle(page);
 
@@ -563,7 +572,7 @@ async function returnVisitPass(browser, errors, email) {
   await go("/roadmap");
   await page.locator(".workspace-route .rm-list .rm-tick:not([disabled]):not(:checked)").first().waitFor({ timeout: 30000 });
   await page.locator(".workspace-route .rm-list .rm-tick:not([disabled]):not(:checked)").first().click();
-  await go("/");
+  await go("/overview");
   await page.locator(".workspace-route .overview .block-count").waitFor({ timeout: 30000 });
   const countHeld = (await page.locator(".workspace-route .overview .block-count").innerText()).trim();
   check("回访：路线图上刚勾的任务（保存还没返回），回到总览计数已经是 1", /^1\//.test(countHeld), countHeld);
@@ -618,9 +627,23 @@ async function returnVisitPass(browser, errors, email) {
     page.on("request", noteWrite);
 
     await page.goto(`${BASE}/`);
+    await page.locator('.start-actions[aria-busy="false"] a').first().waitFor();
+    await layout(page, "顾问首页");
+    check("首页：顾问在主区，访客不显示别人的申请", await page.getByRole("heading", { level: 1, name: "AI 顾问" }).isVisible()
+      && await page.locator('.rail-nav a[href="/advisor"][aria-current="page"]').isVisible()
+      && (await page.locator("#advisor-dock, .rail-legend").count()) === 0);
+    await page.getByRole("button", { name: "常用提问" }).click();
+    const exampleQuestion = page.locator(".advisor-menu .menu-option").first();
+    const chosen = await exampleQuestion.innerText();
+    await exampleQuestion.click();
+    check("首页：常用提问只填草稿，未登录也可先编辑", (await page.locator("#advisor-input").inputValue()) === chosen.trim()
+      && (await page.locator(".turn, dialog[open]").count()) === 0);
+    await page.locator("#advisor-input").fill("");
+    await page.getByRole("link", { name: /查看申请示例/ }).click();
+    await page.locator(".lt-row, .lt-empty").first().waitFor({ timeout: 25000 });
     await settle(page);
-    await layout(page, "首页");
-    check("首页：标题是总览", await page.getByRole("heading", { level: 1, name: "总览", exact: true }).isVisible());
+    await layout(page, "总览");
+    check("总览：从首页可以进入时间轴", await page.getByRole("heading", { level: 1, name: "总览", exact: true }).isVisible());
     // ---------- the signed-out demo ----------
     // What the rule gives for this catalogue today, worked out apart from the page. Once every collected
     // date has passed there is no demo to check, and the page must show the plain block instead.
@@ -693,10 +716,14 @@ async function returnVisitPass(browser, errors, email) {
       check("演示：让顾问去查只把问题放进输入框，不发送", put.endsWith("的申请截止日期是哪天？") && (await page.locator(".turn").count()) === 0 && !await gate.isVisible(), put);
       await page.locator("#advisor-input").fill("");
     }
-    check("停靠栏（未登录）：保留能力说明，输入区写明提问需要登录并给出登录入口", (await page.locator("#advisor-dock .how .step").count()) === 4
-      && (await page.locator("#advisor-dock .composer-hint").innerText()).includes("提问需要登录")
+    await page.locator("#advisor-dock .advisor-info").click();
+    check("停靠栏：权限说明按需打开，保留引用与写入范围", (await page.locator("#advisor-dock .how dt").count()) === 4
+      && (await page.locator("#advisor-dock .how").innerText()).includes("只引用已收录的官方页面"));
+    await page.keyboard.press("Escape");
+    await page.locator(".advisor-menu").waitFor({ state: "hidden" });
+    check("停靠栏（未登录）：输入区写明提问需要登录并给出登录入口", (await page.locator("#advisor-dock .composer-hint").textContent()).includes("登录后提问")
       && await page.locator("#advisor-dock .composer-hint").getByRole("button", { name: "登录", exact: true }).isVisible()
-      && (await page.locator("#advisor-input").getAttribute("placeholder")).includes("登录后发送"));
+      && await page.getByRole("button", { name: "登录后发送", exact: true }).isDisabled());
     await page.locator("#advisor-dock .composer-hint").getByRole("button", { name: "登录", exact: true }).click();
     check("停靠栏（未登录）：登录入口打开登录", await gate.getByRole("heading", { name: "登录" }).isVisible());
     await page.keyboard.press("Escape");
@@ -707,13 +734,13 @@ async function returnVisitPass(browser, errors, email) {
     // The catalogue has nothing to draw, or cannot be read: the plain block, with nothing labelled a demo.
     for (const [body, name] of [["[]", "学校库给不出项目"], ["{}", "读到的不是项目列表"]]) {
       await page.route("**/api/programs?**", (route) => route.fulfill({ status: 200, contentType: "application/json", body }));
-      await page.goto(`${BASE}/`);
+      await page.goto(`${BASE}/overview`);
       await page.locator(".lt-empty").waitFor({ timeout: 15000 });
       check(`首页（未登录）：${name}时退回登录入口，不画演示`, (await page.locator(".lt-row").count()) === 0 && (await page.locator(".rail-legend").count()) === 0
         && (await page.getByText("演示").count()) === 0 && await page.locator(".lt-empty").getByRole("button", { name: "登录", exact: true }).isVisible());
       await page.unroute("**/api/programs?**");
     }
-    await page.goto(`${BASE}/`);
+    await page.goto(`${BASE}/overview`);
     await page.locator(".lt-row, .lt-empty").first().waitFor({ timeout: 25000 });
     check("字体：不从其他主机加载", await page.evaluate(() => performance.getEntriesByType("resource").every((entry) => new URL(entry.name).origin === location.origin)));
     check("导航：侧栏有六个入口，材料在其中", await page.locator('nav[aria-label="主导航"] a').count() === 6
@@ -758,7 +785,7 @@ async function returnVisitPass(browser, errors, email) {
     }
     check("材料（未登录）：没有发出任何写入请求", mapWrites.length === 0, mapWrites);
     page.off("request", noteMapWrite);
-    await page.goto(`${BASE}/`);
+    await page.goto(`${BASE}/overview`);
     await page.locator(".lt-row, .lt-empty").first().waitFor({ timeout: 25000 });
     check("首页：不显示全局声明或隐私政策页脚", await page.locator("footer.site-foot, footer.foot, .source-note").count() === 0);
     check("导航：没有“项目库”", (await page.locator('nav[aria-label="主导航"]').getByRole("link", { name: "项目库" }).count()) === 0);
@@ -787,7 +814,7 @@ async function returnVisitPass(browser, errors, email) {
     await page.getByRole("button", {name:"搜索学校",exact:true}).click();
     await page.waitForURL(/schools.*q=Imperial/);
     check("搜索：真实学校库返回帝国理工", await page.getByRole("link", {name:/帝国理工/}).count() > 0);
-    await page.goto(`${BASE}/`);
+    await page.goto(`${BASE}/overview`);
     await page.getByRole("button", {name:"我的，打开用户菜单"}).click();
     check("头像菜单：包含登录和设置，外观收进设置", await page.locator("#user-menu").getByRole("button", {name:"登录",exact:true}).isVisible() && await page.locator("#user-menu").getByRole("button", {name:"设置",exact:true}).isVisible() && await page.locator("#user-menu").getByRole("button",{name:"深色",exact:true}).count() === 0);
     await page.keyboard.press("Escape");
@@ -803,13 +830,13 @@ async function returnVisitPass(browser, errors, email) {
       && await modes.getByRole("button", { name: "跟随系统" }).getAttribute("aria-pressed") === "true");
     await page.emulateMedia({ colorScheme: "dark" });
     await page.waitForFunction(() => document.documentElement.dataset.appearance === "dark", null, { timeout: 5000 }).catch(() => {});
-    check("外观：跟随系统时系统换成深色，页面不刷新就跟着换，浏览器栏色也换", await appearance() === "dark" && await themeColor() === "#141414", { appearance: await appearance(), themeColor: await themeColor() });
+    check("外观：跟随系统时系统换成深色，页面不刷新就跟着换，浏览器栏色也换", await appearance() === "dark" && await themeColor() === "#0c0c0e", { appearance: await appearance(), themeColor: await themeColor() });
     await modes.getByRole("button", { name: "浅色" }).click();
-    check("外观：选了浅色，系统是深色也保持浅色", await appearance() === "light" && await themeColor() === "#f6f6f6" && await page.evaluate(() => localStorage.getItem("leapashore:appearance")) === "light");
+    check("外观：选了浅色，系统是深色也保持浅色", await appearance() === "light" && await themeColor() === "#f5f5f6" && await page.evaluate(() => localStorage.getItem("leapashore:appearance")) === "light");
     await modes.getByRole("button", { name: "跟随系统" }).click();
     await page.emulateMedia({ colorScheme: "light" });
     await page.waitForFunction(() => document.documentElement.dataset.appearance === "light", null, { timeout: 5000 }).catch(() => {});
-    check("外观：回到跟随系统后又随系统变化", await appearance() === "light" && await themeColor() === "#f6f6f6" && await page.evaluate(() => localStorage.getItem("leapashore:appearance")) === "system");
+    check("外观：回到跟随系统后又随系统变化", await appearance() === "light" && await themeColor() === "#f5f5f6" && await page.evaluate(() => localStorage.getItem("leapashore:appearance")) === "system");
     await page.getByRole("button", { name: "关闭设置" }).click();
     await screenshot(page, "home");
 
@@ -858,7 +885,7 @@ async function returnVisitPass(browser, errors, email) {
     check("顾问：页面里没有 emoji", !/[\u{1F300}-\u{1FAFF}]/u.test(await page.locator("main").innerText()));
     const question = "我是北邮软件工程，均分 85，雅思 6.5，能申哪些计算机硕士？";
     await page.locator("#advisor-input").fill(question);
-    check("顾问页（未登录）：输入区写明提问需要登录", (await page.locator(".advisor-page .composer-hint").innerText()).includes("提问需要登录"));
+    check("顾问页（未登录）：输入区写明提问需要登录", (await page.locator(".advisor-page .composer-hint").textContent()).includes("登录后提问"));
     await page.getByRole("button", { name: "登录后发送", exact: true }).click();
     const dialog = page.locator("dialog.dialog:not(.workspace-search-dialog)");
     await dialog.waitFor();
@@ -1118,7 +1145,7 @@ async function returnVisitPass(browser, errors, email) {
     conflictSteps.running = false;
 
     // ---------- overview: the applicant's applications as lines on one time axis ----------
-    await page.goto(`${BASE}/`);
+    await page.goto(`${BASE}/overview`);
     await page.locator(".lt-row").first().waitFor({ timeout: 15000 });
     await settle(page);
     const served = await page.evaluate(async () => (await fetch("/api/application-records")).json());
@@ -1256,13 +1283,14 @@ async function returnVisitPass(browser, errors, email) {
       const turn = [...document.querySelectorAll(".turn")].at(-1);
       return turn && turn.dataset.state !== "running";
     });
-    await page.locator('.rail-nav a[href="/"]').click();
+    await page.locator('.rail-nav a[href="/overview"]').click();
     await page.locator(".lt-row").first().waitFor();
     check("停靠栏：1440 宽时默认在工作区右侧", await dock.isVisible() && (await dock.boundingBox()).x >= 1000);
     check("停靠栏：从顾问页换到总览，没发的问题还在输入框里", (await input.inputValue()) === "帮我整理申请材料");
     check("停靠栏：侧栏入口是开关，标明已展开", (await page.locator("#advisor-toggle").getAttribute("aria-expanded")) === "true");
     check("停靠栏：这个账号之前在顾问页的对话也在这里", (await page.locator(".turn .msg-user").first().innerText()) === question);
     await page.getByRole("button", { name: "新对话" }).click();
+    check("顾问：新对话保留没有发送的下一问", await input.inputValue() === "帮我整理申请材料");
     const mine = await page.evaluate(async () => (await fetch("/api/application-records")).json());
     const starters = await page.locator(".asks button").allInnerTexts();
     check("停靠栏：开场问题用的是这个账号自己的申请", starters.length >= 2 && starters.some((text) => mine.some((r) => text.includes(`${r.school} ${r.name}`))), starters);
@@ -1277,8 +1305,8 @@ async function returnVisitPass(browser, errors, email) {
     await page.getByRole("link", { name: "让顾问去查" }).first().click();
     await dock.waitFor();
     const asked = await input.inputValue();
-    const undated = mine.filter((r) => !r.deadline && ["considering", "applying"].includes(r.status)).map((r) => `${r.school} ${r.name} 的申请截止日期是哪天？`);
-    check("总览：让顾问去查在停靠栏里填好问题，不自动发送，也不换页", undated.includes(asked) && (await page.locator(".turn").count()) === 0 && new URL(page.url()).pathname === "/", { asked, url: page.url() });
+    const undated = mine.filter((r) => !r.deadline && ["considering", "applying"].includes(r.status)).map((r) => `${r.school} ${r.name}${r.round ? " · " + r.round : ""} 的申请截止日期是哪天？`);
+    check("总览：让顾问去查在停靠栏里填好问题，不自动发送，也不换页", undated.includes(asked) && (await page.locator(".turn").count()) === 0 && new URL(page.url()).pathname === "/overview", { asked, url: page.url() });
     check("停靠栏：打开后焦点在输入框", await input.evaluate((element) => element === document.activeElement));
 
     await input.press("Enter");
@@ -1339,6 +1367,11 @@ async function returnVisitPass(browser, errors, email) {
     await input.press("Enter");
     await ended();
     check("顾问：模型连不上时有自己的提示", (await lastTurn.locator(".problem").innerText()).includes("模型现在连不上") && (await lastTurn.getAttribute("data-state")) === "failed");
+    await input.fill("下一条问题的草稿");
+    await lastTurn.getByRole("button", { name: "重试" }).click();
+    await ended();
+    check("顾问：重试只重发上一问，保留下一条草稿", advisorCalls.at(-1).body.message === "模型坏了"
+      && await input.inputValue() === "下一条问题的草稿");
     await layout(page, "停靠栏打开的我的申请");
 
     await page.setViewportSize({ width: 1024, height: 768 });
@@ -1726,7 +1759,7 @@ async function returnVisitPass(browser, errors, email) {
       localStorage.clear();
       sessionStorage.clear();
     });
-    await page.goto(`${BASE}/`);
+    await page.goto(`${BASE}/overview`);
     await page.locator(".lt-row").first().waitFor();
     await page.locator(".task-row").first().waitFor({ timeout: 15000 });
     check("回访：总览读取真实申请状态", await page.locator(".task-row").count() > 0);
@@ -1839,6 +1872,61 @@ async function returnVisitPass(browser, errors, email) {
       body: JSON.stringify({ school: "走查大学", name: "MSc Walkthrough", deadline, sourceUrl: "https://example.edu/near", confirmDeadline: true, customMaterials: [{ id: "c-walkthrough", label: "简历", done: true }] }),
     })).json(), inTenDays);
     await b.goto(`${BASE}/`);
+    const quick = b.locator(".start-actions button", { hasText: "走查大学" });
+    await quick.waitFor({ timeout: 15000 });
+    const draftHere = b.getByLabel("给顾问的消息");
+    await draftHere.fill("还没有写完的问题");
+    await quick.press("Enter");
+    const panel = b.locator(".project-inspector");
+    await panel.getByText("已勾选 1/1").waitFor();
+    check("顾问首页：临期项目就地打开，申请名称和材料数对应", (await quick.innerText()).includes("还有 10 天")
+      && (await panel.innerText()).includes("MSc Walkthrough") && (await panel.innerText()).includes("走查大学"));
+    const resumeTick = panel.getByRole("checkbox", { name: "简历", exact: true });
+    await resumeTick.press("Space");
+    await panel.getByText("已勾选 0/1").waitFor();
+    check("材料：键盘勾选保存后焦点留在原项", await resumeTick.evaluate(el => el === document.activeElement));
+    await panel.getByRole("button", { name: "关闭申请详情" }).click();
+    await quick.filter({ hasText: "核对简历" }).waitFor();
+    check("顾问首页：勾选进度马上回到待办，保留原草稿", (await draftHere.inputValue()) === "还没有写完的问题"
+      && (await b.locator(".turn").count()) === 0);
+    await b.locator('.rail-nav a[href="/overview"]').click();
+    await b.locator(".next > li", { hasText: "走查大学" }).getByRole("link", { name: "更新材料" }).click();
+    const focused = b.locator(".focused-materials .project-checklist");
+    await focused.getByText("已勾选 0/1").waitFor();
+    check("总览：打开的材料只属于这一项目", new URL(b.url()).searchParams.get("record") === near.id
+      && await focused.getByRole("heading", { name: "走查大学" }).isVisible() && (await b.locator(".material-checklist").count()) === 1);
+    await focused.getByRole("checkbox", { name: "简历", exact: true }).click();
+    await focused.getByText("已勾选 1/1").waitFor();
+    const checkedRecord = await b.evaluate(async id =>
+      (await (await fetch("/api/application-records")).json()).find(r => r.id === id), near.id);
+    check("材料：清单与服务器一致，勾选不会提交申请", checkedRecord.materialsDone === 1 && checkedRecord.status === near.status);
+    check("材料：从总览打开项目后，侧栏也选中同一所学校",
+      await b.locator(".rail-legend [aria-pressed=true]", { hasText: "走查大学" }).count() === 1);
+    await b.setViewportSize(PHONE);
+    await b.locator('.rail-nav a[href="/advisor"]').click();
+    await quick.waitFor();
+    await settle(b);
+    check("顾问首页：从材料返回时输入区没有被弹层遮挡", !await panel.count()
+      && (await draftHere.inputValue()) === "还没有写完的问题");
+    await b.setViewportSize(DESKTOP);
+    // A fresh load of a bookmarked URL must not cache its query for the next application.
+    await b.goto(`${BASE}/materials?record=${encodeURIComponent(near.id)}`);
+    await focused.getByText("已勾选 1/1").waitFor();
+    await b.locator(".rail-legend [aria-pressed=true]", { hasText: "走查大学" }).waitFor();
+    const another = b.locator(".rail-legend [aria-pressed=false]").first();
+    await another.click();
+    await b.waitForFunction(id => {
+      const next = new URL(location.href).searchParams.get("record");
+      return next && next !== id && document.querySelector("#project-name")?.textContent !== "走查大学";
+    }, near.id, { timeout: 5000 });
+    check("材料：刷新后从侧栏切换项目，地址和清单一起更新", !(await focused.innerText()).includes("走查大学"));
+    await b.goBack();
+    await focused.getByText("已勾选 1/1").waitFor();
+    await b.locator(".focused-materials").getByRole("link", { name: "全部材料" }).click();
+    await b.locator(".materials h1").filter({ hasText: /^材料$/ }).waitFor();
+    check("材料：后退回原申请再打开全部，不停留在上次的项目", !new URL(b.url()).searchParams.has("record")
+      && !(await focused.count()));
+    await b.goto(`${BASE}/overview`);
     const nearRow = b.locator(".lt-row", { hasText: "走查大学" });
     await nearRow.waitFor({ timeout: 15000 });
     await settle(b);
@@ -1859,7 +1947,7 @@ async function returnVisitPass(browser, errors, email) {
     conflictSteps.running = true;
     const otherDevice = await b.evaluate(async (record) => (await fetch(`/api/application-records/${encodeURIComponent(record.id)}`, {
       method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "applying", baseVersion: record.version }),
-    })).status, near);
+    })).status, checkedRecord);
     check("总览同步冲突：另一台设备改了状态", otherDevice === 200, otherDevice);
     await nearAction.getByRole("button", { name: "标记为已提交" }).click();
     await nearAction.getByText("已在其他设备上改为「准备中」").waitFor({ timeout: 15000 });
@@ -1906,11 +1994,13 @@ async function returnVisitPass(browser, errors, email) {
     watch(intro, "phone-intro", errors);
     await intro.goto(`${BASE}/`);
     await settle(intro);
+    check("390：首次进入可浏览学校、添加申请或查看示例", await intro.locator(".start-actions a[href='/schools']").isVisible()
+      && await intro.locator(".start-actions button").isVisible() && await intro.locator(".start-actions a[href='/overview']").isVisible());
     const loggedOutAdmin = await intro.goto(`${BASE}/admin`);
     check("管理页：未登录打开是 404", loggedOutAdmin.status() === 404, loggedOutAdmin.status());
     const loggedOutApi = await apiAs(fresh, "/api/admin/me");
     check("管理接口：未登录 401", loggedOutApi.status === 401, loggedOutApi.status);
-    await intro.goto(`${BASE}/`);
+    await intro.goto(`${BASE}/overview`);
     await settle(intro);
     await layout(intro, "首页 390");
     if (expectedDemo) check("390（未登录）：演示叠成三层，说明和登录入口在第一屏", (await intro.locator(".lt-row").count()) >= 2 && !(await intro.locator(".lt-head").isVisible())
@@ -1922,8 +2012,8 @@ async function returnVisitPass(browser, errors, email) {
       return { top: [top.top, top.height, top.width], tabs: [Math.round(tabs.bottom), tabs.width], height: window.innerHeight, width: window.innerWidth };
     });
     // Both bars span the page. With classic scrollbars that is the window less the scrollbar's gutter.
-    check("390：顶栏在上，五个入口在底部标签栏", bars.top[0] === 0 && bars.top[1] === 48 && bars.top[2] === bars.tabs[1] && bars.top[2] > bars.width - 20 && bars.tabs[0] === bars.height
-      && (await intro.locator('nav[aria-label="主导航"] a').evaluateAll((links) => links.filter((link) => getComputedStyle(link).display !== "none").length)) === 5, bars);
+    check("390：顶栏在上，六个入口在底部标签栏", bars.top[0] === 0 && bars.top[1] === 48 && bars.top[2] === bars.tabs[1] && bars.top[2] > bars.width - 20 && bars.tabs[0] === bars.height
+      && (await intro.locator('nav[aria-label="主导航"] a').evaluateAll((links) => links.filter((link) => getComputedStyle(link).display !== "none").length)) === 6, bars);
     const mobileSchools = intro.locator("#workspace-nav").getByRole("link", { name: "学校库" });
     check("390：标签栏的链接可见，当前页是总览", await mobileSchools.isVisible() && (await intro.locator('nav[aria-label="主导航"] a[aria-current="page"]').innerText()).trim() === "总览");
     await intro.getByRole("button", {name:"我的，打开用户菜单"}).click();
@@ -1934,7 +2024,8 @@ async function returnVisitPass(browser, errors, email) {
     await intro.locator("#user-menu").waitFor({ state: "hidden" });
     check("390：Esc 关闭头像菜单", !await intro.locator("#user-menu").isVisible());
     const topBar = await intro.locator(".rail :is(.rail-top, .rail-foot) button:visible").evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")));
-    check("390：顶栏没有深浅色开关，头像是最后一个按钮", topBar.at(-1) === "我的，打开用户菜单" && !topBar.some((label) => /深色|浅色|主题/.test(label ?? "")), topBar);
+    const triggerName = await intro.locator(".uc-trigger .uc-name").textContent();
+    check("390：顶栏没有深浅色开关，头像是最后一个按钮", topBar.at(-1) === `${triggerName}，我的，打开用户菜单` && !topBar.some((label) => /深色|浅色|主题/.test(label ?? "")), topBar);
     await screenshot(intro, "home-390");
     await sidebarLogin(intro);
     await intro.locator("dialog.dialog:not(.workspace-search-dialog)").waitFor();
@@ -1949,7 +2040,7 @@ async function returnVisitPass(browser, errors, email) {
     check("390：总览的每一行叠成三层，不画表头", !(await intro.locator(".lt-head").isVisible()) && await intro.locator(".lt-row .c-track .org").first().isVisible());
     check("390：没有停靠栏，顾问是底部标签里的一页", await intro.locator("#advisor-dock").isHidden() && await intro.locator("#advisor-toggle").isHidden() && await intro.locator('.rail-nav a[href="/advisor"]').isVisible());
     for (const [route, name] of [
-      ["/", "dashboard-390"],
+      ["/overview", "dashboard-390"],
       ["/applications", "applications-390"],
       ["/materials", "materials-390"],
       ["/tiers", "tiers-390"],

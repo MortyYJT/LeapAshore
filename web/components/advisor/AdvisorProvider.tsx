@@ -7,6 +7,8 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useApplicationRecords } from "@/components/shell/ApplicationRecords";
 import { confirmAdvisorAction, sendAdvisorMessage, stopAdvisorTurn, targetKey, type AdvisorEvent } from "@/lib/advisor";
 import {
+  appendAdvisorQuestion,
+  MAX_DRAFT,
   applyEvent,
   beginAnswer,
   failTurn,
@@ -20,6 +22,7 @@ import {
   type Turn,
 } from "@/lib/advisor-run";
 import { useNavigation } from "@/components/shell/Navigation";
+import { isAdvisorRoute } from "@/lib/navigation";
 import { invalidateResource } from "@/lib/resource-cache";
 import { PORTFOLIO_KEY, PROFILE_KEY } from "@/lib/resource-keys";
 
@@ -38,7 +41,6 @@ export const DOCK_KEY = "leapashore:advisor-dock";
 /** From this width the dock sits beside the workspace; below it the advisor is the 顾问 tab's own screen. */
 export const DOCK_QUERY = "(min-width: 901px)";
 const NETWORK_FAILED = "连接断了，这一轮的回答没有收完。";
-const MAX_DRAFT = 2000;
 
 interface DockState {
   open: boolean;
@@ -54,6 +56,8 @@ interface DockState {
 interface ChatState {
   turns: Turn[];
   draft: string;
+  draftFull: boolean;
+  insert: (question: string) => void;
   setDraft: (draft: string) => void;
   /** The id of the turn whose stream is open, or null. */
   runningTurn: string | null;
@@ -85,7 +89,7 @@ export function AdvisorProvider({ children }: { children: ReactNode }) {
   const [focusRequest, setFocusRequest] = useState(0);
   const [conversationId, setConversationId] = useState(uid);
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [draft, setDraftState] = useState("");
+  const [{ draft, draftFull }, updateDraft] = useState({ draft: "", draftFull: false });
   const [runningTurn, setRunningTurn] = useState<string | null>(null);
 
   const conversation = useRef(conversationId);
@@ -115,16 +119,22 @@ export function AdvisorProvider({ children }: { children: ReactNode }) {
     if (next) setFocusRequest((n) => n + 1);
   }, []);
 
-  const setDraft = useCallback((next: string) => setDraftState(next.slice(0, MAX_DRAFT)), []);
+  const setDraft = useCallback((next: string) => updateDraft({ draft: next.slice(0, MAX_DRAFT), draftFull: false }), []);
+  const insert = useCallback((question: string) => {
+    updateDraft(previous => {
+      const next = appendAdvisorQuestion(previous.draft, question);
+      return next === null ? { ...previous, draftFull: true } : { draft: next, draftFull: false };
+    });
+  }, []);
 
   const ask = useCallback(
     (question: string) => {
-      setDraft(question);
-      if (window.matchMedia(DOCK_QUERY).matches && pathname !== "/advisor") setOpen(true);
-      else if (pathname !== "/advisor") push("/advisor");
+      insert(question);
+      if (window.matchMedia(DOCK_QUERY).matches && !isAdvisorRoute(pathname)) setOpen(true);
+      else if (!isAdvisorRoute(pathname)) push("/advisor");
       setFocusRequest((n) => n + 1);
     },
-    [pathname, push, setDraft, setOpen],
+    [pathname, push, insert, setOpen],
   );
 
   // ⌘/Ctrl J opens and closes the advisor; Esc stops a turn that is running.
@@ -133,7 +143,7 @@ export function AdvisorProvider({ children }: { children: ReactNode }) {
     const keydown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "j") {
         event.preventDefault();
-        if (pathname === "/advisor") setFocusRequest((n) => n + 1);
+        if (isAdvisorRoute(pathname)) setFocusRequest((n) => n + 1);
         else if (window.matchMedia(DOCK_QUERY).matches) {
           const closing = readDock();
           // Focus inside a dock that is closing would be left on nothing: it goes back to the switch.
@@ -180,6 +190,7 @@ export function AdvisorProvider({ children }: { children: ReactNode }) {
       if (previous !== null && previous !== GATED) {
         leftBy.current = expired ? previous : null;
         if (!busy.current && !expired) {
+          setDraft("");
           setTurns([]);
           setConversationId(uid());
         }
@@ -192,6 +203,7 @@ export function AdvisorProvider({ children }: { children: ReactNode }) {
     if (previous === GATED && leftBy.current !== null && leftBy.current !== owner) {
       // Somebody else signed in after a session ran out: what the last account left on screen goes,
       // except a message this account is sending right now.
+      setDraft("");
       setTurns((turns) => turns.filter((turn) => turn.state === "running"));
       if (!busy.current) setConversationId(uid());
     }
@@ -207,11 +219,12 @@ export function AdvisorProvider({ children }: { children: ReactNode }) {
         setTurns(back.turns);
       }
     } else if (previous !== GATED && !busy.current) {
-      // Another account in the same tab: its conversation is not this one.
+      // An unsent question is private to the account too.
+      setDraft("");
       setTurns([]);
       setConversationId(uid());
     }
-  }, [ready, state, gated, owner]);
+  }, [ready, state, gated, owner, setDraft]);
 
   // Written a moment after the last change rather than on every token of a streaming reply.
   useEffect(() => {
@@ -296,7 +309,7 @@ export function AdvisorProvider({ children }: { children: ReactNode }) {
    * the composer while it is open and is sent as typed once the dialog finishes (openspec account-login D11).
    */
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, retrying = false) => {
       const content = text.trim();
       if (!content || busy.current) return;
       busy.current = true;
@@ -307,7 +320,8 @@ export function AdvisorProvider({ children }: { children: ReactNode }) {
       const turn = newTurn(uid(), content);
       // A change left unanswered is closed by the new message, here as on the server.
       setTurns((previous) => [...previous.map(voidPending), turn]);
-      setDraftState("");
+      // Retrying sends the previous question, not the unsent one in the composer.
+      if (!retrying) updateDraft(current => current.draft === text ? { draft: "", draftFull: false } : current);
       const id = conversation.current;
       await follow(turn.id, (onEvent, signal) => sendAdvisorMessage(id, content, onEvent, signal));
     },
@@ -350,14 +364,13 @@ export function AdvisorProvider({ children }: { children: ReactNode }) {
 
   const retry = useCallback(() => {
     const last = turnsRef.current.at(-1);
-    if (last && !busy.current) void send(last.question);
+    if (last && !busy.current) void send(last.question, true);
   }, [send]);
 
   const reset = useCallback(() => {
     stop();
     setTurns([]);
     setConversationId(uid());
-    setDraftState("");
     setFocusRequest((n) => n + 1);
   }, [stop]);
 
@@ -366,8 +379,8 @@ export function AdvisorProvider({ children }: { children: ReactNode }) {
     [open, setOpen, ask, runningTurn, focusRequest],
   );
   const chat = useMemo<ChatState>(
-    () => ({ turns, draft, setDraft, runningTurn, send, answer, stop, retry, reset }),
-    [turns, draft, setDraft, runningTurn, send, answer, stop, retry, reset],
+    () => ({ turns, draft, draftFull, setDraft, insert, runningTurn, send, answer, stop, retry, reset }),
+    [turns, draft, draftFull, setDraft, insert, runningTurn, send, answer, stop, retry, reset],
   );
 
   return (

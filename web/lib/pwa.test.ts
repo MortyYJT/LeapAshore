@@ -72,7 +72,7 @@ test("the manifest has what an installer needs, and every icon it lists is a fil
     assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, icon.sizes, icon.src);
     assert.equal(icon.type, "image/png");
   }
-  assert.deepEqual((m.shortcuts ?? []).map((shortcut) => shortcut.url), ["/", "/applications", "/advisor"]);
+  assert.deepEqual((m.shortcuts ?? []).map((shortcut) => shortcut.url), ["/overview", "/applications", "/advisor"]);
 });
 
 // ---------- the service worker (public/sw.js), run against a stand-in for its global ----------

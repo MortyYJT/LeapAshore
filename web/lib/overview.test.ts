@@ -8,6 +8,8 @@ import {
   dateLabel,
   daysUntil,
   lineCode,
+  actionTitle,
+  agentActions,
   nextSentence,
   overviewOf,
   whoOf,
@@ -292,4 +294,47 @@ test("two applications at one school are told apart by the program; a school app
     TODAY,
   ).rows;
   assert.deepEqual(rounds.map(whoOf).sort(), ["格拉斯哥大学 Data Science MSc · 第一轮", "格拉斯哥大学 Data Science MSc · 第二轮"]);
+});
+
+test("a deadline still in reach stays actionable even when the axis starts with several unknown and passed dates", () => {
+  const model = overviewOf([
+    record("unknown1"), record("unknown2"), record("unknown3"),
+    record("expired", { deadline: "2026-11-19" }),
+    record("sent", { deadline: TODAY, status: "submitted" }),
+    record("closed", { deadline: TODAY, status: "withdrawn" }),
+    record("last", { deadline: "2026-12-04" }),
+    record("ready", { deadline: "2026-11-21", materialsReady: true }),
+    record("now", { deadline: TODAY }),
+  ], TODAY);
+  assert.deepEqual(model.next.map(({ row }) => row.record.id), ["now", "ready", "last"]);
+  assert.deepEqual(model.unknown.map(row => row.record.id), ["unknown1", "unknown2", "unknown3"]);
+  assert.equal(model.rows[0].record.id, "unknown1");
+  assert.equal(model.nearest?.record.id, "now");
+});
+
+test("a next action names an unchecked item, flags revised wording and never implies a submission", () => {
+  const action = (fields: Partial<ApplicationRecord>) =>
+    actionTitle(overviewOf([record("r", { deadline: TODAY, ...fields })], TODAY).next[0]);
+  const own = [{ id: "c-a", label: "简历", done: true }, { id: "c-b", label: "个人陈述", done: false }];
+  const entry = { key: "r", type: "recommendation", count: 2, note: null, quote: "", sourceUrl: "", digest: "v", ready: false, changed: true };
+  assert.equal(action({ customMaterials: own }), "核对个人陈述");
+  assert.equal(action({ materials: [entry], customMaterials: own }), "重新核对推荐信 2 封");
+  assert.equal(action({ materials: [{ ...entry, ready: true }], customMaterials: own }), "核对个人陈述");
+  assert.equal(action({ materialsReady: true }), "确认提交状态");
+  assert.equal(action({ programId: "p", materialsExtracted: false }), "核对官网要求");
+  assert.equal(action({ deadline: null }), "确认截止日期");
+  assert.equal(action({}), "列出申请材料");
+});
+
+test("the agent names the round and condenses repeated unknown dates while keeping the nearest urgent actions", () => {
+  const missing = [record("u1"), record("u2"), record("u3")];
+  assert.equal(agentActions(overviewOf(missing, TODAY)).length, 1);
+  const list = agentActions(overviewOf([...missing,
+    record("now", { deadline: TODAY, school: "同一所学校", round: "第一轮" }),
+    record("next", { deadline: "2026-11-21", school: "同一所学校", round: "第二轮" }),
+  ], TODAY));
+  assert.deepEqual(list.map(({ id, time, detail }) => [id, time, detail]), [
+    ["now", "今天截止", "同一所学校 · MSc · 第一轮"], ["next", "明天截止", "同一所学校 · MSc · 第二轮"],
+  ]);
+  assert.deepEqual(agentActions(overviewOf([record("sent", { status: "submitted" })], TODAY)), []);
 });

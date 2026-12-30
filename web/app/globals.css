@@ -1,28 +1,10 @@
 @import "tailwindcss";
 
 /*
-  LeapAshore visual system: "the line map", in the colours of the Codex desktop app (OpenAI's
-  ChatGPT/Codex app for macOS, 26.1117, default "codex" appearance, light and dark). A light grey
-  sidebar beside a white workspace (dark: a near-black sidebar beside a dark grey one); an
-  application is a line with its own colour, and ink is the only action colour.
-
-  Every colour below is a value the Codex app computes for one of its own variables, read from its
-  stylesheet and theme code in a browser with the app's root attributes. The variable is named
-  beside each token in the light block; the dark block holds the same variable's dark value unless
-  it names another. Where Codex lays a translucent colour over its surface (secondary text), the
-  token holds the colour it comes to on the workspace. Borders, hovers and selections stay
-  translucent as in Codex, so they also read on the sidebar.
-
-  - Line colours mean "which application" and nothing else; they are always printed with the
-    application's code or name. Codex has no such set; the eight are taken from its own colour
-    scales and chat accents (see the block below). lib/line-colours.test.ts holds them to 3:1
-    against both surfaces and to 4.5:1 for the code printed on them.
-  - Three attention colours, Codex's caution, warning and danger: yellow (--mark) means "differs
-    or just changed"; orange (--warn) means "time is tight" on the roadmap; red (--urgent) means
-    "due within two weeks", and is also what an error is written in.
-  - The system is flat: depth is a tone step or a 1px rule. Only things that float (menus, dialogs)
-    carry a shadow.
-  - No web font is loaded, so the page asks no other host for type.
+  LeapAshore workspace. Near-neutral surfaces keep the application line colours distinct.
+  Every line also has a code or a name. lib/line-colours.test.ts checks contrast on both themes.
+  Yellow denotes a change, orange the roadmap's warnings, red an imminent date or an error.
+  System fonts keep all text and icons local.
 
   This file holds the tokens, the base rules and the components the pages share. The shell is in
   shell.css, the overview in overview.css, the materials map in materials.css, the roadmap in
@@ -37,10 +19,10 @@
   color-scheme: light;
 
   /* Sidebar, and the phone's top bar: --color-token-side-bar-background (= surface-under) */
-  --rail: #f6f6f6;
+  --rail: #f5f5f6;
   /* Behind the iOS status bar in the installed app, whose text is light in both themes: Codex's
      dark sidebar (shell.css, "installed") */
-  --status-ground: #141414;
+  --status-ground: #0c0c0e;
 
   /* Workspace surfaces */
   --bg: #ffffff; /* --color-surface */
@@ -48,7 +30,7 @@
   --raised: #ffffff; /* --color-token-dropdown-background (control, opaque) */
   --sunken: rgb(26 28 31 / 0.047); /* --app-color-background-button-secondary */
   --hover: rgb(26 28 31 / 0.055); /* --color-token-list-hover-background */
-  --selected: rgb(26 28 31 / 0.12); /* --color-background-secondary-ghost-active */
+  --selected: rgb(26 28 31 / 0.073); /* --color-background-secondary-ghost-active */
   --bubble: rgb(26 28 31 / 0.05); /* --color-background-user-message */
   --on-bubble: #1a1c1f; /* --color-text-user-message */
   --scrim: rgb(0 0 0 / 0.3); /* --modal-backdrop-background */
@@ -162,14 +144,14 @@
 html[data-appearance="dark"] {
   color-scheme: dark;
 
-  --rail: #141414;
+  --rail: #0c0c0e;
 
-  --bg: #181818;
-  --panel: #141414;
-  --raised: #2d2d2d;
+  --bg: #121214;
+  --panel: #151517;
+  --raised: #1e1e21;
   --sunken: rgb(255 255 255 / 0.05);
   --hover: rgb(255 255 255 / 0.08);
-  --selected: rgb(223 223 223 / 0.16);
+  --selected: rgb(223 223 223 / 0.105);
   --bubble: rgb(223 223 223 / 0.05);
   --on-bubble: #dfdfdf;
   --scrim: rgb(0 0 0 / 0.5);
@@ -727,3 +709,47 @@ tbody tr:hover { background: var(--hover); }
 .access-secret { position: relative; }
 .access-secret input { padding-right: 58px; }
 .access-secret .btn { position: absolute; top: 50%; right: 8px; translate: 0 -50%; }
+
+/* Keep the catalogue and application list scannable at the width that remains beside a conversation. */
+.school-scope { font-size: var(--fs-13); color: var(--ink-2); }
+.school-scope summary { cursor: pointer; text-align: right; }
+.school-scope summary:hover { color: var(--ink); }
+.school-scope p { max-width: 36em; margin: 8px 0 0; }
+.school-list .title-row { align-items: center; }
+.school-filters { padding-inline: 24px; }
+.school-filters #q { max-width: 280px; }
+.school-filters #region { width: 140px; }
+.school-filters #qs { width: 150px; }
+.school-unit { display: none; }
+@container workspace (max-width: 760px) {
+  .school-filters { gap: 8px; flex-wrap: wrap; padding: 12px 14px; }
+  .school-filters .toolbar { display: contents; }
+  .school-filters #q { flex: 0 0 100%; max-width: none; font-size: var(--fs-16); height: 40px; }
+  .school-filters #region, .school-filters #qs { flex: 1 1 calc(50% - 4px); width: auto; min-width: 0; height: 38px; }
+  .school-filters .num { margin-right: auto; font-size: var(--fs-13); }
+  .school-filters .btn { order: 1; }
+  .school-table .school-unit { display: inline; }
+  .school-table td.wide { order: -1; }
+  .school-table td.num { font-size: var(--fs-13); }
+  .school-table td:first-child { text-align: left; }
+  .school-table .two-line { overflow-wrap: anywhere; }
+}
+.personal-applications .application-list { gap: 0; }
+.personal-applications .application-card {
+  border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent;
+  padding-inline: 4px; overflow-wrap: anywhere;
+}
+.application-card:last-child { border-bottom: 1px solid var(--line); }
+.application-card-heading > div:first-child { min-width: 0; }
+.application-card-heading h2 { font-size: var(--fs-15, 15px); font-weight: 550; }
+.application-card-heading .small { font-size: var(--fs-13); }
+.application-list .application-card-actions { gap: 6px; }
+.application-list .application-card-actions .btn { font-weight: 500; }
+.application-list .application-card-actions .btn-secondary { background: none; }
+@container workspace (min-width: 750px) {
+  .application-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(214px, 30%); column-gap: 20px; }
+  .application-card-heading { gap: 10px; flex-wrap: nowrap; }
+  .application-card-details { margin: 0; align-items: flex-start; flex-direction: column; gap: 2px; font-size: var(--fs-12); }
+  .application-card-details > div > div:first-child { font-size: var(--fs-13); }
+  .application-notes, .application-card-actions { grid-column: 1 / -1; }
+}

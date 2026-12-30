@@ -3,6 +3,18 @@ import type { ReactNode } from "react";
 // One icon set for the whole interface: 16px grid, 1.5px round strokes, drawn in the current colour
 // (the `.icon` class in app/globals.css holds the stroke). Icons are authored here, not loaded.
 const ICONS = {
+  calendar: (
+    <>
+      <rect x="2" y="3.5" width="12" height="10.5" rx="2" />
+      <path d="M2 6.5h12M5 2v3M11 2v3" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="8" cy="8" r="6" />
+      <path d="M8 7.5v3.2M8 5.1v.1" />
+    </>
+  ),
   // Two lines, each ending in a station.
   overview: (
     <>

@@ -14,6 +14,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  mac:
+    # Keep the hosted test job independent of arm64 runner capacity.
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: shared/package-lock.json
+      - name: Package and check the native app without installing it
+        run: |
+          make mac-build
+          codesign --verify --strict .build/mac/LeapAshore.app
+          resources=.build/mac/LeapAshore.app/Contents/Resources
+          test -s "$resources/Rules.js"
+          test ! -e "$resources/Installation.json"
+          test ! -e "$resources/Demo.json"
+          revision=$(plutil -extract LeapSourceRevision raw .build/mac/LeapAshore.app/Contents/Info.plist)
+          test "$revision" = "$(git rev-parse --short=12 HEAD)"
+      - name: Test native models and login forms offline
+        run: |
+          swift test --package-path macos/LeapAshore --scratch-path .build/mac/build \
+            --filter 'testWireValues|testReadOnlyGuardBeforeIO|testSeparateForms'
+      - name: Compile and verify the Apple Silicon target
+        shell: bash
+        run: |
+          args=(--package-path macos/LeapAshore --scratch-path .build/mac/arm64
+                --triple arm64-apple-macosx14.0 --sdk "$(xcrun --sdk macosx --show-sdk-path)" -c release)
+          swift build "${args[@]}" --product LeapAshoreDesktop -j 4
+          binary="$(swift build "${args[@]}" --show-bin-path)/LeapAshoreDesktop"
+          test -x "$binary"
+          archs=$(lipo -archs "$binary")
+          echo "Compiled architectures = $archs"
+          test "$archs" = arm64
+
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 10

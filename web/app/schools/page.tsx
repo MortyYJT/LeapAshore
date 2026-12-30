@@ -83,14 +83,13 @@ export default async function SchoolsPage({ searchParams }: { searchParams: Prom
   const showSchools = list.length > 0 || !matches?.total;
 
   return (
-    <main className="page">
+    <main className="page school-list">
       <div className="title-row">
-        <div>
-          <h1>学校库</h1>
-          <p className="lede">
-            29 个国家和地区里的 QS 2027 前 300，加上澳洲、香港、澳门的其他大学，共 <strong className="num">{overseasInstitutions.length}</strong> 所，按 QS 名次排列。
-          </p>
-        </div>
+        <h1>学校库</h1>
+        <details className="school-scope">
+          <summary>收录范围</summary>
+          <p>QS 2027 前 300 及澳洲、香港、澳门的其他大学，共 {overseasInstitutions.length} 所，覆盖 29 个国家和地区。</p>
+        </details>
       </div>
       <SchoolFilters
         count={list.length}
@@ -98,16 +97,16 @@ export default async function SchoolsPage({ searchParams }: { searchParams: Prom
         controls={
           <>
             <label className="sr-only" htmlFor="q">搜索学校或项目</label>
-            <input className="input" id="q" key={`q:${query.q ?? ""}`} name="q" type="search" placeholder="校名或项目名，例如 Data Science" defaultValue={query.q ?? ""} style={{ maxWidth: 280 }} />
+            <input className="input" id="q" key={`q:${query.q ?? ""}`} name="q" type="search" placeholder="搜索学校或项目" defaultValue={query.q ?? ""} />
             <label className="sr-only" htmlFor="region">地区</label>
-            <select className="select" id="region" key={`region:${query.region ?? ""}`} name="region" defaultValue={query.region ?? ""} style={{ width: 140 }}>
+            <select className="select" id="region" key={`region:${query.region ?? ""}`} name="region" defaultValue={query.region ?? ""}>
               <option value="">全部地区</option>
               {schoolRegions.map((r) => (
                 <option key={r}>{r}</option>
               ))}
             </select>
             <label className="sr-only" htmlFor="qs">QS 名次</label>
-            <select className="select" id="qs" key={`qs:${query.qs ?? ""}`} name="qs" defaultValue={[...qs][0] ?? ""} style={{ width: 150 }}>
+            <select className="select" id="qs" key={`qs:${query.qs ?? ""}`} name="qs" defaultValue={[...qs][0] ?? ""}>
               <option value="">QS 名次不限</option>
               {schoolQsRanges.map(([key, label]) => (
                 <option key={key} value={key}>
@@ -125,7 +124,7 @@ export default async function SchoolsPage({ searchParams }: { searchParams: Prom
       >
         {showSchools && (
         <>
-        <table className="stack">
+        <table className="stack school-table">
           <thead>
             <tr>
               <th className="num" style={{ width: 72 }}>QS</th>
@@ -147,7 +146,7 @@ export default async function SchoolsPage({ searchParams }: { searchParams: Prom
               const c = counts(s);
               return (
                 <tr key={institutionSlug(s)}>
-                  <td className="num muted">{s.qs_rank ?? "—"}</td>
+                  <td className="num muted"><span className="school-unit">QS </span>{s.qs_rank ?? "—"}</td>
                   <td className="wide">
                     <div className="ident">
                       <SchoolMark logo={s.logo} name={name} />
@@ -164,7 +163,9 @@ export default async function SchoolsPage({ searchParams }: { searchParams: Prom
                     {s.city ? ` · ${s.city}` : ""}
                   </td>
                   <td className="num">
-                    {c === null ? <span className="muted">未知</span> : c.programs === 0 ? <span className="muted">未收录</span> : <>{c.programs}<span className="muted small"> · 有要求 {c.stated}</span></>}
+                    {c === null ? <span className="muted"><span className="school-unit">项目数量</span>未知</span>
+                      : c.programs === 0 ? <span className="muted">未收录<span className="school-unit">项目</span></span>
+                      : <>{c.programs}<span className="school-unit"> 个项目</span><span className="muted small"> · 有要求 {c.stated}</span></>}
                   </td>
                 </tr>
               );

@@ -6,7 +6,7 @@
 // carries.
 
 import { activeRecord, type ApplicationRecord } from "./application-records.ts";
-import { ownLinesOnly, progressLabel } from "./materials.ts";
+import { materialName, ownLinesOnly, progressLabel } from "./materials.ts";
 import { SCHOOL_ABBREVIATIONS, schoolAbbreviation } from "./school-abbreviations.ts";
 
 /** A deadline this many days away or nearer is drawn in the urgent colour. */
@@ -296,11 +296,51 @@ export function overviewOf(records: readonly ApplicationRecord[], today: string)
     horizon,
     soonPosition: SOON_DAYS / horizon,
     ticks: monthTicks(today, horizon),
-    next: open.slice(0, NEXT_ACTIONS).map((row) => ({
+    // Keep the timeline stable, but never let missing or expired dates bury an imminent deadline.
+    next: [...open.filter(row => row.soon), ...open.filter(row => !row.soon)].slice(0, NEXT_ACTIONS).map((row) => ({
       row,
       kind: row.days === null ? "confirm" : row.days < 0 ? "passed" : row.record.materialsReady ? "submit" : "materials",
     })),
   };
+}
+
+/** Name one concrete check. Only the applicant can say what is actually ready or submitted. */
+export function actionTitle({ row: { record }, kind }: NextAction): string {
+  if (kind === "confirm") return "确认截止日期";
+  if (kind === "passed") return "核对申请轮次";
+  if (kind === "submit") return "确认提交状态";
+  const item = record.materials.find(entry => !entry.ready);
+  if (item) return `${item.changed ? "重新核对" : "核对"}${materialName(item)}`;
+  const own = record.customMaterials.find(entry => !entry.done);
+  if (own) return `核对${own.label}`;
+  return record.programId ? "核对官网要求" : "列出申请材料";
+}
+
+/** Two distinct project actions leave room for a direct link to the complete timeline. */
+export function agentActions(overview: Pick<Overview, "next">) {
+  const tasks = overview.next;
+  const firstUndated = tasks.find(task => task.kind === "confirm");
+  return tasks.filter(task => task.kind !== "confirm" || task === firstUndated).slice(0, 2).map(task => {
+    const { row: { record, days, soon }, kind } = task;
+    return {
+      id: record.id,
+      icon: kind === "materials" ? "materials" as const : kind === "submit" ? "applications" as const : "calendar" as const,
+      title: actionTitle(task),
+      detail: `${record.school} · ${programOf(record)}`,
+      time: days === null ? "" : days < 0 ? "日期已过" : days === 0 ? "今天截止" : days === 1 ? "明天截止" : `还有 ${days} 天`,
+      soon,
+    };
+  });
+}
+
+export function projectQuestion(record: ApplicationRecord): string {
+  return record.deadline
+    ? `${record.school} ${programOf(record)} 的申请材料有哪些要求？`
+    : deadlineQuestion(record);
+}
+
+export function deadlineQuestion(record: ApplicationRecord): string {
+  return `${record.school} ${programOf(record)} 的申请截止日期是哪天？`;
 }
 
 /** What a "接下来" row says about its application. */

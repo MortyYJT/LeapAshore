@@ -7,12 +7,16 @@
 // (components/shell/Navigation.tsx): set in the click's own event, dropped by React when the
 // navigation commits or is abandoned. Everything here is pure so it can be tested without a browser.
 
-/** The rail's entries, in order. `/advisor` is a tab on a phone and the dock's switch from 901px. */
-export const NAV_HREFS = ["/", "/roadmap", "/applications", "/materials", "/schools", "/advisor"] as const;
+/** The launch route and deep links share one advisor and one rail entry. */
+export const NAV_HREFS = ["/advisor", "/overview", "/applications", "/materials", "/roadmap", "/schools"] as const;
+
+export function isAdvisorRoute(pathname: string): boolean {
+  return pathname === "/" || pathname === "/advisor";
+}
 
 /** Whether the rail entry `href` is the current one on `pathname`. */
 export function isNavCurrent(href: string, pathname: string): boolean {
-  if (href === "/") return pathname === "/";
+  if (isAdvisorRoute(pathname)) return href === "/advisor";
   if (pathname === href || pathname.startsWith(`${href}/`)) return true;
   if (href === "/applications") return pathname === "/portfolio" || pathname === "/tiers";
   if (href === "/schools") return pathname === "/programs" || pathname.startsWith("/programs/");
@@ -37,7 +41,8 @@ export type RouteShape =
   | "admin";
 
 const EXACT: Record<string, RouteShape> = {
-  "/": "overview",
+  "/": "advisor",
+  "/overview": "overview",
   "/roadmap": "roadmap",
   "/applications": "applications",
   "/materials": "materials",
