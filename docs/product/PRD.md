@@ -2,31 +2,26 @@
 
 | Item | Value |
 | --- | --- |
-| Version | v0.2 application workspace |
-| Date | 2026-11-18 |
+| Baseline | v0.2 application workspace, 2026-11-18 |
+| Scope reviewed | 2026-12-30 against [8edde3a](https://github.com/MortyYJT/LeapAshore/commit/8edde3a8749094fdd57ab226812325ce48a54347) |
 | Author | MortyYJT |
-| Status | Draft; items marked **[Open]** need a decision |
-| Sources | `note/decisions.md`, `openspec/specs/`, the `/prototype` prototype |
+| Sources | [Decision log](../../note/decisions.md), [specifications](../../openspec/specs/), [changes](../../openspec/changes/) |
 
-Interface text is Chinese; it is quoted in Chinese with an English gloss. Counts in section 8 are as of the 2026-10-30 import before the summary faithfulness check; the current numbers are in `note/handoff.md` and [`docs/measurements.md`](../measurements.md).
+The interface is in Chinese. This PRD records product intent. Items marked **[Open]** still need a decision. See [the handoff](../../note/handoff.md) for release evidence and [measurements](../measurements.md) for dated test results. Section 8 retains the 2026-10-30 import figures.
 
 ---
 
 ## 1. Positioning
 
-**LeapAshore is a personal application-management tool for master's applicants.** It brings application projects, different deadlines, preparation tasks, materials and progress into one workspace. The core flow is: add a project → confirm the chosen round and date → prepare materials and tasks → track submission and results.
+**LeapAshore is a personal application-management tool for master's applicants.** It brings application projects, different deadlines, preparation tasks, materials and progress into one workspace. Applicants add a project, confirm the chosen round and date, prepare materials and track submission and results.
 
-The homepage prioritizes the applicant's current work: dated active applications, unknown dates needing confirmation and editable roadmap tasks. New applicants see a first-project entry. A source-backed advisor and school library assist this workflow.
+Web and Mac open on the advisor. Overview displays the full timeline. A record tracks one chosen round, including manually added programs. The checklist records the applicant's own assessment. Email reminders are configurable. Automatic scheduling across rounds, automated submission and matching uploaded documents to school requirements remain outside this scope.
 
-Manual applications are supported independently of catalogue coverage. One record tracks one selected round; additional rounds can be entered as separate manual applications. Material readiness is self-reported. Reminders, automatic multi-round scheduling, automated submission and automatic document-to-project completeness checks remain future work.
-
-The detailed sections below retain historical catalogue and engineering requirements; the current workspace implementation is specified in `openspec/changes/application-workspace/`.
-
-The current iteration, which makes the tool usable across devices (sign-in, sync conflict handling, an installable app, deadline reminders, material merging), is specified in [PRD-multi-device.md](PRD-multi-device.md).
+See [application records](../../openspec/changes/application-workspace/), the [November multi-device plan](PRD-multi-device.md) and the [Mac client](../mac.md). The account flow below reflects the [account-access change](../../openspec/changes/account-access/specs/account-auth/spec.md).
 
 **[Decided D5] Coverage follows the school list:** the 241 schools of the QS 2027 top 300 that are inside the covered regions, plus 46 schools added to complete regional coverage, 287 in total across 29 countries and regions (`web/prototype-fixtures/overseas-institutions.json`, fetched 2026-10-10). Covered regions (decided 2026-10-29): the United States, the United Kingdom, Australia, Canada, New Zealand, Hong Kong, Macau, Singapore, South Korea, Malaysia, 16 European countries (Germany, the Netherlands, Switzerland, France, Belgium, Sweden, Italy, Spain, Ireland, Denmark, Norway, Austria, Finland, Portugal, Czechia, Poland) and 3 Middle Eastern countries (UAE, Saudi Arabia, Qatar). The 59 out-of-scope schools (mainland China, Japan, India, Taiwan, Indonesia, Thailand, Kazakhstan, South Africa, Latin America, Israel, Lebanon, Turkey, Russia) were removed from the school list on 2026-10-30.
 
-The difference is not "recommending schools" but two things:
+Two rules apply to every school comparison.
 
 1. **Every fact traces back to an official source**; without a source it is marked `待核验` (unverified).
 2. **When the system cannot judge, it says so** instead of inventing a threshold or a conclusion.
@@ -67,43 +62,22 @@ An application is not one question but **a state that lasts 6–12 months and ke
 - No visa, immigration or other advice with legal consequences.
 - No fabricated data, metrics or sources for demos.
 
-## 4. Current state (2026-10-28)
+## 4. Product evolution
 
-The repository has **two front ends** that do not quite agree:
-
-| | Main flow (`/`) | Static prototype (`/prototype`) |
-| --- | --- | --- |
-| Shape | Onboarding questionnaire → generated plan → portfolio → roadmap main screen | School list / program list / background assessment / advisor chat / application progress / consultant back office |
-| Focus | Personal application planning (the agent keeps the state) | Browsing programs and assessment, ending in "contact a consultant" |
-| Data | 6 placeholder programs, all `待核验` | Real CRICOS program facts (2,920 Australian master's programs), 3,167 Chinese institutions, 287 overseas institutions; admission requirements are labelled sample data |
-| Back end | FastAPI + PostgreSQL (profile, roadmap, portfolio, document library) | None; reads local fixtures |
-| Agent | None; the advisor chat returns a fixed message | None |
-
-**[Decided D1] How the two front ends merge:** the prototype's school list, program list and background assessment become the "learn and assess" entry, the main flow's roadmap becomes the "plan and execute" main screen, and the advisor chat is the agent's entry. Lead-generation features ("contact a consultant", the consultant back office) move to a later version so the product does not turn into an agency's lead funnel.
-
-**Effect of going global:** existing data and rules were built for Australia. CRICOS covers only Australia; the roadmap's sixth stage uses the CoE, an Australian visa document, while the US and UK use the I-20 and CAS. Going global needs a program data source per country and roadmap stage templates per country.
+- **2026-10-28 baseline.** [The original comparison](https://github.com/MortyYJT/LeapAshore/blob/8edde3a8749094fdd57ab226812325ce48a54347/docs/product/PRD.md#4-current-state-2026-10-28) contrasted the placeholder planning flow with a static school browser. Decision D1 brought discovery and preparation together and deferred consultant leads. Australia-specific catalogue sources and visa-stage documents still need country-specific equivalents.
+- **November workspace.** [The dashboard design](https://github.com/MortyYJT/LeapAshore/blob/8edde3a8749094fdd57ab226812325ce48a54347/docs/design/workspace-neutral.md) introduced persistent sidebar settings, school search, and optimistic progress edits with rollback. Its layout and walkthrough commands belong to that release.
+- **2026-12-30 scope.** Web and SwiftUI share the account, API and [business rules](../../shared/Rules.ts). The advisor is the entry point. Use [the current checks](../../README.md#checks) to validate the workspace.
 
 ## 5. User flow
 
-```
-Home
- ├─ Browse schools / programs / a sample roadmap / open the advisor page (no sign-in)
- └─ Sign in (email + 6-digit code; the first sign-in registers)
-       ↓
-   Profile step (undergraduate school, average mark, study area, English score; can be skipped)
-       ↓
-   Program tiers (reach / match / safety / not eligible; users who skipped the profile see "fill in your information first")
-       ↓
-   Choose the application portfolio (user confirms)
-       ↓
-   Application roadmap (main screen) ── open a stage → document list, suggested dates, official deadlines, sources
-       ↑        ↓
-   AI advisor chat: ask about requirements, add to the profile, adjust the portfolio (writes need confirmation)
-```
+1. Open the advisor, browse schools or explore the read-only examples.
+2. Register or sign in to use personal data and send advisor messages. Complete the background profile to see requirement tiers.
+3. Save a program or add an application manually. Select the round, check the deadline and source, then manage tasks and materials.
+4. Use Overview for the full timeline. Confirm proposed portfolio and application writes before the advisor applies them.
 
 ## 6. Functional requirements
 
-Priority: **P0 = must ship in the MVP**, P1 = do before interviews if possible, P2 = later versions.
+P0–P2 are the original MVP priorities. Use the [work list](../../TASKS.md) for outstanding checks.
 
 ### 6.1 School and program lists
 
@@ -131,6 +105,8 @@ The background assessment page (`/assess`) was removed on 2026-10-30. Tiering ne
 | --- | --- | --- |
 | F3.1 | Choose programs to apply to from the tiers and mark the first choice | P0 (in the main flow) |
 | F3.2 | Changing the portfolio recomputes the roadmap and needs explicit user confirmation | P0 |
+
+Web drafts and their base versions belong to the account that started them. An unowned legacy draft is discarded. The Web client sends `accountId` with the confirmation. The API checks it against the signed-in subject before replacing any rows, including an empty portfolio. Older clients can omit this additional check.
 
 ### 6.4 Application roadmap (main screen)
 
@@ -172,13 +148,15 @@ The background assessment page (`/assess`) was removed on 2026-10-30. Tiering ne
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| F8.1 | Sign in with email + 6-digit code; the first sign-in registers; codes expire after 10 minutes, work once, are void after 5 wrong tries, and cannot be resent within 60 seconds; daily sends per email and per IP are capped | P0 |
+| F8.1 | Register with a registration code and password. Existing accounts sign in with a password or sign-in code. A reset code can set or replace a password. Each six-digit code is bound to its purpose. Defaults are 10 minutes, one use, five attempts and 60 seconds between sends, with daily caps per email and IP | P0 |
 | F8.2 | Sessions are server-side (PostgreSQL table + httpOnly cookie); users can sign out | P0 |
-| F8.3 | Without signing in: home, school list, program list, sample roadmap, advisor page. Signing in is needed to save or read your own data ("Me", portfolio, tiers, your roadmap, documents) and to send a message to the advisor. Clicking such an action opens sign-in, and afterwards returns to the same place and completes the action; users who clicked "Sign in" directly land on the tiers page | P0 |
+| F8.3 | Browsing schools and sample pages is public. Saving or viewing personal data and sending advisor messages require an account in sign-in mode. | P0 |
 | F8.4 | At first sign-in, the same browser's earlier anonymous profile, portfolio, roadmap tasks and documents merge into the account; existing account data is not overwritten (conflict rules in `openspec/changes/archive/2026-10-30-account-login/design.md` D7); unclaimed anonymous data is cleaned up after 90 days | P0 |
 | F8.5 | Every API and advisor tool identifies the user by account and cannot read or write anyone else's data | P0 |
 | F8.6 | Deleting an account deletes all its data (including uploaded files); the privacy policy page is public | P0 |
-| F8.7 | Code emails go through SMTP over implicit TLS (planned: the owner's QQ Mail or Gmail with an authorisation code or app password; Tencent Cloud SES also works); locally and in CI codes are only written to the log, which production forbids | P0 |
+| F8.7 | Production mail requires a real provider. Development and isolated checks use log delivery by default. | P0 |
+
+[The API](../../api/app/routers/auth.py) advertises `authVersion: 2`. A verified code with `purpose=login` rejects an unregistered address. Implicit creation is confined to the [legacy compatibility path](../../api/app/services/auth.py) for older code requests that omit a purpose or use `legacy`. Existing passwordless accounts keep their data and can set a password through recovery. A successful reset invalidates previous sessions.
 
 ## 7. Core business rules
 
@@ -293,7 +271,7 @@ These dates are **system suggestions**, and the interface must say they are not 
 | Chinese institutions and tier labels | Public lists | Real data; known gaps recorded in the fixture's `known_gaps` |
 | Overseas institutions and QS rank | QS World University Rankings 2027 (published 2026-06-18) | Real data. **QS terms restrict republication; licence or replace before public launch or commercial use** |
 | Program data outside Australia (program name, school, official page) | Each school's official site, collected page by page from saved snapshots | Real data. Of the 287 schools, 250 have collected programs, 9,035 programs in total (114 schools and 3,560 programs added by the collection queue on 2026-10-30; 16 schools and 252 programs collected the same day in a second round by Claude subagents); the other 37 were **not collected**: the site blocks us (robots.txt or 403), the listing page yields no program links, or there is no list of taught master's programs. Only web pages are read; requirements published only in PDFs are not read yet |
-| Admission requirements (marks, language, background) | Each school's official program pages | Real excerpts, every quote checked against a saved snapshot of the page, and every summary checked against its quote by a model judge; a value is imported only if its quote passed and the judge did not find its summary unfaithful (a value not yet judged is imported). In the collection files 4,162 programs are `机器核对` (every value passed) and 4,873 need a person (no value found, or some value failed a check; many program pages added by the queue put requirements on another page, which the queue does not follow yet); **0 verified by a person**, every `verified_at` empty. "States a requirement" (the catalogue's "only collected requirements", each school's count, and the advisor's evidence gate share one rule: an English requirement, a 985/211 or other-school mark threshold, a prerequisite, an academic requirement, or a deadline) totals 7,374 in production, including 2 hand-entered `待核验` placeholders; 4,115 production programs are `机器核对` and 5,939 carry an academic requirement. Australian programs import only onto CRICOS catalogue rows, so machine-checked Australian programs without a known CRICOS code are not imported (production, 2026-10-30, after the summary-faithfulness import) |
+| Admission requirements (marks, language, background) | Each school's official program pages | Real excerpts, every quote checked against a saved snapshot of the page, and every summary checked against its quote by a model judge; a value is imported only if its quote passed and the judge did not find its summary unfaithful (a value not yet judged is imported). In the collection files 4,162 programs are `机器核对` (every value passed) and 4,873 need a person (no value found, or some value failed a check; many program pages added by the queue put requirements on another page, which the queue does not follow yet); **0 verified by a person at that import**, every `verified_at` empty. "States a requirement" (the catalogue's "only collected requirements", each school's count, and the advisor's evidence gate share one rule: an English requirement, a 985/211 or other-school mark threshold, a prerequisite, an academic requirement, or a deadline) totals 7,374 in production, including 2 hand-entered `待核验` placeholders; 4,115 production programs are `机器核对` and 5,939 carry an academic requirement. Australian programs import only onto CRICOS catalogue rows, so machine-checked Australian programs without a known CRICOS code are not imported (production, 2026-10-30, after the summary-faithfulness import) |
 | Program study area (outside Australia) | Classified automatically from the English program name (`api/app/collect/fields.py`) | Inferred by the system, not an official classification; used only for retrieval and assessment filters. Against CRICOS's official fields for Australian programs it agrees 78.5% of the time; names that cannot be classified show as "未分类" (unclassified) |
 | Application deadlines | Each school's official program pages | **Imported**: 3,555 deadlines for 1,947 programs at 111 schools (production, 2026-10-30), each with its source page. Judged by the current day in Beijing time; past ones are labelled "已截止" and not placed on the timeline (289 on 10-30); a date recorded on a portfolio row wins and the import never overwrites it |
 
@@ -303,13 +281,13 @@ These dates are **system suggestions**, and the interface must say they are not 
 
 | Aspect | Requirement |
 | --- | --- |
-| Accessibility | A public link shows the home page, school list, program list, sample roadmap and advisor page without signing in; saving your own data and chatting with the advisor need an email-code sign-in (the first one registers) |
+| Accessibility | A public link shows the home page, school list, program list, sample roadmap and advisor page without signing in; personal records and advisor messages require account access under F8.1 |
 | Responsive | No horizontal scrolling at 375 px phone width or 1,280 px desktop width |
 | Privacy | Data is isolated per account; deleting an account deletes all its data; privacy policy at `/privacy`; the lead form sends no real data |
 | Security | Uploads are typed by content and size-limited, and downloads cannot render as web pages (implemented) |
 | Observability | Every agent call records intent, tool calls and gate results, for explanation and debugging |
 
-## 10. Milestones
+## 10. Original milestones (October 2026)
 
 | Date | Deliverable |
 | --- | --- |
@@ -319,11 +297,11 @@ These dates are **system suggestions**, and the interface must say they are not 
 | 11/01 | README; start applying for jobs |
 | After applying | Deploy the MVP; connect the agent (F6.1–F6.4); verify real data |
 
-## 11. Open decisions
+## 11. Original decision list
 
 | ID | Question | Suggestion |
 | --- | --- | --- |
-| D1 | How to merge the two front ends | **Decided:** the prototype is the "learn and assess" entry, the main-flow roadmap the main screen, lead generation in P2 |
+| D1 | How to merge the two front ends | D1 merged the discovery and planning flows. See section 4 for subsequent changes to the home screen |
 | D2 | How far the agent goes in the MVP | At least F6.1–F6.4 |
 | D3 | How many programs' real requirements to verify first | Verify a few schools' popular programs by hand, label the rest `待核验` |
 | D4 | ~~Group of Eight or all of Australia~~ | Superseded by D5 |

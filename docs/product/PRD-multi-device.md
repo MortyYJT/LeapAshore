@@ -1,15 +1,10 @@
 # LeapAshore PRD: multi-device application tool
 
-Status: in the repository since 2026-11-20 (drafted 2026-11-19 with MortyYJT). Item 1, sign-in, has been live in production since 2026-11-19; item 2, the installable app, is implemented (PR #100; see [measurements](../measurements.md#installable-app-pr-100)); item 3, sync conflict handling, is implemented (PR #94; see [measurements](../measurements.md#sync-conflict-handling-pr-94)); item 6, the agent tools, is implemented (PR #98); its evaluation set of 103 cases was run against the model twice on 2026-11-21, before and after a change to the tools' wording that the first run led to (tool choice 61 of 103, then 102 of 103 on the same cases, so the second is not a held-out figure; the cases were written by a model and not reviewed by a person; [measurements](../measurements.md#tool-choice-evaluation-two-live-runs-and-the-prompt-change-between-them-pr-106)); item 7, material merging, has its data model, per-material checklist, advisor tick and extraction tooling (PR #103) and its merged view, the materials line map (PR #104), with 41 of the catalogue's programs extracted so far (11 chosen, 30 drawn at random; see 3.7 for what the two scores do and do not show), and the faithfulness judge does not cover the new fields yet ([measurements](../measurements.md#random-sample-extraction-30-programs-and-one-entry-from-a-linked-page-pr-107)). Each remaining large item gets an OpenSpec change, and work follows this repository's rules (branch, TDD, `make verify`, review, CI, deploy).
+**Historical scope, 2026-11-19 to 2026-11-21.** This document preserves the reasons for the Web iteration and its numbered requirements. The [current product scope](PRD.md#1-positioning), [account-access specification](../../openspec/changes/account-access/specs/account-auth/spec.md), [native Mac guide](../mac.md) and [release evidence](../../note/handoff.md) supersede the original delivery assumptions.
 
 ## 1. Why this iteration
 
-LeapAshore is already positioned as a personal tool for managing master's applications. Two things do not yet match that positioning:
-
-- Production runs in anonymous mode. Data lives in one browser session, so it cannot follow the applicant across devices.
-- Material readiness is one self-reported checkbox per application. The tool does not know what each program asks for, so it cannot tell shared materials from program-specific ones.
-
-This iteration makes the tool usable across devices, makes it remind the applicant, and makes the agent do the part only a language model can do: turn official requirement text into a material checklist.
+The starting point was an anonymous browser profile and a single materials checkbox per application. This iteration introduced account-backed synchronization, reminders and per-program material checklists.
 
 ## 2. Scope
 
@@ -26,12 +21,12 @@ Batch 1 is the base that makes "multi-device tool" true. Batch 2 builds on it.
 | 7 | Material merging | 2 | none for collection; 6 for the agent entry |
 | 8 | Front-end work needed by items 1–7 | both | each item |
 
-Target: batch 1 deployed before applications start (2026-11-21). Batch 2 continues while MortyYJT applies. The resume only gains a line after the feature is deployed and measured.
+Batch 1 originally targeted 2026-11-21. Dated results are in [measurements](../measurements.md).
 
 ## 3. Requirements
 
 ### 3.1 Sign-in in production
-- Email + 6-digit code as already built (existing PRD F8.1–F8.7).
+- This iteration used email codes. Current registration, password access, code sign-in and recovery are specified in [F8.1–F8.7](PRD.md#68-accounts-and-sign-in).
 - First sign-in merges the browser's anonymous data into the account without overwriting account data.
 - Check after enabling: sign in on two devices and see the same applications; `/api/auth/me` reports the account; anonymous use still works where the existing PRD allows it.
 
@@ -71,15 +66,15 @@ Target: batch 1 deployed before applications start (2026-11-21). Batch 2 continu
 - For one applicant, the tool shows across all their applications which materials are shared and which are specific to one program (different count, a program-specific prompt, an extra item), each with its source link.
 - The single "materials ready" checkbox becomes a per-material checklist. Ticks are still the applicant's own check, not an automated review.
 - Manual applications without catalogue data keep a free-form checklist.
-- A labelled set measures extraction precision and recall, and the faithfulness judge covers the new fields.
-- Status (2026-11-21): 11 of the catalogue's programs have been extracted (the signed-out demo's), by a Claude subagent reading stored pages, and scored against labels written by another Claude subagent, not by a person. That is a pilot check of the pipeline and not a measure of precision or recall for the catalogue ([measurements](../measurements.md#first-material-extraction-the-11-demo-programs-pr-105)). A further 30 programs, drawn at random from the 7,540 not yet extracted that have a stored page, were extracted and labelled the same way: the extraction found a document on 12 of the 30 program pages (40%; the labels on 13), and on (program, type) pairs it has precision 30/31 and recall 30/33 against the model's labels. The sample is small, the labels are a model's, and each program is one page, so this measures what a program page says and not what a program asks for ([measurements](../measurements.md#random-sample-extraction-30-programs-and-one-entry-from-a-linked-page-pr-107)). The judge is not wired to materials: it calls a paid model, and none was called for this item.
+- The original plan called for labelled precision and recall as well as a faithfulness check on the new fields.
+- The [11-program pilot](../measurements.md#first-material-extraction-the-11-demo-programs-pr-105) and [30-page random sample](../measurements.md#random-sample-extraction-30-programs-and-one-entry-from-a-linked-page-pr-107) used model-written labels. They measured text on selected pages only. The summary judge did not check these material fields.
 
 ### 3.8 Front end
 - Only the screens the items above need: sign-in entry and return, install hint, conflict notice, reminder settings, key settings, material checklist and merged view.
 - Problems found during the browser walkthrough are fixed. No new visual polish in this iteration.
 
-## 4. Non-goals
-- Native Mac or mobile app. Offline editing. Browser push notifications.
+## 4. November non-goals
+- The native Mac client shipped in a later iteration. This plan also excluded a native mobile app, offline editing and browser push notifications.
 - Payments or paid plans.
 - Automated submission, automatic multi-round scheduling, automated document review.
 - Cache or message-queue additions that current traffic does not need.
@@ -90,12 +85,11 @@ Target: batch 1 deployed before applications start (2026-11-21). Batch 2 continu
 - Both key modes: owner's key for trying it, user's own key as an option.
 - Applications start by 2026-11-21 at the latest and do not wait for batch 2.
 
-## 6. Needed from MortyYJT
-- Fill the SMTP authorisation code on the server (blocks items 1 and 4).
-- Say what "agent optimisation" and "front-end optimisation" should cover beyond 3.6 and 3.8, if anything.
-- Review this draft.
+## 6. Follow-up
 
-## 7. Risks
+See the [current work list](../../TASKS.md) for unresolved checks.
+
+## 7. Risks considered in November
 - Batch 1 is four deployable changes in under two days under the repository's full workflow. If something slips, the order of sacrifice is: 2 (installable), then 4 (reminders). Sign-in and conflict handling come first.
 - The existing task list deferred reminders until the core flow had real use. This iteration brings them forward; the daily cap and unsubscribe link limit the damage of a mistake.
 - Extraction quality for materials is unknown until measured. If precision is low the merged view ships only for programs that pass verification.

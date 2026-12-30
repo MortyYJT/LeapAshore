@@ -1,6 +1,6 @@
 # Deploying LeapAshore
 
-Operations guide for the production server, moved here from `note/handoff.md` on 2026-10-31. The current production state (Alembic revision, latest backup, data counts) is in `note/handoff.md`; per-task deploy results are in [measurements.md](measurements.md). Commands run on the server in `~/leapashore/deploy` unless they say otherwise; `...` stands for `sudo docker compose -f compose.prod.yaml`.
+See [the dated handoff](../note/handoff.md) for the last reviewed release and [measurements](measurements.md) for per-task results. Confirm the active revisions, database state and latest verified backup before changing production. Commands run on the server in `~/leapashore/deploy` unless they say otherwise. Here `...` stands for `sudo docker compose -f compose.prod.yaml`.
 
 ## First-time setup
 
@@ -108,7 +108,7 @@ Done on 2026-11-01 (PR #85; numbers in [measurements.md](measurements.md#vector-
 
 ## Switch to sign-in mode
 
-Any agent can do steps 3–8 once the owner has done steps 1–2. The code sends over implicit TLS (`smtplib.SMTP_SSL`), so the port is 465 for any of the providers below.
+This is a setup procedure for an authorized operator. Check whether sign-in is already enabled before changing it. The code sends over implicit TLS (`smtplib.SMTP_SSL`), so the port is 465 for any of the providers below.
 
 The owner chose (2026-10-31) a personal mailbox's SMTP instead of Tencent Cloud SES: QQ Mail or Gmail. SES stays possible (see the end of this section).
 
@@ -118,8 +118,8 @@ The owner chose (2026-10-31) a personal mailbox's SMTP instead of Tencent Cloud 
 2. Owner: fill the server's `~/leapashore/deploy/.env` (template `deploy/.env.example`) **yourself**, not in a chat or the repository: `AUTH_ENABLED=true`, `MAIL_BACKEND=smtp`, `SMTP_HOST=smtp.qq.com` (or `smtp.gmail.com`), `SMTP_PORT=465`, `SMTP_USER=<the full mailbox address>`, `SMTP_PASSWORD=<the authorisation code or app password>`, `MAIL_FROM=鱼跃彼岸 <the same address as SMTP_USER>` (a personal mailbox may refuse or rewrite another sender address). `SMTP_HOST` must be set: its default is the SES host.
 3. Check that the six variables are present without printing the password: `grep -E '^(AUTH_ENABLED|MAIL_BACKEND|SMTP_HOST|SMTP_PORT|SMTP_USER|MAIL_FROM)=' ~/leapashore/deploy/.env` and `grep -c '^SMTP_PASSWORD=.' ~/leapashore/deploy/.env` (1).
 4. Back up the database as for a deploy (sign-in mode starts writing accounts and sessions).
-5. `... up -d --force-recreate --no-deps api`; the start-up succeeded only if `docker compose logs api` does not contain `AUTH_ENABLED=true in production needs a real mail backend`. The owner signs in on the site with their own email once and confirms the mail arrives (check the spam folder); a failed send shows in `docker compose logs api` as `login code mail to … failed: <exception class>`.
-6. The 90-day clean-up cron (`crontab -e`, server local time): `17 3 * * * cd ~/leapashore/deploy && sudo docker compose -f compose.prod.yaml exec -T api python -m app.cleanup --apply >> ~/cleanup.log 2>&1`. Run it once by hand without `--apply` first to see the report. (Since PR #50 beat runs this clean-up at 03:17 in sign-in mode, so this cron is no longer needed.)
+5. `... up -d --force-recreate --no-deps api`; the start-up succeeded only if `docker compose logs api` does not contain `AUTH_ENABLED=true in production needs a real mail backend`. The owner registers with a verification code and password if needed, then tests code sign-in and confirms mail delivery (including the spam folder); a failed send shows in `docker compose logs api` as `login code mail to … failed: <exception class>`.
+6. Beat already schedules the 90-day cleanup at 03:17 in sign-in mode. Avoid adding a duplicate cron job. Preview with `... exec -T api python -m app.cleanup` without `--apply`.
 7. Rollback: remove `AUTH_ENABLED=true` from `.env` and recreate the api; that returns to anonymous mode, and the tables can stay.
 
 8. Make the owner an admin (P2 #3): the owner signs in once on the site with their email (the account must exist), then `... exec -T api python -m app.roles grant <the owner's sign-in email>`, and `... exec -T api python -m app.roles list` to confirm. Ask the owner for the email; never write it into the repository. Only then does `https://leapashore.mortyyjt.site/admin` open (verification and the knowledge-gap queue). Revoke: `python -m app.roles revoke <email>`.
