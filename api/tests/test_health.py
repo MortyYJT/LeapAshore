@@ -3,6 +3,7 @@
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 import redis
@@ -21,6 +22,9 @@ def test_health_reports_ok():
 
 
 def test_private_services(db_session):
+    from app.collect.snapshot import SNAPSHOT_ROOT
+
+    assert SNAPSHOT_ROOT == Path(os.environ["DOCUMENT_STORAGE_ROOT"]) / "snapshots"
     assert not settings.chat_api_key and not settings.embed_api_key
     assert settings.mail_backend == "log" and not settings.smtp_password
     assert db_session.scalar(text("SELECT current_database()")) == "leap_test"
@@ -46,7 +50,8 @@ def test_direct_pytest_leaves_a_concurrent_runs_review_and_counters_intact(db_se
         subprocess.run(
             [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
              "tests/test_health.py::test_private_services"],
-            env={**os.environ, "CHAT_API_KEY": "synthetic", "MAIL_BACKEND": "smtp"},
+            env={**os.environ, "CHAT_API_KEY": "synthetic", "MAIL_BACKEND": "smtp",
+                 "DOCKER_CONTEXT": "nonexistent-test-context", "DOCKER_HOST": "tcp://127.0.0.1:1"},
             cwd=API, check=True, timeout=120,
         )
         for client in (limits, broker):
@@ -54,7 +59,8 @@ def test_direct_pytest_leaves_a_concurrent_runs_review_and_counters_intact(db_se
     assert reviews_of(doc)[0].id == review and findings_of(doc)[0].id == finding
 
 
-@pytest.mark.parametrize("key", ["LEAP_TEST_SANDBOX", "DATABASE_URL", "REDIS_URL", "CELERY_BROKER_URL"])
+@pytest.mark.parametrize("key", ["LEAP_TEST_SANDBOX", "DATABASE_URL", "REDIS_URL", "CELERY_BROKER_URL",
+                                 "LEAPASHORE_SNAPSHOT_ROOT"])
 def test_client_launchers_reject_substituted_services(key):
     with pytest.raises(RuntimeError):
         verify_environment({**os.environ, key: "synthetic-other-service"})

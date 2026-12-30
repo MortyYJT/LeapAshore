@@ -15,13 +15,28 @@ from pathlib import Path
 API = Path(__file__).resolve().parents[1]
 
 
-def _services(run):
+def base_env():
+    return {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "TMPDIR") if k in os.environ}
+
+
+def _docker_env():
+    # Resolve a local context without inheriting the caller's endpoint. Keep it pinned through rm.
+    base = base_env()
+    host = subprocess.check_output(
+        ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], env=base, text=True,
+    ).strip()
+    if not host.startswith(("unix://", "npipe://")):
+        raise RuntimeError("The test services need a local Docker socket")
+    return {**base, "DOCKER_HOST": host}
+
+
+def _services(run, docker):
     # Never trust a caller's DATABASE_URL, including one with a test-looking database name.
     output = subprocess.check_output([
         "docker", "inspect", "--type", "container", "--format",
         '{{index .Config.Labels "leapashore.test"}} {{json .NetworkSettings.Ports}}',
         f"leap-{run}-postgres", f"leap-{run}-redis",
-    ], text=True)
+    ], env=docker, text=True)
 
     def port(line, internal):
         label, mapping = line.split(" ", 1)
@@ -48,9 +63,10 @@ def verify_environment(env):
         raise RuntimeError("Conflicting environment variables in test process")
     if not (re.fullmatch("[0-9a-f]{32}", run) and root.is_absolute() and root.is_dir()
             and root.name.startswith(f"leap-{run}-") and env.get("MAIL_LOG_PATH") == str(root / "mail.log")
+            and env.get("LEAPASHORE_SNAPSHOT_ROOT") == str(root / "snapshots")
             and env.get("MAIL_BACKEND") == "log" and env.get("APP_ENV") == "test"):
         raise RuntimeError("A fresh LeapAshore test sandbox is required")
-    if any(env.get(key) != value for key, value in _services(run).items()):
+    if any(env.get(key) != value for key, value in _services(run, _docker_env()).items()):
         raise RuntimeError("Test service addresses do not match the private containers")
 
 
@@ -75,11 +91,7 @@ def _wait_for_services(env):
 def _owner():
     # This process has its own session. Even SIGKILL of the caller closes our pipe,
     # so the same teardown runs on success, startup failure and interruption.
-    host = subprocess.check_output(
-        ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], text=True,
-    ).strip()
-    if not host.startswith(("unix://", "npipe://")):
-        raise RuntimeError("The test services need a local Docker socket")
+    docker = _docker_env()
     run = secrets.token_hex(16)
     with ExitStack() as stack:
         root = stack.enter_context(tempfile.TemporaryDirectory(prefix=f"leap-{run}-"))
@@ -88,9 +100,9 @@ def _owner():
             container = subprocess.check_output([
                 "docker", "run", "--rm", "-d", "--name", f"leap-{run}-{name}",
                 "--label", f"leapashore.test={run}", "-p", f"127.0.0.1::{port}", *args,
-            ], env={**os.environ, "POSTGRES_PASSWORD": run}, text=True).strip()
+            ], env={**docker, "POSTGRES_PASSWORD": run}, text=True).strip()
             stack.callback(subprocess.run, ["docker", "rm", "-f", container],
-                           check=True, stdout=subprocess.DEVNULL)
+                           env=docker, check=True, stdout=subprocess.DEVNULL)
 
         start("postgres", 5432, "--tmpfs", "/var/lib/postgresql/data:rw,size=512m",
               "-e", "POSTGRES_DB=leap_test", "-e", "POSTGRES_PASSWORD",
@@ -98,7 +110,8 @@ def _owner():
               "pgvector/pgvector:pg16")
         start("redis", 6379, "redis:7-alpine", "redis-server", "--save", "", "--databases", "2",
               "--requirepass", run)
-        env = dict(os.environ, **_services(run), LEAP_TEST_SANDBOX=run, APP_ENV="test",
+        env = dict(os.environ, **_services(run, docker), LEAP_TEST_SANDBOX=run, APP_ENV="test",
+                   LEAPASHORE_SNAPSHOT_ROOT=str(Path(root) / "snapshots"),
                    DOCUMENT_STORAGE_ROOT=root, MAIL_LOG_PATH=str(Path(root) / "mail.log"),
                    MAIL_BACKEND="log", AUTH_ENABLED="false", CHAT_BASE_URL="http://127.0.0.1:1",
                    EMBED_BASE_URL="http://127.0.0.1:1")
@@ -116,8 +129,7 @@ def sandbox():
     """Yield an environment ready for subprocess.run(..., env=env). Never reuse a caller's services."""
     if not shutil.which("docker"):
         raise RuntimeError("Docker is required for isolated tests")
-    base = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "TMPDIR") if k in os.environ}
-    with subprocess.Popen([sys.executable, "-IB", __file__, "--owner"], env=base, text=True,
+    with subprocess.Popen([sys.executable, "-IB", __file__, "--owner"], env=base_env(), text=True,
                           start_new_session=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as owner:
         line = owner.stdout.readline()
         if not line:

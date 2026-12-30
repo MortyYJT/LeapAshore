@@ -17,17 +17,13 @@ OWNER = "owner@example.test"
 
 
 @pytest.fixture
-def mailed(monkeypatch):
+def mailed(monkeypatch, isolate_each_test):
     sent: list[tuple[str, str, str]] = []
     monkeypatch.setattr(alerts, "_mail", lambda to, subject, body: sent.append((to, subject, body)))
     monkeypatch.setattr(settings, "alert_email", OWNER)
     monkeypatch.setattr(settings, "mail_backend", "smtp")
-    client = redis.Redis.from_url(settings.redis_url)
-    for key in client.scan_iter(f"{alerts.PREFIX}*"):
-        client.delete(key)
-    yield sent
-    for key in client.scan_iter(f"{alerts.PREFIX}*"):
-        client.delete(key)
+    monkeypatch.setattr(alerts, "PREFIX", f"{settings.limits_key_prefix}alert")
+    return sent
 
 
 def test_a_kind_is_mailed_once_an_hour_and_every_occurrence_is_listed(mailed):
@@ -122,7 +118,6 @@ def test_a_reminder_email_given_up_alerts(mailed, monkeypatch):
 
 
 def test_a_redis_failure_while_counting_never_escapes_the_middleware(mailed, monkeypatch, caplog):
-    calls = {"n": 0}
     real = alerts._redis
 
     class Flaky:

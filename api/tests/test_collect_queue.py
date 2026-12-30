@@ -199,9 +199,10 @@ def test_a_summary_check_that_fails_after_a_paid_extraction_still_charges_it(db_
     spent = budget(client)
     with pytest.raises(queue.Transient):
         run(db_session, school, page, budget=spent, fetch=fake_fetch({page.url: PAGE}), extract=extract)
-    db_session.expire_all()
+    db_session.rollback()
+    db_session.refresh(page)
     assert spent.spent() == pytest.approx(queue.cost_cny({"input_tokens": 5000, "output_tokens": 300}))
-    assert db_session.get(CollectPage, page.id).cost_cny > 0
+    assert page.cost_cny == Decimal("0.0124")
     assert page.state == PageState.QUEUED and page.last_error == "model: TimeoutError: judge timed out"
 
 
@@ -443,8 +444,11 @@ def test_an_account_outage_after_a_paid_extraction_still_charges_it(db_session, 
     usage = {"input_tokens": 5000, "output_tokens": 300, "cache_read_tokens": 0}
     state = run(db_session, school, page, budget=spent, fetch=fake_fetch({page.url: PAGE}),
                 extract=out_of_money(usage), outage=outage)
-    assert state == PageState.DEFERRED
+    db_session.rollback()
+    db_session.refresh(page)
+    assert state == page.state == PageState.DEFERRED
     assert spent.spent() == pytest.approx(queue.cost_cny(usage))
+    assert page.cost_cny == Decimal("0.0124")
 
 
 def test_a_provider_rate_limit_is_still_retried(db_session, school, client, outage):
