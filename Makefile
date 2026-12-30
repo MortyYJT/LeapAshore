@@ -4,6 +4,7 @@
 .PHONY: check-dates check-roadmap-mirror
 
 WEB := web
+API_ORIGIN ?= http://127.0.0.1:8000
 
 # uv lives in the ignored .runtime-tools/ directory, together with the GitHub CLI.
 # CURDIR keeps every recipe working when make is invoked with -C or from a subdirectory.
@@ -53,13 +54,13 @@ verify: check-venv build test screenshots  ## Verify: build, unit tests and the 
 screenshots: check-api  ## Drive the full flow in a real browser, writing screenshots to docs/screenshots/
 	node scripts/walkthrough.cjs
 
-check-api:  ## Fail unless the API answers on :8000
-	@curl -fsS -o /dev/null --max-time 5 http://127.0.0.1:8000/api/health \
-	  || { echo "后端未运行：http://127.0.0.1:8000/api/health 无响应。先运行 make dev（同时启动前后端）或 make api-dev。" >&2; exit 1; }
+check-api:  ## Fail unless the configured API answers
+	@curl -fsS -o /dev/null --max-time 5 "$(API_ORIGIN)/api/health" \
+	  || { echo "后端未运行：$(API_ORIGIN)/api/health 无响应。先运行 make dev（同时启动前后端）或 make api-dev。" >&2; exit 1; }
 
 wait-api:  ## Wait for the API started by api-dev-bg to answer
 	@for i in $$(seq 1 40); do \
-	  curl -fsS -o /dev/null --max-time 2 http://127.0.0.1:8000/api/health && break; \
+	  curl -fsS -o /dev/null --max-time 2 "$(API_ORIGIN)/api/health" && break; \
 	  test $$i -lt 40 || { echo "后端 20 秒内未启动，见 /tmp/leapashore-api.log" >&2; exit 1; }; \
 	  sleep 0.5; \
 	done

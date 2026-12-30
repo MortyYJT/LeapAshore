@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, type ReactNode } from "react";
 
 import { RequireAccount, useAuth } from "@/components/auth/AuthProvider";
-import { MaterialsBoard, type MaterialsActions } from "@/components/materials/MaterialsBoard";
+import { ProjectChecklist } from "@/components/materials/ProjectChecklist";
+import { useMaterialEdits } from "@/components/materials/useMaterialEdits";
+import { MaterialsBoard } from "@/components/materials/MaterialsBoard";
 import { MaterialFiles } from "@/components/profile/MeView";
 import { useApplicationRecords } from "@/components/shell/ApplicationRecords";
 import { Bar, MaterialsBody } from "@/components/shell/RouteSkeleton";
 import { Notice } from "@/components/ui";
-import { writeApplicationRecord, type ApplicationRecord } from "@/lib/application-records";
 import { materialsModel, type MapLine, type MaterialsModel } from "@/lib/materials-map";
-import { StaleVersionError } from "@/lib/sync-conflict";
+import { activeRecord } from "@/lib/application-records";
 
 /**
  * 材料: what each program asks the applicant to send, drawn as a line map and listed under it, then
@@ -33,7 +35,9 @@ export default function MaterialsPage() {
           </Frame>
         }
       >
-        <Workspace />
+        <Suspense fallback={<MaterialsBody />}>
+          <Workspace />
+        </Suspense>
       </RequireAccount>
     </main>
   );
@@ -135,13 +139,19 @@ function Finding({ model }: { model: MaterialsModel }) {
 }
 
 function Workspace() {
+  const id = useSearchParams()?.get("record") || null;
+  // A failed save or a draft belongs to the current project, even when only the query changes.
+  return <MaterialView key={id} id={id} />;
+}
+
+function MaterialView({ id }: { id: string | null }) {
   const records = useApplicationRecords();
   const model = useMemo(() => (records.data ? materialsModel(records.data) : null), [records.data]);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const latest = useRef<ApplicationRecord[] | null>(null);
-  const queue = useRef<Promise<void>>(Promise.resolve());
-  const pending = useRef(0);
+  const { busy, problem, actions } = useMaterialEdits();
+  const { select } = records;
+  useEffect(() => {
+    if (id) select(id);
+  }, [id, select]);
 
   if (!model || !records.data) {
     return records.error ? (
@@ -164,54 +174,24 @@ function Workspace() {
     );
   }
 
-  // Saves run one after another, whatever started them: ticking a shared material sends one save per
-  // program, and each is based on the version the save before it returned.
-  latest.current = records.data;
-  function save(record: ApplicationRecord, payload: Record<string, unknown>): Promise<void> {
-    pending.current += 1;
-    setBusy(true);
-    setProblem(null);
-    const run = queue.current.then(async () => {
-      try {
-        const stored = latest.current?.find((other) => other.id === record.id) ?? record;
-        const saved = await writeApplicationRecord(record.id, { ...payload, baseVersion: stored.version });
-        if (saved && latest.current) {
-          latest.current = latest.current.map((other) => (other.id === saved.id ? saved : other));
-          records.set(latest.current);
-        }
-      } catch (error) {
-        if (error instanceof StaleVersionError) {
-          // Changed on another device, or the catalogue's requirement was imported again: nothing was
-          // written. The refusal carries the record as it is stored, so the page shows that at once and
-          // the next save in the queue is based on it; a reload could be overtaken by that save.
-          const stored = error.current as ApplicationRecord | null;
-          if (stored && latest.current) {
-            latest.current = latest.current.map((other) => (other.id === stored.id ? stored : other));
-            records.set(latest.current);
-          } else records.reload();
-          setProblem("这条申请在别处改过，或者官网的要求更新了，这次的改动没有保存。页面已经换成最新的内容，请再做一次。");
-        } else {
-          // Refused for another reason (the catalogue dropped the entry, the network): read again, so
-          // the page does not keep showing what the server would refuse.
-          records.reload();
-          setProblem(error instanceof Error ? error.message : "没有保存，请稍后再试。");
-        }
-      } finally {
-        pending.current -= 1;
-        if (!pending.current) setBusy(false);
-      }
-    });
-    queue.current = run;
-    return run;
+  if (id) {
+    const record = records.data.find(other => other.id === id && activeRecord(other));
+    return (
+      <div className="focused-materials">
+        <div className="page-head">
+          <h1>申请材料</h1>
+          <Link href="/materials" className="btn btn-secondary" onNavigate={() => select(null)}>全部材料</Link>
+        </div>
+        {records.error && <Notice error>{records.error}</Notice>}
+        {record ? (
+          <ProjectChecklist key={record.id} record={record} busy={busy} problem={problem} actions={actions} />
+        ) : (
+          <Notice>这项申请已不在准备中，或已被移除。<Link className="link" href="/applications">查看我的申请</Link></Notice>
+        )}
+      </div>
+    );
   }
-  const actions: MaterialsActions = {
-    tick: (record, entries, ready) =>
-      save(record, {
-        materialTicks: Object.fromEntries(entries.map((entry) => [entry.key, ready])),
-        ...(ready ? { materialBasis: Object.fromEntries(entries.map((entry) => [entry.key, entry.digest])) } : {}),
-      }),
-    custom: (record, next) => save(record, { customMaterials: next }),
-  };
+
   const drawn = [...model.lines, ...model.unread, ...model.silent, ...model.manual];
   const open = drawn.length;
   // The rail also lists submitted applications, which this screen leaves out: one of those picked

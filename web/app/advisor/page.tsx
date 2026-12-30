@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
 import { Advisor } from "@/components/advisor/Advisor";
 import { useAdvisorChat } from "@/components/advisor/AdvisorProvider";
+import { useApplicationRecords } from "@/components/shell/ApplicationRecords";
 
 /**
  * The advisor at full width: the phone's 顾问 tab, and the dock opened as a page. It is the same
@@ -11,11 +12,14 @@ import { useAdvisorChat } from "@/components/advisor/AdvisorProvider";
  * without sending it.
  */
 export default function AdvisorPage() {
-  const { setDraft } = useAdvisorChat();
-  useEffect(() => {
+  const { insert } = useAdvisorChat();
+  const { select } = useApplicationRecords();
+  useLayoutEffect(() => {
+    // A project highlighted on a map must not open a blocking sheet on entering chat.
+    select(null);
     const question = new URLSearchParams(window.location.search).get("q");
-    if (question) setDraft(question);
-  }, [setDraft]);
+    if (question) insert(question);
+  }, [insert, select]);
   return (
     <main className="advisor-route">
       <Advisor variant="page" />

@@ -15,7 +15,7 @@ export interface MaterialsActions {
   /** Tick or clear collected materials of one application, by entry. */
   tick: (record: ApplicationRecord, entries: readonly RecordMaterial[], ready: boolean) => Promise<void>;
   /** Replace one application's own checklist. */
-  custom: (record: ApplicationRecord, next: CustomMaterial[]) => Promise<void>;
+  custom: (record: ApplicationRecord, next: CustomMaterial[]) => Promise<boolean>;
 }
 
 /**
@@ -207,7 +207,7 @@ export function MaterialsBoard({
                 line={line}
                 dim={picked(line)}
                 busy={busy}
-                onCustom={(next) => (actions ? void actions.custom(line.record, next) : onBlocked?.())}
+                onCustom={(next) => actions.custom(line.record, next)}
               />
             ))}
           </ul>
@@ -402,7 +402,7 @@ function Quotes({ requirements }: { requirements: readonly Requirement[] }) {
 }
 
 /** One application's own checklist, with what the map knows about the program beside its name. */
-function OwnList({ line, dim, busy, onCustom }: { line: MapLine; dim: string; busy: boolean; onCustom: (next: CustomMaterial[]) => void }) {
+function OwnList({ line, dim, busy, onCustom }: { line: MapLine; dim: string; busy: boolean; onCustom: (next: CustomMaterial[]) => Promise<boolean> }) {
   const { record } = line;
   // The list as the applicant last left it on this page, shown while it is being saved; afterwards the
   // record's own list again. Each save sends the whole list, so a second change made before the first
@@ -470,7 +470,7 @@ function OwnList({ line, dim, busy, onCustom }: { line: MapLine; dim: string; bu
             custom={lines}
             onCustom={(next) => {
               setEdited(next);
-              onCustom(next);
+              return onCustom(next);
             }}
           />
         )}

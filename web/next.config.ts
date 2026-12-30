@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  devIndicators: false, // Keep the lower-left phone tab operable in local walkthroughs.
   // A server-rendered route (the school list with its filters, a school, a program, the admin's desk)
   // that was opened in the last five minutes is drawn from the router's memory when the visitor comes
   // back to the same address, with no request. Next's default for these is 0: every return re-rendered
@@ -39,7 +40,7 @@ const nextConfig: NextConfig = {
   // in production anyway (deploy/Caddyfile: `encode gzip`), where /api never passes through Next.
   compress: false,
   async rewrites() {
-    return [{ source: "/api/:path*", destination: "http://127.0.0.1:8000/api/:path*" }];
+    return [{ source: "/api/:path*", destination: `${process.env.API_ORIGIN ?? "http://127.0.0.1:8000"}/api/:path*` }];
   },
   // A lockfile also exists in a parent directory; pin the workspace root so Next does not guess.
   turbopack: {

@@ -492,7 +492,6 @@ const PAGES: Record<RouteShape, (known: Known) => ReactNode> = {
   applications: () => (
     <main className="page personal-applications">
       <h1>我的申请</h1>
-      <p className="lede">集中管理每个项目的截止日期、材料和申请进度。</p>
       <ApplicationsBody />
     </main>
   ),
@@ -503,15 +502,8 @@ const PAGES: Record<RouteShape, (known: Known) => ReactNode> = {
     </main>
   ),
   schools: () => (
-    <main className="page">
-      <TitleRow
-        title="学校库"
-        lede={
-          <>
-            29 个国家和地区里的 QS 2027 前 300，加上澳洲、香港、澳门的其他大学，共 <Bar width="1.7em" className="sk-late" /> 所，按 QS 名次排列。
-          </>
-        }
-      />
+    <main className="page school-list">
+      <div className="title-row"><h1>学校库</h1></div>
       <SchoolsBody />
     </main>
   ),

@@ -15,6 +15,7 @@ import "./overview.css";
 import "./materials.css";
 import "./roadmap.css";
 import "./advisor.css";
+import "./agent-workspace.css";
 import "./skeleton.css";
 import "./motion.css";
 

@@ -6,6 +6,7 @@ import {
   answerText,
   applyEvent,
   beginAnswer,
+  appendAdvisorQuestion,
   failTurn,
   finishTurn,
   formatDuration,
@@ -326,4 +327,29 @@ test("a failure on the applicant's own key is an error block with the server's c
   ]));
   assert.equal(turn.state, "failed");
   assert.deepEqual(turn.blocks.at(-1), { type: "error", code: "own_key_rejected", message: "DeepSeek 没有接受这把密钥。" });
+});
+
+test("a suggestion never overwrites an unsent question or silently cuts one at the limit", () => {
+  assert.equal(appendAdvisorQuestion("", "下一步？"), "下一步？");
+  assert.equal(appendAdvisorQuestion("原问题", "查日期"), "原问题\n查日期");
+  assert.equal(appendAdvisorQuestion("原问题\n查日期", "查日期"), "原问题\n查日期");
+  assert.equal(appendAdvisorQuestion("原问题", "原问题"), "原问题");
+  assert.equal(appendAdvisorQuestion("字".repeat(1998), "好")?.length, 2000);
+  assert.equal(appendAdvisorQuestion("字".repeat(1999), "好"), null);
+  assert.equal(appendAdvisorQuestion("原问题", ""), "原问题");
+});
+
+test("a question about the deadline identifies the selected round", () => {
+  const row = { ...record("a", "学校", "项目", null), round: "第二轮" };
+  assert.equal(starterQuestions(overviewOf([row], "2026-11-20"))[0], "学校 项目 · 第二轮 的申请截止日期是哪天？");
+});
+
+test("an unconfigured model offers a usable fallback without internal configuration names", () => {
+  const turn = finishTurn(applyEvent(newTurn("t1", "选校"), {
+    type: "error", code: "not_configured", message: "顾问模型尚未配置（缺少 CHAT_API_KEY）。",
+  }));
+  assert.equal(turn.state, "failed");
+  assert.deepEqual(turn.blocks.at(-1), {
+    type: "error", code: "not_configured", message: "顾问暂时无法回答。你仍可以查学校、核对材料或更新申请。",
+  });
 });

@@ -45,7 +45,7 @@ export function MaterialChecklist({
   ticked: Readonly<Record<string, boolean>>;
   onTick: (key: string, ready: boolean) => void;
   custom: readonly CustomMaterial[];
-  onCustom: (next: CustomMaterial[]) => void;
+  onCustom: (next: CustomMaterial[]) => void | Promise<boolean>;
   disabled?: boolean;
   /** Only the applicant's own lines and the field that adds one: the page around it says the rest. */
   compact?: boolean;
@@ -54,10 +54,18 @@ export function MaterialChecklist({
   const label = draft.trim();
   const full = custom.length >= CUSTOM_LIMIT;
 
-  function add() {
-    if (!label || full) return;
-    onCustom([...custom, { id: newCustomId(), label: label.slice(0, CUSTOM_LABEL_LIMIT), done: false }]);
-    setDraft("");
+  const [adding, setAdding] = useState(false);
+  async function add() {
+    if (!label || full || disabled || adding) return;
+    const result = onCustom([...custom, { id: newCustomId(), label: label.slice(0, CUSTOM_LABEL_LIMIT), done: false }]);
+    // The editor owns a local draft. Standalone lists confirm storage before clearing the input.
+    if (result) {
+      setAdding(true);
+      const saved = await result;
+      setAdding(false);
+      if (!saved) return;
+    }
+    setDraft(current => current === draft ? "" : current);
   }
 
   return (
@@ -72,8 +80,8 @@ export function MaterialChecklist({
                   <input
                     type="checkbox"
                     checked={ready}
-                    disabled={disabled}
-                    onChange={(event) => onTick(material.key, event.target.checked)}
+                    aria-disabled={disabled}
+                    onChange={(event) => !disabled && onTick(material.key, event.target.checked)}
                   />
                   <span className="material-name">{materialName(material)}</span>
                 </label>
@@ -125,8 +133,8 @@ export function MaterialChecklist({
                 <input
                   type="checkbox"
                   checked={item.done}
-                  disabled={disabled}
-                  onChange={(event) => onCustom(custom.map((other) => (other.id === item.id ? { ...other, done: event.target.checked } : other)))}
+                  aria-disabled={disabled}
+                  onChange={(event) => !disabled && onCustom(custom.map((other) => (other.id === item.id ? { ...other, done: event.target.checked } : other)))}
                 />
                 <span className="material-name">{item.label}</span>
               </label>
@@ -148,9 +156,10 @@ export function MaterialChecklist({
           className="input"
           value={draft}
           maxLength={CUSTOM_LABEL_LIMIT}
-          placeholder={full ? `最多 ${CUSTOM_LIMIT} 项` : "加一项自己的材料，例如：在读证明"}
+          placeholder={full ? `最多 ${CUSTOM_LIMIT} 项` : "添加自列材料"}
           aria-label="加一项自己的材料"
-          disabled={disabled || full}
+          disabled={full}
+          readOnly={disabled || adding}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
             // Enter that commits an input method's composition (拼音 → 汉字) is not "add this line".
@@ -160,7 +169,7 @@ export function MaterialChecklist({
             }
           }}
         />
-        <button type="button" className="btn btn-secondary" disabled={disabled || !label || full} onClick={add}>
+        <button type="button" className="btn btn-secondary" disabled={disabled || adding || !label || full} onClick={add}>
           添加
         </button>
       </div>

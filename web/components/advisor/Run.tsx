@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, memo, useId, useMemo, useState, type ReactNode } from "react";
 
 import { Icon } from "@/components/shell/Icon";
@@ -450,6 +451,7 @@ const QUIET = new Set([
   "daily_tokens_ip",
   "daily_tokens_site",
   "limits_unavailable",
+  "not_configured",
   "busy",
   "unauthorized",
   "nothing_pending",
@@ -476,6 +478,9 @@ function Problem({ error }: { error: ErrorBlock }) {
       {error.code === "model_unavailable" && <b>模型现在连不上</b>}
       {own?.title && <b>{own.title}</b>}
       <span>{error.message}</span>
+      {error.code === "not_configured" && (
+        <Link className="btn btn-secondary btn-small problem-action" href="/schools">查找学校和项目</Link>
+      )}
       {own?.settings && (
         <button
           type="button"
