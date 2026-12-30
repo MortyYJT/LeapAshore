@@ -925,16 +925,18 @@ async function registerPass(page, emails) {
   return question;
 }
 
-async function identityPass(page, account) {
+async function identityPass(page, account, localOnly = false) {
   const panel = page.locator("#uc-panel-profile");
   const nickname = panel.getByLabel("昵称");
   const save = exactButton(panel, "保存");
-  const original = await nickname.inputValue();
-  await nickname.fill("未提交的昵称");
-  await button(panel, "取消").click();
-  check("昵称：取消后恢复，保存按钮禁用", await nickname.inputValue() === original && await save.isDisabled());
-
-  await nickname.fill("本机草稿");
+  if (!localOnly) {
+    const original = await nickname.inputValue();
+    await nickname.fill("未提交的昵称");
+    await button(panel, "取消").click();
+    check("昵称：取消后恢复，保存按钮禁用", await nickname.inputValue() === original && await save.isDisabled());
+    await nickname.fill("本机草稿");
+  }
+  const submit = localOnly ? exactButton(panel, "同步到账号") : save;
   const remote = await apiAs(page.context(), "/api/auth/identity", {
     method: "PUT", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ accountId: account.id, version: account.profileVersion, displayName: "另一台设备" }),
@@ -942,7 +944,7 @@ async function identityPass(page, account) {
   if (remote.status !== 200) throw Error("Could not seed concurrent update: " + remote.status);
   conflictSteps.running = true;
   try {
-    const [response] = await Promise.all([page.waitForResponse("**/api/auth/identity"), save.click()]);
+    const [response] = await Promise.all([page.waitForResponse("**/api/auth/identity"), submit.click()]);
     const reload = button(panel, "重新载入");
     await reload.waitFor();
     check("昵称：旧版本被拒绝，保留草稿", response.status() === 409 && await nickname.inputValue() === "本机草稿");
@@ -950,7 +952,7 @@ async function identityPass(page, account) {
     await page.route("**/api/auth/me", route => route.fulfill({ status: 401, json: {} }), { times: 1 });
     await reload.click();
     const retry = page.locator(".uc-status", { hasText: "重新载入失败" });
-    await retry.or(save).waitFor();
+    await retry.or(save).waitFor({ timeout: 5000 });
     check("昵称：重新载入失败时保留草稿和重试入口",
       await retry.isVisible() && await reload.isVisible() && await nickname.inputValue() === "本机草稿");
     if (await reload.isVisible()) await reload.click();
@@ -958,7 +960,8 @@ async function identityPass(page, account) {
   } finally {
     conflictSteps.running = false;
   }
-  check("昵称：重新载入另一台设备的值", await nickname.inputValue() === "另一台设备");
+  check(localOnly ? "旧资料：直接同步冲突后可重新载入" : "昵称：重新载入另一台设备的值", await nickname.inputValue() === "另一台设备");
+  if (localOnly) return;
   await nickname.fill("同步验证");
   const [saved] = await Promise.all([page.waitForResponse("**/api/auth/identity"), save.click()]);
   const latest = await apiAs(page.context(), "/api/auth/me");
@@ -1134,6 +1137,12 @@ async function accountSwitchPass(browser, [first, , next], errors) {
     check("选校：换号后首次保存只提交新账号的项目与版本", saved.ok() && sent.length === 1 &&
       accountId === active.id && sent[0].programId === own.programId && base.length === 1 && base[0].id === own.id &&
       base[0].version === own.version && latest.length === 1 && latest[0].status === "applying");
+    await b.evaluate(email => localStorage.setItem(`leapashore:preferences:${email}`,
+      JSON.stringify({ name: "本机草稿" })), next);
+    await b.reload();
+    await button(b, "本机草稿，我的，打开用户菜单").click();
+    await exactButton(b, "同步本机资料").click();
+    await identityPass(b, active, true);
   } finally {
     await context.close();
   }

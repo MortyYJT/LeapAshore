@@ -520,8 +520,8 @@ function IdentityEditor({ owner, saved, shown, report, clearLocal }: {
     const revision = editId.current;
     report("");
     setSaving(true);
+    const base = { id: owner.id, profileVersion: draft?.profileVersion ?? owner.profileVersion };
     try {
-      const base = { id: owner.id, profileVersion: draft?.profileVersion ?? owner.profileVersion };
       const { account } = await updateIdentity(base, changes);
       applyIdentity(account);
       if (revision !== editId.current) return;
@@ -530,7 +530,11 @@ function IdentityEditor({ owner, saved, shown, report, clearLocal }: {
       report("已同步");
     } catch (e) {
       if (revision !== editId.current) return;
-      if (e instanceof AuthApiError && e.status === 409) setConflict(true);
+      if (e instanceof AuthApiError && e.status === 409) {
+        // Direct sync of a legacy local profile can conflict before the first edit.
+        setDraft({ profileVersion: base.profileVersion, name: nickname, avatar: photo });
+        setConflict(true);
+      }
       if (e instanceof AuthApiError && e.status === 401) void refresh();
       report(e instanceof AuthApiError ? e.message : "保存失败，请重试。");
     } finally {
