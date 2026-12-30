@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useApplicationRecords } from "@/components/shell/ApplicationRecords";
-import { confirmAdvisorAction, sendAdvisorMessage, stopAdvisorTurn, targetKey, type AdvisorEvent } from "@/lib/advisor";
+import { confirmAdvisorAction, sendAdvisorMessage, stopAdvisorTurn, targetKey, type AdvisorEvent, type MaterialReview } from "@/lib/advisor";
 import {
   applyEvent,
   beginAnswer,
@@ -57,7 +57,7 @@ interface ChatState {
   setDraft: (draft: string) => void;
   /** The id of the turn whose stream is open, or null. */
   runningTurn: string | null;
-  send: (text: string) => Promise<void>;
+  send: (text: string, review?: MaterialReview) => Promise<void>;
   answer: (turnId: string, confirmId: string | undefined, approved: boolean) => Promise<void>;
   stop: () => void;
   /** Ask the last question again. */
@@ -296,7 +296,7 @@ export function AdvisorProvider({ children }: { children: ReactNode }) {
    * the composer while it is open and is sent as typed once the dialog finishes (openspec account-login D11).
    */
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, review?: MaterialReview) => {
       const content = text.trim();
       if (!content || busy.current) return;
       busy.current = true;
@@ -305,11 +305,12 @@ export function AdvisorProvider({ children }: { children: ReactNode }) {
         return;
       }
       const turn = newTurn(uid(), content);
+      if (review) turn.review = true;
       // A change left unanswered is closed by the new message, here as on the server.
       setTurns((previous) => [...previous.map(voidPending), turn]);
-      setDraftState("");
+      if (!review) setDraftState("");
       const id = conversation.current;
-      await follow(turn.id, (onEvent, signal) => sendAdvisorMessage(id, content, onEvent, signal));
+      await follow(turn.id, (onEvent, signal) => sendAdvisorMessage(id, content, onEvent, signal, review));
     },
     [follow, requireLogin],
   );

@@ -273,3 +273,11 @@ button.call:hover .chev { color: var(--ink); }
   .composer-hint kbd { display: none; }
   .cite-ref { min-width: 22px; height: 22px; }
 }
+
+.review-picker { max-height: 38dvh; overflow: auto; margin-bottom: 8px; font-size: var(--fs-13); line-height: 1.6; }
+.review-picker summary { cursor: pointer; color: var(--ink-2); }
+.review-picker select { display: block; width: 100%; margin: 8px 0; }
+.review-picker label { display: block; overflow-wrap: anywhere; padding: 4px 0; cursor: pointer; }
+.review-picker input { margin-right: 8px; }
+.review-picker p { margin: 6px 0; color: var(--ink-2); }
+.review-picker a { text-decoration: underline; }

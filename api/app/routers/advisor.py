@@ -39,7 +39,7 @@ from langgraph.types import Command
 from pydantic import BaseModel, Field
 
 from app import limits
-from app.agent import halt, model_key, stated, steps
+from app.agent import halt, material_review, model_key, stated, steps
 from app.agent.application_tools import material_names
 from app.agent.checkpoint import TurnLock, thread_id
 from app.agent.graph import graph
@@ -59,7 +59,14 @@ logger = logging.getLogger(__name__)
 _CONVERSATION_ID = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 
 
+class MaterialReview(BaseModel):
+    applicationId: str = Field(min_length=1, max_length=100)
+    applicationVersion: str = Field(min_length=1, max_length=64)
+    versionIds: list[Annotated[str, Field(min_length=1, max_length=36)]] = Field(min_length=1, max_length=3)
+
+
 class ChatIn(BaseModel):
+    material_review: MaterialReview | None = Field(None, alias="materialReview")
     conversation_id: str = Field(alias="conversationId")
     message: str = Field(min_length=1, max_length=2000)
 
@@ -118,7 +125,8 @@ async def _admit(
 
 
 def _config(
-    client_id: str, conversation_id: str, ticket: limits.Ticket | None = None, run: runs.Run | None = None
+    client_id: str, conversation_id: str, ticket: limits.Ticket | None = None, run: runs.Run | None = None,
+    *, trace: bool = True,
 ) -> dict:
     if not _CONVERSATION_ID.match(conversation_id):
         raise HTTPException(422, "conversationId must be 1-40 letters, digits, '-' or '_'")
@@ -132,7 +140,7 @@ def _config(
     if run is not None:
         # ... and counted into the turn's run record (openspec observability D1).
         callbacks.append(runs.RunUsage(run))
-        if not run.own_key:
+        if trace and not run.own_key:
             # Traced in Langfuse when keys are set; never on an applicant's own key (D2).
             traced, metadata = tracing.handler(config["configurable"]["thread_id"], run.kind)
             if traced is not None:
@@ -423,7 +431,9 @@ async def _stream(graph_input, config: dict, resumed: Resumed | None = None) -> 
                     yield _event(
                         {"type": "intent", "intent": update["intent"], "confidence": update["intent_confidence"]}
                     )
-                    if route == "requirements":
+                    if config["configurable"].get("material_review"):
+                        yield run.start(retrieval, steps.TOOL, "get_my_applications", title="只读复查所选申请和文件")
+                    elif route == "requirements":
                         yield run.start(retrieval, steps.RETRIEVAL, "retrieve_requirements")
                     elif route == "passages":
                         yield run.start(retrieval, steps.RETRIEVAL, "retrieve_passages")
@@ -470,6 +480,10 @@ async def _stream(graph_input, config: dict, resumed: Resumed | None = None) -> 
                         else:
                             yield run.end(call_id, outcome)
                 elif node == "main_agent":
+                    if config["configurable"].get("material_review"):
+                        if update.get("messages"):
+                            yield run.finish(retrieval, steps.DONE, "复查结束，未修改申请")
+                        continue
                     msg = update["messages"][-1]
                     if isinstance(msg, AIMessage) and msg.tool_calls:
                         for call in msg.tool_calls:
@@ -486,7 +500,10 @@ async def _stream(graph_input, config: dict, resumed: Resumed | None = None) -> 
         for event in run.close_all(steps.FAILED, steps.INTERRUPTED):
             yield event
         own = model_key.current()
-        if own is not None:
+        if isinstance(error, material_review.SelectionUnavailable):
+            yield _event({"type": "error", "code": "selection_unavailable",
+                          "message": "申请或文件版本不可用，请刷新后重新选择本项目的文件。"})
+        elif own is not None:
             # On the applicant's key the fault is told apart from ours, and the log gets the kind of
             # error only: a provider's error body may repeat the key it was sent.
             failed = model_key.failure(error, own.provider)
@@ -634,7 +651,10 @@ async def chat(
         raise
     # A turn on the applicant's key is not charged to the owner's counters.
     record = runs.Run(kind="chat", own_key=key is not None, request_id=request_id.current())
-    config = _config(client_id, body.conversation_id, ticket if key is None else None, record)
+    config = _config(client_id, body.conversation_id, ticket if key is None else None, record,
+                     trace=body.material_review is None)
+    if body.material_review:
+        config["configurable"]["material_review"] = body.material_review.model_dump()
     tidy = _tidy(config)
 
     async def after() -> None:

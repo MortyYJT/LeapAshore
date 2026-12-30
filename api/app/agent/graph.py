@@ -22,12 +22,12 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
 
-from app.agent import answer, evidence, halt, intent, memory, passages
+from app.agent import answer, evidence, halt, intent, material_review, memory, passages
 from app.agent.checkpoint import checkpointer
 from app.agent.llm import get_chat_model
 from app.agent.state import AdvisorState
 from app.agent.application_tools import APPLICATION_TOOLS
-from app.agent.tools import TOOLS
+from app.agent.tools import TOOLS, get_my_applications
 from app.config import settings
 from app.db import SessionLocal
 from app.services import knowledge_gaps
@@ -71,7 +71,10 @@ def _summary_model():
     return get_chat_model(temperature=0, max_tokens=memory.SUMMARY_MAX_TOKENS)
 
 
-async def classify_intent(state: AdvisorState) -> dict:
+async def classify_intent(state: AdvisorState, config: RunnableConfig | None = None) -> dict:
+    if (config or {}).get("configurable", {}).get("material_review"):
+        return {"intent": "材料复查", "intent_confidence": 1.0, "evidence": "", "citations": [],
+                "passages": [], "page_topics": [], "steps": 0, "trace": {"route": "agent"}}
     question = _last_user_text(state)
     # The far tier's summary is extended (when due) beside the router's call, not after it, so a turn
     # waits for at most the slower of the two. It never raises (`memory.refresh`).
@@ -246,7 +249,17 @@ def one_change_per_step(reply: AIMessage) -> AIMessage:
     )
 
 
-async def main_agent(state: AdvisorState) -> dict:
+async def main_agent(state: AdvisorState, config: RunnableConfig | None = None) -> dict:
+    if (config or {}).get("configurable", {}).get("material_review"):
+        # No tool binding, past conversations or raw PDF text in checkpoint messages.
+        context = await get_my_applications.ainvoke({}, config=config)
+        if halt.halted(config):
+            return {"steps": 0}
+        reply = await get_chat_model(streaming=True, temperature=0).ainvoke([
+            SystemMessage(content=material_review.PROMPT), HumanMessage(content=context),
+            HumanMessage(content=_last_user_text(state)),
+        ])
+        return {"messages": [AIMessage(content=reply.content)], "steps": 1}
     # The model sees the conversation in three tiers (`app.agent.memory`); the stored thread is untouched.
     seen = memory.view(state["messages"], state.get("memory_summary", ""), state.get("memory_turns", 0))
     system = SYSTEM_PROMPT + seen.far

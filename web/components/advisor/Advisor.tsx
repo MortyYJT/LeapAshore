@@ -11,6 +11,7 @@ import { beijingToday } from "@/lib/deadlines";
 import { overviewOf } from "@/lib/overview";
 
 import { useAdvisorChat, useAdvisorDock } from "./AdvisorProvider";
+import { ReviewPicker } from "./ReviewPicker";
 import { TurnView, type Line } from "./Run";
 
 const HOW: [string, string][] = [
@@ -31,7 +32,7 @@ export function Advisor({ variant }: { variant: "dock" | "page" }) {
   const chat = useAdvisorChat();
   const dock = useAdvisorDock();
   const records = useApplicationRecords();
-  const { gated, requireLogin } = useAuth();
+  const { gated, requireLogin, state } = useAuth();
   const thread = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const followTail = useRef(true);
@@ -181,6 +182,9 @@ export function Advisor({ variant }: { variant: "dock" | "page" }) {
           else submit();
         }}
       >
+        {!running && !gated && !!records.data?.length && (
+          <ReviewPicker key={state?.account?.email ?? ""} records={records.data} onReview={chat.send} />
+        )}
         <div className="composer-field">
           <textarea
             id="advisor-input"

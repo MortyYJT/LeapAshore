@@ -42,7 +42,7 @@ from langgraph.types import interrupt
 from pydantic import ValidationError
 from sqlalchemy import select
 
-from app.agent import stated
+from app.agent import material_review, stated
 from app.collect import materials as material_rules
 from app.agent.confirm import (
     ALREADY,
@@ -83,12 +83,21 @@ NOT_EXTRACTED = "学校库还没有整理这个项目的材料清单"
 # ---------------------------------------------------------------------------------------------------
 
 
-def read_for_advisor(client: str) -> list[dict]:
+def read_for_advisor(client: str, review: dict | None = None) -> list[dict]:
     """The applicant's applications as the model reads them: every field a change can touch, in the
     applicant's words where there are any, and for a catalogue program the deadlines the catalogue
     collected, each with the id a proposed deadline names."""
     with SessionLocal() as session:
-        rows = records.read_records(client, session)
+        if review:
+            try:
+                current = records.read_record(session, client, review["applicationId"])
+                if current["version"] != review["applicationVersion"]:
+                    raise material_review.SelectionUnavailable
+                rows = [current]
+            except records.RecordNotFound:
+                raise material_review.SelectionUnavailable from None
+        else:
+            rows = records.read_records(client, session)
         programs = [row["programId"] for row in rows if row["programId"]]
         collected: dict[str, list[ProgramDeadline]] = {}
         if programs:
@@ -132,6 +141,11 @@ def read_for_advisor(client: str) -> list[dict]:
                 "materialsTotal": row["materialsTotal"],
                 "materialNotes": row["materialNotes"],
             }
+            if review:
+                item["version"] = row["version"]
+                item["reviewEvidence"] = material_review.evidence(
+                    session, client, row["programId"], review["versionIds"]
+                )
             if row["programId"]:
                 item["catalogDeadlines"] = [
                     {"id": d.id, "round": d.label, "date": d.deadline, "sourceUrl": d.source_url,
@@ -582,7 +596,7 @@ def propose_manual_application(
 
 
 def applications_json(config: RunnableConfig) -> str:
-    return to_json(read_for_advisor(client_id(config)))
+    return to_json(read_for_advisor(client_id(config), config["configurable"].get("material_review")))
 
 
 APPLICATION_TOOLS = [

@@ -70,6 +70,8 @@ export type Block = StepBlock | CitationsBlock | ConfirmBlock | TextBlock | Erro
 export type TurnState = "running" | "waiting" | "done" | "stopped" | "failed" | "lost";
 
 export interface Turn {
+  /** Retrying a review requires a fresh file selection. */
+  review?: boolean;
   id: string;
   question: string;
   blocks: Block[];

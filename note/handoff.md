@@ -2,6 +2,12 @@
 
 只写当前状态。历史在 git 里：11-19 到 11-24 的逐次发布见本文件在 `d5887a0` 的版本，更早的见标签 `archive/handoff-3e77448`、`archive/handoff-ea27c68`。决定见 `note/decisions.md`，数字见 `docs/measurements.md`，运维见 `docs/deploy.md`。
 
+## 本地 A1（2026-12-21，未部署）
+
+- 基于 e4f38e6 的 claude/a1-material-review。原顾问能读学校要求和自查，但读不到上传文件。顾问新增「复查申请材料」，只在本轮将选定申请和当前文字 PDF 摘录送给模型。复用 get_my_applications，专用只读路径禁用写工具和本轮 Langfuse 追踪。模型答复仍在会话里。
+- api/tests/test_material_recheck.py 覆盖合成成绩单、一般选修认定和改版后的明确认定，陈旧选择、跨用户、跨项目、护照分类与重复内容。与 test_advisor_application_tools.py、test_application_tools.py 合跑 93 项通过。演示只用隔离库和合成件。
+- 下一步用真实模型检查三轮结论和依据，再评估最小变化对照。当前只验证到脚本模型输入，未做跨轮结论保存、主动跟进和浏览器填报。
+
 ## 生产现状（2026-12-06）
 
 - 地址 https://leapashore.mortyyjt.site 。api 镜像为 `main` 的 `e6f32c7`（PR #135，只多了评估文件，应用代码同 #133），Alembic `d4b6e8f0a2c1`。登录模式开启。

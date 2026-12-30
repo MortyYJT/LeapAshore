@@ -167,8 +167,10 @@ async function stream(path: string, body: unknown, onEvent: (e: AdvisorEvent) =>
   return "ok";
 }
 
-export function sendAdvisorMessage(conversationId: string, message: string, onEvent: (e: AdvisorEvent) => void, signal?: AbortSignal) {
-  return stream("/api/advisor/chat", { conversationId, message }, onEvent, signal);
+export type MaterialReview = { applicationId: string; applicationVersion: string; versionIds: string[] };
+
+export function sendAdvisorMessage(conversationId: string, message: string, onEvent: (e: AdvisorEvent) => void, signal?: AbortSignal, materialReview?: MaterialReview) {
+  return stream("/api/advisor/chat", { conversationId, message, materialReview }, onEvent, signal);
 }
 
 /**

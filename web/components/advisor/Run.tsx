@@ -59,7 +59,7 @@ export const TurnView = memo(function TurnView({ turn, running, busy, last, line
   const lastBlock = turn.blocks.at(-1);
   const thinking = running && (!lastBlock || (lastBlock.type === "step" && lastBlock.status !== "running") || lastBlock.type === "citations");
   const text = answerText(turn);
-  const canRetry = last && !busy && !hasPending(turn) && turn.state !== "running";
+  const canRetry = !turn.review && last && !busy && !hasPending(turn) && turn.state !== "running";
 
   return (
     <article className="turn" data-state={turn.state} aria-label={`提问：${turn.question}`}>
