@@ -4,28 +4,41 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { ProfileForm } from "@/components/profile/ProfileForm";
-import { AuthApiError, isPlausibleEmail, isSixDigits, normalizeEmail, requestLoginCode, verifyLoginCode } from "@/lib/auth";
+import {
+  type Account, type AuthState, AuthApiError, isPlausibleEmail, isSixDigits, normalizeEmail,
+  fetchAuthState, passwordError, register, requestLoginCode, resetPassword, signInWithPassword, verifyLoginCode,
+} from "@/lib/auth";
 import { hasBasics } from "@/lib/assess";
 import { loadProfile } from "@/lib/hooks/useProfile";
 import type { Profile } from "@/lib/types";
 
-type Step = { kind: "email" } | { kind: "code" } | { kind: "basics"; profile: Profile };
+type Mode = "password" | "login" | "register" | "reset";
 
-const RESEND_SECONDS = 60;
-
-/**
- * Email → 6-digit code → (first registration only) the four basics. A native modal `<dialog>`, so focus is
- * trapped and Escape cancels. `onDone` runs once the visitor is logged in and past the info step.
- */
-export function LoginDialog({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+export function LoginDialog({ passwordOwner, onPasswordChanged, onDone, onCancel }: {
+  passwordOwner?: Account;
+  onPasswordChanged: () => void;
+  onDone: (verified?: AuthState) => void;
+  onCancel: () => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [step, setStep] = useState<Step>({ kind: "email" });
-  const [email, setEmail] = useState("");
+  const [mode, setMode] = useState<Mode>(passwordOwner ? "reset" : "password");
+  const [basics, setBasics] = useState<Profile | null>(null);
+  const [email, setEmail] = useState(passwordOwner?.email ?? "");
   const [code, setCode] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [wait, setWait] = useState(0);
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [revealed, setRevealed] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState<"send" | "submit" | null>(null);
+  const [cooldown, setCooldown] = useState({ email: "", until: 0 });
+  const [now, setNow] = useState(0);
   const codeInput = useRef<HTMLInputElement>(null);
+  const address = normalizeEmail(email);
+  const wait = address === cooldown.email ? Math.max(0, Math.ceil((cooldown.until - now) / 1000)) : 0;
+  const signingIn = mode === "password" || mode === "login";
+  const locked = Boolean(passwordOwner && mode === "reset");
+  const title = signingIn ? "登录" : mode === "register" ? "注册" : locked && !passwordOwner?.hasPassword ? "设置密码" : "重置密码";
 
   useEffect(() => {
     const dialog = ref.current;
@@ -34,165 +47,186 @@ export function LoginDialog({ onDone, onCancel }: { onDone: () => void; onCancel
   }, []);
 
   useEffect(() => {
-    if (wait <= 0) return;
-    const timer = setTimeout(() => setWait((w) => w - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [wait]);
+    const target = mode === "password" ? "#login-password" : "#login-code";
+    const name = ref.current?.querySelector<HTMLInputElement>("#login-email");
+    if (!name?.value) name?.focus();
+    else ref.current?.querySelector<HTMLInputElement>(target)?.focus();
+  }, [mode]);
 
   useEffect(() => {
-    if (step.kind === "code") codeInput.current?.focus();
-  }, [step.kind]);
+    if (!wait) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [wait]);
 
-  function explain(e: unknown): string {
-    if (e instanceof AuthApiError) {
-      if (e.retryAfter) setWait(e.retryAfter);
-      return e.message;
-    }
-    return "网络出错，请稍后再试。";
+  function switchTo(next: Mode) {
+    setMode(next);
+    setError("");
+    setNotice("");
+    setPassword("");
+    setConfirm("");
+    setRevealed(false);
+    setCode("");
   }
 
-  async function send(event?: FormEvent) {
-    event?.preventDefault();
-    if (!isPlausibleEmail(email)) {
-      setError("请填写正确的邮箱地址。");
-      return;
-    }
-    setBusy(true);
-    setError(null);
+  function delay(seconds: number) {
+    const start = Date.now();
+    setNow(start);
+    setCooldown({ email: address, until: start + seconds * 1000 });
+  }
+
+  function fail(e: unknown) {
+    setError(e instanceof AuthApiError ? e.message : "网络连接失败，请重试。");
+    if (e instanceof AuthApiError && e.retryAfter && e.code !== "password_limit") delay(e.retryAfter);
+    if (e instanceof AuthApiError && ["too_many_attempts", "code_expired"].includes(e.code)) setCode("");
+  }
+
+  async function send() {
+    if (busy || wait || mode === "password") return;
+    if (!isPlausibleEmail(email)) return setError("请填写正确的邮箱地址。");
+    setBusy("send");
+    setError("");
+    setNotice("");
     try {
-      const sent = await requestLoginCode(email);
-      setWait(sent.resendAfter ?? RESEND_SECONDS);
-      setStep({ kind: "code" });
+      const sent = await requestLoginCode(address, mode);
+      delay(sent.resendAfter);
+      setCode("");
+      setNotice("验证码已发送");
+      // Move focus before unlocking the form. A deferred callback can steal the
+      // next keystroke from the password field or a password manager.
+      const active = document.activeElement;
+      if (!(active instanceof HTMLInputElement) || active === codeInput.current) {
+        codeInput.current?.focus();
+      }
     } catch (e) {
-      const message = explain(e);
-      // A code sent moments ago is still valid: let the visitor type it.
-      if (e instanceof AuthApiError && e.code === "too_soon") setStep({ kind: "code" });
-      setError(message);
+      fail(e);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
-  async function verify(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!isSixDigits(code)) {
-      setError("验证码是 6 位数字。");
-      return;
+    if (busy) return;
+    if (!isPlausibleEmail(email)) return setError("请填写正确的邮箱地址。");
+    if (mode !== "password" && !isSixDigits(code)) return setError("请输入 6 位验证码。");
+    if (mode === "password" && !password) return setError("请输入密码。");
+    if (!signingIn) {
+      const problem = passwordError(password, confirm);
+      if (problem) return setError(problem);
     }
-    setBusy(true);
-    setError(null);
+    setBusy("submit");
+    setError("");
+    setNotice("");
     try {
-      const result = await verifyLoginCode(email, code);
+      if (mode === "reset") {
+        await resetPassword(address, code, password);
+        onPasswordChanged();
+        switchTo("password");
+        setNotice("密码已更新，请重新登录。");
+        return;
+      }
+      const result = mode === "register" ? await register(address, code, password)
+        : mode === "login" ? await verifyLoginCode(address, code)
+        : await signInWithPassword(address, password);
+      setPassword("");
+      setConfirm("");
+      setCode("");
+      const current = await fetchAuthState();
+      if (!current.account || current.account.id !== result.account.id || current.account.email !== address) {
+        setError("登录状态未保存，请重新登录。");
+        return;
+      }
       if (result.created) {
         const profile = await loadProfile().catch(() => null);
         if (profile && !hasBasics(profile)) {
-          setStep({ kind: "basics", profile });
+          setBasics(profile);
           return;
         }
       }
-      onDone();
+      onDone(current);
     } catch (e) {
-      setError(explain(e));
-      if (e instanceof AuthApiError && (e.code === "too_many_attempts" || e.code === "code_expired")) setCode("");
+      fail(e);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
+  const close = basics ? () => onDone() : onCancel;
+
   return (
-    <dialog
-      ref={ref}
-      className="dialog"
-      aria-labelledby="login-title"
-      onCancel={(e) => {
-        e.preventDefault();
-        // At the info step the visitor is already logged in: Escape skips the step, it does not undo the
-        // login, so the action that opened the dialog still goes ahead.
-        if (step.kind === "basics") onDone();
-        else onCancel();
-      }}
-    >
+    <dialog ref={ref} className={basics ? "dialog" : "dialog access-dialog"} aria-labelledby="login-title"
+      onCancel={(e) => { e.preventDefault(); if (!busy) close(); }}>
       <div className="dialog-head">
-        <h2 id="login-title">{step.kind === "basics" ? "补充四项信息" : "登录"}</h2>
-        <button type="button" className="btn btn-text btn-small" aria-label="关闭" onClick={step.kind === "basics" ? onDone : onCancel}>
-          关闭
-        </button>
+        <h2 id="login-title">{basics ? "补充四项信息" : title}</h2>
+        <button type="button" className="btn btn-text btn-small" disabled={!!busy} onClick={close}>关闭</button>
       </div>
-
-      {step.kind === "email" && (
-        <form className="dialog-body" noValidate onSubmit={send}>
-          <p className="muted" style={{ marginTop: 0 }}>输入邮箱，我们会发一个 6 位验证码。第一次登录会自动注册。</p>
-          <label htmlFor="login-email" className="label">邮箱</label>
-          <input
-            id="login-email"
-            className="input"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            autoFocus
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? "login-error" : undefined}
-          />
-          {error && <p className="negative small" id="login-error" role="alert">{error}</p>}
-          <button className="btn btn-primary dialog-submit" type="submit" disabled={busy}>
-            {busy ? "正在发送…" : "发送验证码"}
-          </button>
-          <p className="muted small" style={{ marginBottom: 0 }}>
-            登录即表示你已阅读<Link href="/privacy" target="_blank">《隐私政策》</Link>。
-          </p>
-        </form>
-      )}
-
-      {step.kind === "code" && (
-        <form className="dialog-body" noValidate onSubmit={verify}>
-          <p className="muted" style={{ marginTop: 0 }}>
-            验证码已发到 <b className="ink">{normalizeEmail(email)}</b>，10 分钟内有效。
-          </p>
-          <label htmlFor="login-code" className="label">验证码</label>
-          <input
-            id="login-code"
-            ref={codeInput}
-            className="input num code-input"
-            autoComplete="one-time-code"
-            inputMode="numeric"
-            maxLength={6}
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? "login-error" : undefined}
-          />
-          {error && <p className="negative small" id="login-error" role="alert">{error}</p>}
-          <button className="btn btn-primary dialog-submit" type="submit" disabled={busy}>
-            {busy ? "正在登录…" : "登录"}
-          </button>
-          <div className="toolbar" style={{ justifyContent: "space-between" }}>
-            <button
-              type="button"
-              className="btn btn-text btn-small"
-              onClick={() => {
-                setStep({ kind: "email" });
-                setCode("");
-                setError(null);
-              }}
-            >
-              换个邮箱
-            </button>
-            <button type="button" className="btn btn-text btn-small" disabled={busy || wait > 0} onClick={() => void send()}>
-              {wait > 0 ? `${wait} 秒后可重发` : "重新发送"}
-            </button>
-          </div>
-        </form>
-      )}
-
-      {step.kind === "basics" && (
+      {basics ? (
         <div className="dialog-body">
-          <p className="muted" style={{ marginTop: 0 }}>
-            注册好了。分档只看这四项：本科院校、均分、申请方向、英语成绩。可以先跳过，之后在分档页或「我的」里补。
-          </p>
-          <ProfileForm initial={step.profile} mode="basics" idPrefix="basics" onSaved={onDone} onSkip={onDone} submitLabel="保存，继续" />
+          <ProfileForm initial={basics} mode="basics" idPrefix="basics" onSaved={() => onDone()} onSkip={() => onDone()} submitLabel="保存，继续" />
         </div>
+      ) : (
+        <form className="dialog-body" onSubmit={submit} noValidate>
+          {signingIn && (
+            <div className="uc-modes" role="group" aria-label="登录方式">
+              <button type="button" aria-pressed={mode === "password"} disabled={!!busy} onClick={() => switchTo("password")}>密码登录</button>
+              <button type="button" aria-pressed={mode === "login"} disabled={!!busy} onClick={() => switchTo("login")}>验证码登录</button>
+            </div>
+          )}
+          <div className="access-field">
+            <label className="label" htmlFor="login-email">邮箱</label>
+            <input className="input" id="login-email" type="email" autoComplete="username" autoCapitalize="none"
+              value={email} readOnly={locked || !!busy} maxLength={254} spellCheck={false}
+              onChange={(e) => { setEmail(e.target.value); setCode(""); setNotice(""); setError(""); }} />
+          </div>
+          {mode !== "password" && (
+            <div className="access-field">
+              <label className="label" htmlFor="login-code">邮箱验证码</label>
+              <div className="access-pair">
+                <input ref={codeInput} id="login-code" className="input num" inputMode="numeric" autoComplete="one-time-code"
+                  maxLength={6} placeholder="6 位数字" readOnly={!!busy} value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+                <button type="button" className="btn btn-secondary" disabled={!!busy || wait > 0} onClick={send}>
+                  {busy === "send" ? "发送中…" : wait > 0 ? wait + " 秒后重发" : "发送验证码"}
+                </button>
+              </div>
+            </div>
+          )}
+          {mode !== "login" && (
+            <div className="access-field">
+              <label className="label" htmlFor="login-password">{mode === "password" ? "密码" : mode === "register" ? "设置密码" : "新密码"}</label>
+              <div className="access-secret">
+                <input id="login-password" className="input" type={revealed ? "text" : "password"} value={password}
+                  autoComplete={signingIn ? "current-password" : "new-password"} readOnly={!!busy} spellCheck={false}
+                  placeholder={signingIn ? "" : "15–128 个字符"} onChange={(e) => setPassword(e.target.value)} />
+                <button type="button" className="btn btn-text btn-small" aria-label={revealed ? "隐藏密码" : "显示密码"}
+                  onClick={() => setRevealed((v) => !v)}>{revealed ? "隐藏" : "显示"}</button>
+              </div>
+            </div>
+          )}
+          {!signingIn && (
+            <div className="access-field">
+              <label className="label" htmlFor="login-confirm">确认密码</label>
+              <input id="login-confirm" className="input" type="password" value={confirm} readOnly={!!busy}
+                autoComplete="new-password" onChange={(e) => setConfirm(e.target.value)} />
+            </div>
+          )}
+          {error ? <p className="negative small" role="alert">{error}</p> :
+            notice ? <p className="muted small" role="status">{notice}</p> : null}
+          <button type="submit" className="btn btn-primary dialog-submit" disabled={!!busy}>
+            {busy === "submit" ? "提交中…" : title}
+          </button>
+          {signingIn ? (
+            <div className="access-links">
+              <button type="button" className="btn btn-text" disabled={!!busy} onClick={() => switchTo("register")}>注册账号</button>
+              <button type="button" className="btn btn-text" disabled={!!busy} onClick={() => switchTo("reset")}>忘记密码</button>
+            </div>
+          ) : !locked && (
+            <button type="button" className="btn btn-text" disabled={!!busy} onClick={() => switchTo("password")}>返回登录</button>
+          )}
+          {mode === "reset" ? <p className="muted small">密码更新后所有设备将退出登录。</p> :
+            <Link className="muted small" href="/privacy" target="_blank" rel="noopener">隐私政策</Link>}
+        </form>
       )}
     </dialog>
   );

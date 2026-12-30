@@ -1,7 +1,4 @@
-// Avatar handling. The image never leaves the browser: it is downscaled on a canvas and stored as a
-// small data URL in local storage, so the account control stays responsive and the storage quota is
-// not blown by a multi-megabyte phone photo.
-
+// Only a cropped thumbnail is sent when the owner explicitly saves their profile.
 const MAX_EDGE = 256;
 const JPEG_QUALITY = 0.85;
 
@@ -57,7 +54,6 @@ export async function toAvatarDataUrl(file: File): Promise<string> {
   );
 
   const dataUrl = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
-  // local storage is roughly 5 MB; keep a generous ceiling so one avatar cannot fill it.
   if (dataUrl.length > 400_000) {
     throw new AvatarError("图片过大，请换一张更小的");
   }

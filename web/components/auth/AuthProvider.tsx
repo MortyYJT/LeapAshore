@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { LoadingPanel } from "@/components/ui";
-import { AUTH_CHANGED, fetchAuthState, logout, type AuthState } from "@/lib/auth";
+import { AUTH_CHANGED, fetchAuthState, logout, type Account, type AuthState } from "@/lib/auth";
 import { forgetModelKey } from "@/lib/model-key";
 import { clearDraft } from "@/lib/portfolio-draft";
 import { SESSION_ENDED } from "@/lib/hooks/resource";
@@ -29,6 +29,8 @@ interface AuthContext {
   requireLogin: () => Promise<boolean>;
   /** The header's 登录: after the dialog the visitor lands on `landing`. */
   openLogin: (landing?: string) => void;
+  openPasswordSettings: () => void;
+  applyIdentity: (account: Account) => void;
   /** Re-read the session, e.g. after a 401 says it expired. */
   refresh: () => Promise<AuthState | null>;
   signOut: () => Promise<void>;
@@ -53,13 +55,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [state, setState] = useState<AuthState | null>(null);
   const [ready, setReady] = useState(false);
-  const [dialog, setDialog] = useState<{ landing: string | null } | null>(null);
+  const [dialog, setDialog] = useState<{ landing: string | null; passwordOwner?: Account } | null>(null);
   const stateRef = useRef<AuthState | null>(null);
   const waiting = useRef<((ok: boolean) => void) | null>(null);
 
+  const readId = useRef(0);
   const refresh = useCallback(async () => {
+    const id = ++readId.current;
     try {
       const next = await fetchAuthState();
+      if (id !== readId.current) return stateRef.current;
       stateRef.current = next;
       setState(next);
       return next;
@@ -78,8 +83,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // session again. If it is over, the effect below drops what was kept for the account.
   useEffect(() => {
     const ended = () => void refresh();
+    const active = () => {
+      if (stateRef.current?.account) void refresh();
+    };
     window.addEventListener(SESSION_ENDED, ended);
-    return () => window.removeEventListener(SESSION_ENDED, ended);
+    window.addEventListener("focus", active);
+    return () => {
+      window.removeEventListener(SESSION_ENDED, ended);
+      window.removeEventListener("focus", active);
+    };
   }, [refresh]);
 
   // The data kept for the visit (lib/resource-cache.ts) belongs to one account. Whenever the session
@@ -87,7 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // another tab), everything kept is dropped, so nothing of one account can be drawn for another or
   // beside the signed-out demo. Signing in through the dialog also clears it (`announce`), and signing
   // out is a full page load.
-  const account = !ready ? undefined : state?.account ? (state.account.email ?? "signed-in") : null;
+  const account = !ready ? undefined : state?.account ? (state.account.id ?? state.account.email) : null;
   const lastAccount = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     if (account === undefined) return;
@@ -119,12 +131,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const openLogin = useCallback((landing = "/tiers") => setDialog({ landing }), []);
 
+  const openPasswordSettings = useCallback(() => {
+    const owner = stateRef.current?.account;
+    if (owner) setDialog({ landing: null, passwordOwner: owner });
+  }, []);
+
+  const applyIdentity = useCallback((account: Account) => {
+    const current = stateRef.current;
+    if (!current?.account || current.account.id !== account.id || account.profileVersion < current.account.profileVersion) return;
+    readId.current += 1;
+    stateRef.current = { ...current, account };
+    setState(stateRef.current);
+  }, []);
+
+  function passwordChanged() {
+    readId.current += 1;
+    stateRef.current = { authEnabled: true, authVersion: 2, account: null };
+    setState(stateRef.current);
+    forgetModelKey();
+    clearDraft(sessionStorage);
+    announce();
+  }
+
   const finish = useCallback(
-    async (ok: boolean) => {
+    async (ok: boolean, verified?: AuthState) => {
       const landing = dialog?.landing ?? null;
       setDialog(null);
       if (ok) {
-        await refresh();
+        if (verified) {
+          readId.current += 1;
+          stateRef.current = verified;
+          setState(verified);
+        } else {
+          await refresh();
+        }
         announce();
       }
       const resolve = waiting.current;
@@ -136,7 +176,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
-    await logout().catch(() => undefined);
+    await logout();
     // The model key the applicant stored in this browser goes with the session.
     forgetModelKey();
     // An unsaved portfolio draft belongs to the account that made it, not to whoever logs in next.
@@ -153,16 +193,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       gated: Boolean(state?.authEnabled && !state.account),
       requireLogin,
       openLogin,
+      openPasswordSettings,
+      applyIdentity,
       refresh,
       signOut,
     }),
-    [state, ready, requireLogin, openLogin, refresh, signOut],
+    [state, ready, requireLogin, openLogin, openPasswordSettings, applyIdentity, refresh, signOut],
   );
 
   return (
     <Ctx.Provider value={value}>
       {children}
-      {dialog && <LoginDialog onDone={() => void finish(true)} onCancel={() => void finish(false)} />}
+      {dialog && (
+        <LoginDialog
+          passwordOwner={dialog.passwordOwner}
+          onPasswordChanged={passwordChanged}
+          onDone={(verified) => void finish(true, verified)}
+          onCancel={() => void finish(false)}
+        />
+      )}
     </Ctx.Provider>
   );
 }
@@ -195,9 +244,6 @@ export function LoginPrompt({ what }: { what: string }) {
   return (
     <section className="panel panel-pad section login-prompt" aria-label="需要登录">
       <h2 style={{ marginBottom: 6 }}>登录后查看{what}</h2>
-      <p className="muted" style={{ margin: "0 0 16px" }}>
-        用邮箱收一个 6 位验证码就能登录，第一次登录会自动注册。学校库和路线图示例不用登录也能看。
-      </p>
       <div className="toolbar">
         <button type="button" className="btn btn-primary" onClick={() => void requireLogin()}>
           登录

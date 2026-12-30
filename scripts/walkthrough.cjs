@@ -100,15 +100,20 @@ async function codeFor(email, since) {
   throw new Error(`no code for ${email} in ${MAIL_LOG}`);
 }
 
-/** Log in through the dialog that is already open. Returns once the code is accepted. */
-async function loginThroughDialog(page, email) {
+/** Exercise registration for new fixtures and password sign-in for the return visit. */
+const fixturePassword = require("node:crypto").randomUUID();
+async function loginThroughDialog(page, email, returning = false) {
   const dialog = page.locator("dialog.dialog:not(.workspace-search-dialog)");
+  if (!returning) await dialog.getByRole("button", { name: "注册账号" }).click();
   await dialog.locator("#login-email").fill(email);
-  const since = Date.now() - 2000;
-  await dialog.getByRole("button", { name: "发送验证码" }).click();
-  await dialog.locator("#login-code").waitFor();
-  await dialog.locator("#login-code").fill(await codeFor(email, since));
-  await dialog.getByRole("button", { name: "登录", exact: true }).click();
+  if (!returning) {
+    const since = Date.now() - 2000;
+    await dialog.getByRole("button", { name: "发送验证码" }).click();
+    await dialog.locator("#login-code").fill(await codeFor(email, since));
+    await dialog.locator("#login-confirm").fill(fixturePassword);
+  }
+  await dialog.locator("#login-password").fill(fixturePassword);
+  await dialog.getByRole("button", { name: returning ? "登录" : "注册", exact: true }).click();
 }
 
 /** The layout checks every page gets: an h1, and nothing wider than the viewport. */
@@ -598,7 +603,6 @@ async function returnVisitPass(browser, errors, email) {
   const stamp = Date.now().toString(36);
   const emails = [`walkthrough-${stamp}@example.test`, `walkthrough-${stamp}-b@example.test`, `walkthrough-${stamp}-admin@example.test`, `walkthrough-${stamp}-return@example.test`];
   const errors = [];
-  let firstCodeAt = Date.now();
   const browser = await chromium.launch();
   try {
     let session = null;
@@ -862,10 +866,11 @@ async function returnVisitPass(browser, errors, email) {
     check("顾问：登录时原句还在输入框里", (await page.locator("#advisor-input").inputValue()) === question);
     await layout(page, "登录弹窗");
     await screenshot(page, "login");
+    check("登录：默认密码登录", await dialog.locator("#login-password").isVisible());
+    await dialog.getByRole("button", { name: "验证码登录" }).click();
     await dialog.locator("#login-email").fill("not-an-email");
     await dialog.getByRole("button", { name: "发送验证码" }).click();
     check("登录：邮箱格式不对时不发送", (await dialog.getByRole("alert").innerText()).includes("邮箱"));
-    firstCodeAt = Date.now();
     await loginThroughDialog(page, emails[0]);
     await dialog.getByRole("heading", { name: "补充四项信息" }).waitFor({ timeout: 15000 });
     check("注册：首次登录后弹出信息页", true);
@@ -1935,9 +1940,8 @@ async function returnVisitPass(browser, errors, email) {
     await intro.locator("dialog.dialog:not(.workspace-search-dialog)").waitFor();
     await layout(intro, "登录弹窗 390");
     await screenshot(intro, "login-390");
-    // Header login returns to the current workspace; respect the 60 s code resend window.
-    await new Promise((r) => setTimeout(r, Math.max(0, 61000 - (Date.now() - firstCodeAt))));
-    await loginThroughDialog(intro, emails[0]);
+    // A returning account uses the password set during initial registration.
+    await loginThroughDialog(intro, emails[0], true);
     // The demo's rows were on screen before the login; the account's own replace them.
     await intro.locator(".demo-note").waitFor({ state: "detached", timeout: 15000 });
     await intro.locator(".lt-row").first().waitFor({ timeout: 15000 });

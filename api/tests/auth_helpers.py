@@ -28,7 +28,7 @@ class Outbox:
     def __init__(self) -> None:
         self.sent: list[tuple[str, str]] = []
 
-    def __call__(self, email: str, code: str) -> None:
+    def __call__(self, email: str, code: str, purpose: str = "legacy") -> None:
         self.sent.append((email, code))
 
     def last_code(self, email: str) -> str:

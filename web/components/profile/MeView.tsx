@@ -104,7 +104,7 @@ function Mine() {
 
 /** The account: who is logged in, 退出登录, and 注销账号 with the email typed as confirmation. */
 function AccountPanel() {
-  const { state, signOut, refresh } = useAuth();
+  const { state, signOut, refresh, openPasswordSettings } = useAuth();
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -117,7 +117,12 @@ function AccountPanel() {
     setError(null);
     try {
       await deleteAccount(typed);
-      sessionStorage.clear();
+      try {
+        localStorage.removeItem("leapashore:preferences:" + normalizeEmail(typed));
+        sessionStorage.clear();
+      } catch {
+        // Browser storage may be unavailable even though deletion succeeded.
+      }
       await refresh();
       window.location.assign("/");
     } catch (e: unknown) {
@@ -130,14 +135,20 @@ function AccountPanel() {
     <section className="panel section" id="account" aria-labelledby="acct-h">
       <div className="panel-head">
         <h2 id="acct-h">账号</h2>
-        <Button small onClick={() => void signOut()}>
-          退出登录
-        </Button>
+        <div className="toolbar">
+          <Button small onClick={openPasswordSettings}>
+            {account.hasPassword ? "修改密码" : "设置密码"}
+          </Button>
+          <Button small onClick={() => void signOut().catch(() => setError("退出失败，请重试。"))}>
+            退出登录
+          </Button>
+        </div>
       </div>
       <div className="panel-pad">
         <p style={{ marginTop: 0 }}>
           登录邮箱：<b>{account.email}</b>
         </p>
+        {!confirming && error && <p className="negative small" role="alert">{error}</p>}
         <p className="muted small">
           数据怎么保存、给谁处理、怎么删除，见<Link href="/privacy">隐私政策</Link>。
         </p>

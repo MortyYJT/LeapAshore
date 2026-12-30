@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.telemetry import runs
 from app.db import SessionLocal
-from app.models.account import Account, AuthSession, LoginCode
+from app.models.account import Account, AuthSession, LoginCode, PasswordWindow
 from app.models.client import Client
 from app.services import knowledge_gaps
 from app.services.accounts import delete_subject
@@ -99,6 +99,7 @@ def run(session: Session, apply: bool, now: datetime | None = None) -> dict:
             continue
         files += delete_subject(session, client_id)["files_removed"]
     session.execute(delete(AuthSession).where(AuthSession.expires_at <= now))
+    session.execute(delete(PasswordWindow).where(PasswordWindow.started_at < now - timedelta(minutes=15)))
     session.execute(delete(LoginCode).where(LoginCode.created_at < now - CODE_RETENTION))
     session.commit()
     report["files_removed"] = files

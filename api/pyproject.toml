@@ -8,6 +8,8 @@ dependencies = [
   "fastapi",
   "uvicorn[standard]",
   "pydantic-settings",
+  "argon2-cffi==25.1.0",
+  "Pillow>=12.2.0,<14",
   "sqlalchemy",
   "alembic",
   "psycopg[binary]",

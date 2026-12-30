@@ -29,8 +29,6 @@ from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-SUBJECT = "鱼跃彼岸登录验证码"
-
 
 class MailError(Exception):
     """The message was not delivered."""
@@ -53,20 +51,24 @@ class ReminderMessage:
     reference: str
 
 
-def _body(code: str) -> str:
+def _purpose(purpose: str) -> str:
+    return {"register": "注册", "reset": "设置或重置密码"}.get(purpose, "登录")
+
+
+def _body(code: str, purpose: str = "legacy") -> str:
     minutes = settings.auth_code_ttl_seconds // 60
     return (
-        f"你的鱼跃彼岸登录验证码是：{code}\n\n"
+        f"你的鱼跃彼岸{_purpose(purpose)}验证码是：{code}\n\n"
         f"{minutes} 分钟内有效，只能使用一次。如果不是你本人操作，忽略这封邮件即可。\n"
     )
 
 
-def _send_smtp(email: str, code: str) -> None:
+def _send_smtp(email: str, code: str, purpose: str) -> None:
     message = EmailMessage()
     message["From"] = settings.mail_from
     message["To"] = email
-    message["Subject"] = SUBJECT
-    message.set_content(_body(code))
+    message["Subject"] = f"鱼跃彼岸{_purpose(purpose)}验证码"
+    message.set_content(_body(code, purpose))
     try:
         with smtplib.SMTP_SSL(
             settings.smtp_host, settings.smtp_port, timeout=settings.smtp_timeout_seconds
@@ -89,10 +91,10 @@ def _send_log(email: str, code: str) -> None:
         handle.write(f"{datetime.now(UTC).isoformat()} {email} {code}\n")
 
 
-def send_login_code(email: str, code: str) -> None:
+def send_login_code(email: str, code: str, purpose: str = "legacy") -> None:
     """Deliver `code` to `email`, or raise `MailError`."""
     if settings.mail_backend == "smtp":
-        _send_smtp(email, code)
+        _send_smtp(email, code, purpose)
     elif settings.mail_backend == "log":
         _send_log(email, code)
     else:
