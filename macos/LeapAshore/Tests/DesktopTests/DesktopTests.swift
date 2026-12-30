@@ -4,7 +4,9 @@ import XCTest
 
 final class DesktopTests: XCTestCase {
     @MainActor func testBundledWebRules() async throws {
-        let folder = try XCTUnwrap(ProcessInfo.processInfo.environment["LEAP_TEST_ASSETS"])
+        guard let folder = ProcessInfo.processInfo.environment["LEAP_TEST_ASSETS"] else {
+            throw XCTSkip("Use make mac-test to build and test the bundled rules")
+        }
         let rules = try Rules(URL(fileURLWithPath: folder))
         XCTAssertEqual(try rules.apply("normalizeEmail", ["  LEAP@example.test "]), "leap@example.test")
         XCTAssertTrue(try rules.apply("isSixDigits", ["001234"]).flag)

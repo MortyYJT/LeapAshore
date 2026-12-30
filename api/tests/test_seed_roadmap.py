@@ -4,7 +4,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app.models.roadmap import MaterialTemplate, RoadmapPhase
 from app.seed_roadmap import MATERIALS, PHASES, VISA_MATERIALS, seed_roadmap
@@ -49,10 +49,8 @@ def test_visa_phase_exists_with_materials(db_session, require_db):
     """The seventh phase is the one the Genuine Student work hangs off."""
     seed_roadmap(db_session)
     assert db_session.get(RoadmapPhase, "visa") is not None
-    count = db_session.execute(
-        select(func.count()).select_from(MaterialTemplate).where(MaterialTemplate.phase == "visa")
-    ).scalar()
-    assert count > 0
+    keys = db_session.scalars(select(MaterialTemplate.key).where(MaterialTemplate.phase == "visa"))
+    assert set(keys) == {"visa-gs-responses", "visa-gs-evidence"}
 
 
 def test_every_material_points_at_a_real_phase(db_session, require_db):

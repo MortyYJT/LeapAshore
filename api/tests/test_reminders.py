@@ -18,7 +18,6 @@ import re
 import smtplib
 import threading
 import uuid
-from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from email import message_from_bytes, policy
 
@@ -32,6 +31,7 @@ from app.models.application_plan import ApplicationPlan
 from app.models.client import Client
 from app.models.reminder import ReminderDelivery, ReminderEmail, ReminderSettings
 from app.services import mail, reminders
+from tests import at_once
 from tests.test_application_tools import catalogue  # noqa: F401
 from tests.auth_helpers import login, login_mode, new_client, outbox, unique_email  # noqa: F401
 
@@ -40,18 +40,6 @@ WORKERS = 6
 # 09:07 in Beijing on 2026-11-20, the hour the beat runs the job.
 NOW = datetime(2026, 11, 20, 1, 7, tzinfo=UTC)
 TODAY = date(2026, 11, 20)
-
-
-def at_once(*calls):
-    barrier = threading.Barrier(len(calls))
-
-    def run(call):
-        barrier.wait(timeout=10)
-        return call()
-
-    with ThreadPoolExecutor(max_workers=len(calls)) as pool:
-        futures = [pool.submit(run, call) for call in calls]
-        return [future.result(timeout=30) for future in futures]
 
 
 def second_device(first):

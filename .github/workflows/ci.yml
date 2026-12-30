@@ -40,6 +40,10 @@ jobs:
           export LEAP_TEST_ASSETS="$PWD/.build/mac/LeapAshore.app/Contents/Resources"
           swift test --package-path macos/LeapAshore --scratch-path .build/mac/build \
             --filter 'testWireValues|testReadOnlyGuardBeforeIO|testSeparateForms|testBundledWebRules'
+      - name: Compile the isolated window checks without launching them
+        run: |
+          swift build --package-path macos/LeapAshore --scratch-path .build/mac/build \
+            --product LeapAshoreDesktop -Xswiftc -DLEAP_UI_TEST -j 4
       - name: Compile and verify the Apple Silicon target
         shell: bash
         run: |

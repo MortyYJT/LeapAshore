@@ -11,10 +11,7 @@ The concurrent rounds pass only when the version is compared and the row written
 without it both requests read the same version and both are accepted.
 """
 
-import threading
 import uuid
-from concurrent.futures import ThreadPoolExecutor
-from typing import Callable
 
 import pytest
 from fastapi.testclient import TestClient
@@ -26,6 +23,7 @@ from app.main import app
 from app.models.application_plan import ApplicationPlan
 from app.seed import seed_programs
 from app.seed_roadmap import seed_roadmap
+from tests import at_once
 from tests.test_seed import PROGRAM_IDS
 
 RECORDS = "/api/application-records"
@@ -38,19 +36,6 @@ def second_device(first: TestClient) -> TestClient:
     other = TestClient(app)
     other.cookies.set(COOKIE_NAME, first.cookies[COOKIE_NAME])
     return other
-
-
-def at_once(*calls: Callable):
-    """Run the calls on their own threads, released together, and return their results in order."""
-    barrier = threading.Barrier(len(calls))
-
-    def run(call):
-        barrier.wait(timeout=10)
-        return call()
-
-    with ThreadPoolExecutor(max_workers=len(calls)) as pool:
-        futures = [pool.submit(run, call) for call in calls]
-        return [future.result(timeout=30) for future in futures]
 
 
 def new_key() -> str:
