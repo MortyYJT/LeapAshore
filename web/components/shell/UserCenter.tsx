@@ -499,9 +499,18 @@ function IdentityEditor({ owner, saved, shown, report, clearLocal }: {
   }
 
   async function reload() {
+    if (busy || !draft) return;
     const revision = editId.current;
-    await refresh();
-    if (revision === editId.current) cancel();
+    setSaving(true);
+    try {
+      const current = (await refresh({ requireFresh: true }))?.account;
+      if (revision !== editId.current) return;
+      // Only discard the draft for a newer version of the same account.
+      if (current?.id === owner.id && current.profileVersion > draft.profileVersion) cancel();
+      else report("重新载入失败，请重试。");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function save() {
@@ -573,7 +582,7 @@ function IdentityEditor({ owner, saved, shown, report, clearLocal }: {
       </label>
       <div className="toolbar" style={{ marginTop: 20 }}>
         {conflict ? (
-          <button type="button" className="btn btn-secondary" onClick={reload}>重新载入</button>
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={reload}>重新载入</button>
         ) : (
           <button type="button" className="btn btn-primary" disabled={busy || (!draft && !saved.localOnly)} onClick={save}>
             {saving ? "同步中…" : saved.localOnly ? "同步到账号" : "保存"}

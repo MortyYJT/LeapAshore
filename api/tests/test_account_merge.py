@@ -150,6 +150,18 @@ def _anonymous_browser_with_data(monkeypatch):
     return browser, anonymous
 
 
+def test_two_empty_portfolios_cannot_exchange_a_pending_confirmation(login_mode):
+    a, b = new_client(), new_client()
+    first, second = [login(browser, login_mode)["account"]["id"] for browser in (a, b)]
+    request = {"accountId": first, "base": [], "rows": [{"programId": P, "tier": "冲"}]}
+    path = "/api/applications"
+    assert b.put(path, json=request).status_code == 412
+    assert a.get(path).json() == b.get(path).json() == []
+    assert b.put(path, json={**request, "accountId": second}).status_code == 200
+    assert [row["programId"] for row in b.get(path).json()] == [P]
+    assert a.get(path).json() == []
+
+
 def test_first_login_claims_the_browsers_anonymous_data(login_mode, monkeypatch):
     browser, anonymous = _anonymous_browser_with_data(monkeypatch)
     body = login(browser, login_mode)

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.db import get_session
 from app.deps import get_subject, load_or_create_profile, subject_cookie_header
+from app.models.account import Account
 from app.models.application import Application, ApplicationTier
 from app.models.program import Program
 from app.schemas.application import (
@@ -146,6 +147,11 @@ def replace_the_applications(
     two are the same set, and a cache directive or a content type added later would be served on a
     body it does not describe.
     """
+    # Two empty portfolios share base=[]. Check the session subject on the write itself.
+    if payload.account_id is not None:
+        owner = session.scalar(select(Account.id).where(Account.client_id == client_id))
+        if owner != payload.account_id:
+            raise HTTPException(412, "账号已切换，请刷新后重试")
     load_or_create_profile(session, client_id)
     # `base` is the set of stored rows the caller built its list from; if another device has added,
     # changed or removed a row since, the replacement is refused with the rows as they are stored.

@@ -577,10 +577,6 @@ test("fetchApplications reads the caller's own portfolio, and refuses a body it 
 });
 
 test("replaceApplications sends the rows as a PUT and returns the server's counts", async () => {
-  // The payload is the whole portfolio, so an empty list is a real statement rather than "nothing to
-  // do" — the opposite of the roadmap replacement, whose empty `applicableKeys` is destructive and is
-  // skipped by the caller instead. `origin` and `status` are absent by design: the schema forbids
-  // unknown keys and the server writes `origin` itself.
   const rows = [
     { programId: "unsw-master-it", tier: "冲" as const, status: "applying" as const, isPrimary: true, needsReview: false },
     { programId: "usyd-master-cs", tier: "保" as const, status: "considering" as const, isPrimary: false, needsReview: true },
@@ -588,13 +584,13 @@ test("replaceApplications sends the rows as a PUT and returns the server's count
   const counts = { created: 1, updated: 1, kept: 0, removed: 0 };
   const { value, calls } = await withFetch(
     () => new Response(JSON.stringify(counts), { status: 200 }),
-    () => replaceApplications(rows, [{ id: "row-1", version: 3 }]),
+    () => replaceApplications(rows, [{ id: "row-1", version: 3 }], "owner"),
   );
   assert.deepEqual(value, counts);
   assert.equal(calls[0].url, "/api/applications");
   assert.equal(calls[0].init?.method, "PUT");
   assert.equal(calls[0].init?.credentials, "same-origin");
-  assert.equal(calls[0].init?.body, JSON.stringify({ rows, base: [{ id: "row-1", version: 3 }] }));
+  assert.equal(calls[0].init?.body, JSON.stringify({ rows, base: [{ id: "row-1", version: 3 }], accountId: "owner" }));
 });
 
 test("replaceApplications raises on a refused portfolio so the picker can show it", async () => {

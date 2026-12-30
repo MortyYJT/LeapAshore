@@ -115,6 +115,8 @@ class ApplicationReplaceRequest(BaseModel):
 
     model_config = ConfigDict(alias_generator=_camel, populate_by_name=True, extra="forbid")
 
+    # Existing clients may omit the precondition. Only the session selects the subject.
+    account_id: str | None = Field(default=None, min_length=1, max_length=36)
     rows: list[ApplicationIn] = Field(default_factory=list)
     # The stored rows this replacement was based on, as `GET /api/applications` served them. Leaving
     # it out claims the portfolio was empty. A replacement whose base is not what is stored is refused

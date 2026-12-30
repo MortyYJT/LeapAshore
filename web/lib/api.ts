@@ -408,39 +408,21 @@ export async function fetchApplications(): Promise<ServedApplication[]> {
   return rows;
 }
 
-/**
- * Replace the applicant's whole portfolio, and report how the write landed.
- *
- * A whole replacement rather than a patch, which is what the confirmation flow is: the applicant ticks
- * the programs they want and the payload *is* the portfolio afterwards. A program the payload does not
- * name is therefore removed, and an empty list is a real statement that the portfolio holds nothing.
- * `toApplicationRows` is what turns the items on screen into the three fields `ApplicationIn` reads.
- *
- * The four counts are the server's own account of what it did and cannot be computed here, so they are
- * returned rather than checked: `created + updated + kept` is what the subject holds afterwards, and a
- * caller that wants to know that reads it from the reply instead of assuming the status code meant it.
- * A rejected write raises, because a confirmation the server did not take is the silent divergence
- * this layer exists to surface. The route answers 422 with a message naming which rule the list broke
- * — a program named twice, two first choices, a program the catalogue does not carry — so the status
- * is the only part of that answer this side can still show.
- *
- * `status` and the two deadline fields are deliberately absent from the payload: the schema sets
- * `extra="forbid"`, `origin` is the server's to write, and a status is not something the confirmation
- * flow has an opinion about. Sending one would be refused rather than ignored.
+/** Replace the entire portfolio. A missing row is removed. An empty list clears it.
+ * The account and the row versions guard different races, including two empty portfolios.
  */
 export async function replaceApplications(
   rows: ApplicationRow[],
   base: BaseRow[],
+  accountId?: string,
 ): Promise<ApplicationReplaceResult> {
   const response = await fetch("/api/applications", {
     method: "PUT",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ rows, base }),
+    body: JSON.stringify({ rows, base, accountId }),
   });
-  // `base` is the saved rows the list was built from (`baseOf` in `portfolio-draft.ts`). If another
-  // device changed the portfolio since, nothing is written and the refusal is thrown as a
-  // `StaleVersionError` carrying the rows the server holds.
+  if (response.status === 412) throw new Error("账号已切换，请刷新后重试");
   wrote(PORTFOLIO_KEY);
   const stale = await staleOf<ServedApplication[]>(response);
   if (stale) throw stale;

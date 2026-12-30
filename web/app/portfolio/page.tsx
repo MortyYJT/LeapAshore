@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { LoginPrompt, RequireAccount } from "@/components/auth/AuthProvider";
+import { LoginPrompt, RequireAccount, useAuth } from "@/components/auth/AuthProvider";
 import { Bar, PortfolioBody } from "@/components/shell/RouteSkeleton";
 import { Button, LoadingPanel, Notice, Pill } from "@/components/ui";
 import { useApplicationRecords } from "@/components/shell/ApplicationRecords";
@@ -15,6 +15,7 @@ import {
   clearDraft,
   draftChanged,
   draftDifferences,
+  draftOwner,
   readDraft,
   readDraftBase,
   removeFromDraft,
@@ -25,7 +26,7 @@ import {
   followSaved,
 } from "@/lib/portfolio-draft";
 import { beginRead, peekResource, putResource, sameAccount } from "@/lib/resource-cache";
-import { PROGRAMS_BY_SLUG_KEY } from "@/lib/resource-keys";
+import { PORTFOLIO_KEY, PROGRAMS_BY_SLUG_KEY } from "@/lib/resource-keys";
 import { UNKNOWN, toApplicationRows, toPortfolioItems, toProgramLabel, type ServedApplication } from "@/lib/programs-source";
 import { StaleVersionError } from "@/lib/sync-conflict";
 import { APPLICATION_STATUSES, TIER_OF_BAND } from "@/lib/taxonomy";
@@ -37,6 +38,8 @@ import type { ApplicationStatus, PortfolioItem, Program } from "@/lib/types";
  * the applicant confirms; confirming replaces the stored portfolio whole.
  */
 export default function PortfolioPage() {
+  const { state, refresh } = useAuth();
+  const owner = draftOwner(state);
   return (
     <RequireAccount
       what="选校组合"
@@ -62,12 +65,17 @@ export default function PortfolioPage() {
         </main>
       }
     >
-      <Portfolio />
+      {owner ? <Portfolio key={owner} owner={owner} /> : (
+        <main className="page">
+          <Notice error>暂时无法确认账号。<button className="btn btn-text" onClick={() => void refresh()}>重试</button></Notice>
+        </main>
+      )}
     </RequireAccount>
   );
 }
 
-function Portfolio() {
+function Portfolio({ owner }: { owner: string }) {
+  const { state, refresh } = useAuth();
   const saved = usePortfolio();
   // The rail lists these rows as applications; it reads them again after a confirm.
   const { reload: reloadRecords } = useApplicationRecords();
@@ -89,8 +97,8 @@ function Portfolio() {
   useLayoutEffect(() => {
     const previous = lastSaved.current;
     lastSaved.current = saved.data;
-    setDraft((current) => followSaved(current, readDraft(sessionStorage), saved.data, saved.loading, previous));
-  }, [saved.loading, saved.data]);
+    setDraft((current) => followSaved(current, readDraft(sessionStorage, owner), saved.data, saved.loading, previous));
+  }, [owner, saved.loading, saved.data]);
 
   // Every program in the draft is read once per visit to this page: the kept rows are drawn at
   // once and replaced by the fresh ones (deadlines may have changed); a program added later is read then.
@@ -165,30 +173,37 @@ function Portfolio() {
     setDraft(next);
     setSavedNote(null);
     // The saved portfolio is stated with the first write, as the base the confirm is checked against.
-    writeDraft(sessionStorage, next, saved.data);
+    writeDraft(sessionStorage, next, saved.data, owner);
   };
 
   async function confirm() {
     if (!draft || saving) return;
     setSaving(true);
     setSaveError(null);
+    const ticket = beginRead(PORTFOLIO_KEY);
     try {
+      if (draftOwner(state) !== owner) return;
       await replaceApplications(
         toApplicationRows(draft),
-        readDraftBase(sessionStorage) ?? baseOf(saved.data ?? []),
+        readDraftBase(sessionStorage, owner) ?? baseOf(saved.data ?? []),
+        state?.account?.id,
       );
+      if (!sameAccount(ticket)) return;
       setConflict(false);
-      clearDraft(sessionStorage);
+      clearDraft(sessionStorage, owner);
       try {
         const confirmed = await loadPortfolio();
+        if (!sameAccount(ticket)) return;
         saved.set(confirmed);
         setDraft(confirmed);
         setSavedNote(`已保存 ${draft.length} 个项目，路线图会按新组合显示截止日期。`);
       } catch {
+        if (!sameAccount(ticket)) return;
         setSavedNote(`已保存 ${draft.length} 个项目。暂时无法刷新服务器上的组合显示。`);
         saved.reload();
       }
     } catch (error: unknown) {
+      if (!sameAccount(ticket)) return;
       if (error instanceof StaleVersionError) {
         // Another device changed the portfolio after this draft was made. Nothing was written. The
         // server's rows become the saved portfolio on screen and the draft's base, so the two buttons
@@ -197,16 +212,17 @@ function Portfolio() {
         saved.set(theirs);
         if (!draftChanged(draft, theirs)) {
           // The server already holds exactly this draft (an earlier confirm landed): it is saved.
-          clearDraft(sessionStorage);
+          clearDraft(sessionStorage, owner);
           setDraft(theirs);
           setConflict(false);
           setSavedNote(`已保存 ${draft.length} 个项目，路线图会按新组合显示截止日期。`);
         } else {
-          writeDraftBase(sessionStorage, baseOf(theirs));
+          writeDraftBase(sessionStorage, baseOf(theirs), owner);
           setConflict(true);
           setSaveError(`组合已在其他设备上修改，这次没有保存。${portfolioDifferences(draft, theirs)}`);
         }
       } else {
+        void refresh();
         setConflict(false);
         setSaveError(
           `组合没有保存（${error instanceof Error ? error.message : "未知错误"}），改动还在，可以再试一次。`,
@@ -214,12 +230,12 @@ function Portfolio() {
       }
     } finally {
       setSaving(false);
-      reloadRecords();
+      if (sameAccount(ticket)) reloadRecords();
     }
   }
 
   function discard() {
-    clearDraft(sessionStorage);
+    clearDraft(sessionStorage, owner);
     setDraft(saved.data ?? []);
     setConflict(false);
     setSaveError(null);
