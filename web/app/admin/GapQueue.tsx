@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button, Empty, Loading, Notice, Panel } from "@/components/ui";
 import { GAP_REASON_LABEL, fetchGap, fetchGaps, reviewGap, type Gap } from "@/lib/admin";

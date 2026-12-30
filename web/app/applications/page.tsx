@@ -14,6 +14,7 @@ import {
   differsFromForm,
   writeApplicationRecord,
   RECORD_STATUSES,
+  recordStatusLabel,
   deadlineLabel,
   type ApplicationRecord,
 } from "@/lib/application-records";
@@ -279,10 +280,6 @@ function Applications() {
     </>
   );
 }
-function statusLabel(status: string): string {
-  return RECORD_STATUSES.find(([value]) => value === status)?.[1] ?? status;
-}
-
 /**
  * The card's status, changed in place: the field an applicant changes most (考虑中 → 准备中 → 已提交 →
  * the result) no longer needs the whole form. Only the status is sent, on the card's version; a refusal
@@ -343,7 +340,7 @@ function StatusPicker({ record }: { record: ApplicationRecord }) {
             put(conflict.current);
           }}
         >
-          这个申请已在其他设备上改为「{statusLabel(conflict.current.status)}」，这次没有改成「{statusLabel(conflict.wanted)}」。
+          这个申请已在其他设备上改为「{recordStatusLabel(conflict.current.status)}」，这次没有改成「{recordStatusLabel(conflict.wanted)}」。
         </ConflictNotice>
       )}
     </div>
@@ -592,7 +589,7 @@ const FIELD_LABELS: [keyof ApplicationRecord, string][] = [
 function serverDifferences(payload: Record<string, unknown>, current: ApplicationRecord): string {
   const shown = (key: keyof ApplicationRecord, value: unknown) =>
     key === "status"
-      ? (RECORD_STATUSES.find(([v]) => v === value)?.[1] ?? String(value))
+      ? recordStatusLabel(String(value))
       : typeof value === "boolean"
         ? value ? "是" : "否"
         : value ? String(value) : "空";

@@ -1,8 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  RECORD_STATUSES,
-  attentionRecords,
   deadlineLabel,
   writeApplicationRecord,
   type ApplicationRecord,
@@ -56,22 +54,6 @@ async function withReplies<T>(replies: [number, unknown][], run: () => Promise<T
     globalThis.fetch = original;
   }
 }
-test("attention separates unknown dates and excludes submitted applications", () => {
-  const view = attentionRecords([
-    { ...base, id: "late", deadline: "2027-02-01" },
-    { ...base, id: "unknown" },
-    { ...base, id: "earlier", deadline: "2027-01-01" },
-    { ...base, id: "submitted", status: "submitted", deadline: "2026-01-01" },
-  ]);
-  assert.deepEqual(
-    view.dated.map((r) => r.id),
-    ["earlier", "late"],
-  );
-  assert.deepEqual(
-    view.undated.map((r) => r.id),
-    ["unknown"],
-  );
-});
 test("deadline labels preserve unknown and use calendar-day comparisons", () => {
   assert.equal(deadlineLabel(base, "2027-01-01"), "截止日期待确认");
   assert.equal(
@@ -144,15 +126,4 @@ test("a removal states the version it saw", async () => {
   );
   assert.equal(calls[0].method, "DELETE");
   assert.equal(calls[0].url, "/api/application-records/catalog%3Ap%201?baseVersion=v1");
-});
-
-test("every screen names a status with the overview's words", () => {
-  assert.deepEqual(RECORD_STATUSES, [
-    ["considering", "考虑中"],
-    ["applying", "准备中"],
-    ["submitted", "已提交"],
-    ["offered", "收到录取"],
-    ["rejected", "未录取"],
-    ["excluded", "已放弃"],
-  ]);
 });

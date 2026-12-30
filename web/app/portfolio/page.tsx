@@ -5,12 +5,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { LoginPrompt, RequireAccount } from "@/components/auth/AuthProvider";
 import { Bar, PortfolioBody } from "@/components/shell/RouteSkeleton";
-import { DeadlineText } from "@/components/roadmap/DeadlineText";
 import { Button, LoadingPanel, Notice, Pill } from "@/components/ui";
 import { useApplicationRecords } from "@/components/shell/ApplicationRecords";
 import { fetchProgramPage, replaceApplications } from "@/lib/api";
-import { beijingToday, deadlineOf } from "@/lib/deadlines";
-import { loadPortfolio, usePortfolio } from "@/lib/hooks/usePortfolio";
+import { beijingToday, deadlineOf, type DeadlineView } from "@/lib/deadlines";
+import { loadPortfolio, usePortfolio } from "@/lib/hooks/useAccountResources";
 import {
   baseOf,
   clearDraft,
@@ -27,7 +26,7 @@ import {
 } from "@/lib/portfolio-draft";
 import { beginRead, peekResource, putResource, sameAccount } from "@/lib/resource-cache";
 import { PROGRAMS_BY_SLUG_KEY } from "@/lib/resource-keys";
-import { toApplicationRows, toPortfolioItems, type ServedApplication } from "@/lib/programs-source";
+import { UNKNOWN, toApplicationRows, toPortfolioItems, toProgramLabel, type ServedApplication } from "@/lib/programs-source";
 import { StaleVersionError } from "@/lib/sync-conflict";
 import { APPLICATION_STATUSES, TIER_OF_BAND } from "@/lib/taxonomy";
 import type { ApplicationStatus, PortfolioItem, Program } from "@/lib/types";
@@ -233,6 +232,7 @@ function Portfolio() {
   const changed =
     !savedNote && draft !== null && saved.data !== null && draftChanged(draft, saved.data);
   const primary = rows.find((r) => r.isPrimary);
+  const primaryProgram = primary && programs.get(primary.programSlug);
 
   return (
     <>
@@ -246,7 +246,8 @@ function Portfolio() {
                 <>
                   首选{" "}
                   <strong>
-                    {primary.program?.university} {primary.program?.nameEn}
+                    {primary.program?.university ?? primaryProgram?.university}{" "}
+                    {toProgramLabel(primary.program, primaryProgram?.name) ?? UNKNOWN}
                   </strong>
                 </>
               ) : (
@@ -350,7 +351,7 @@ function Portfolio() {
                               className="l1"
                               href={`/programs/${encodeURIComponent(r.programSlug)}`}
                             >
-                              {r.program?.nameEn ?? program?.name ?? "未知"}
+                              {toProgramLabel(r.program, program?.name) ?? UNKNOWN}
                             </Link>
                             <div className="l2">
                               {r.program?.university ??
@@ -371,22 +372,9 @@ function Portfolio() {
                           </span>
                         </td>
                         <td className="wide">
-                          {deadline.state !== "unknown" ? (
-                            <DeadlineText view={deadline} />
-                          ) : (
-                            <>
-                              <DeadlineText view={deadline} />{" "}
-                              {program && (
-                                <a
-                                  className="muted small"
-                                  href={program.source.url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  去官网查
-                                </a>
-                              )}
-                            </>
+                          <DeadlineText view={deadline} />
+                          {deadline.state === "unknown" && program && (
+                            <> <a className="muted small" href={program.source.url} target="_blank" rel="noreferrer">去官网查</a></>
                           )}
                         </td>
                         <td>
@@ -475,7 +463,7 @@ function Portfolio() {
 
 /** What keeping this draft would do to the portfolio the server holds, in the applicant's words. */
 function portfolioDifferences(mine: PortfolioItem[], theirs: PortfolioItem[]): string {
-  const names = new Map([...theirs, ...mine].map((row) => [row.programSlug, row.program?.nameEn ?? row.programSlug]));
+  const names = new Map([...theirs, ...mine].map((row) => [row.programSlug, toProgramLabel(row.program) ?? row.programSlug]));
   const list = (slugs: string[]) => slugs.map((slug) => names.get(slug)).join("、");
   const { onlyMine, onlyTheirs, changed } = draftDifferences(mine, theirs);
   return [
@@ -483,4 +471,25 @@ function portfolioDifferences(mine: PortfolioItem[], theirs: PortfolioItem[]): s
     onlyMine.length ? `会加入：${list(onlyMine)}。` : "",
     changed.length ? `会把这些项目的档位、状态或首选改回你这里的：${list(changed)}。` : "",
   ].join("");
+}
+
+function DeadlineText({ view }: { view: DeadlineView }) {
+  if (view.state === "unknown" || !view.date || !view.url) {
+    return (
+      <span className="deadline-unknown">
+        <span className="hollow" />
+        未收录
+      </span>
+    );
+  }
+  const note = view.origin === "entered" ? "组合里记录的日期" : view.label;
+  return (
+    <span className={`deadline deadline-${view.state}`}>
+      {view.state === "closed" && <span className="pill pill-outline">已截止</span>}{" "}
+      <a className="num" href={view.url} target="_blank" rel="noreferrer">
+        {view.date}
+      </a>
+      {note && <span className="small muted deadline-label"> · {note}</span>}
+    </span>
+  );
 }

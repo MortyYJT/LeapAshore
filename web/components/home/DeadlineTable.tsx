@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
 import { Icon } from "@/components/shell/Icon";
-import { RECORD_STATUSES } from "@/lib/application-records";
+import { recordStatusLabel } from "@/lib/application-records";
 import { overviewMaterials } from "@/lib/materials";
 import { dateLabel, type Overview, type OverviewRow } from "@/lib/overview";
 
@@ -104,7 +104,7 @@ export function DeadlineTable({
 
 function Row({ row, today, picked, flash, link }: { row: OverviewRow; today: string; picked: boolean; flash: boolean; link: RowLink }) {
   const { record } = row;
-  const status = RECORD_STATUSES.find(([value]) => value === record.status)?.[1] ?? record.status;
+  const status = recordStatusLabel(record.status);
   return (
     <div className={`lt-row line-${row.line}${row.sent ? " is-sent" : ""}${picked ? " is-sel" : ""}${flash ? " is-flash" : ""}`} role="row">
       <div className="c-id" role="cell">

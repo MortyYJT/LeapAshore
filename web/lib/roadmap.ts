@@ -171,8 +171,3 @@ export function buildRoadmap(
     phases,
   };
 }
-
-export function roadmapProgress(roadmap: Roadmap): { done: number; total: number } {
-  const all = roadmap.phases.flatMap((p) => p.tasks);
-  return { done: all.filter((t) => t.done).length, total: all.length };
-}

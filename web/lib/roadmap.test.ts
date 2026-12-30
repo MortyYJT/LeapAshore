@@ -6,7 +6,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { buildRoadmap, intakeAnchor, PHASE_DEFS, roadmapProgress } from "./roadmap.ts";
+import { buildRoadmap, intakeAnchor, PHASE_DEFS } from "./roadmap.ts";
+import { timelineOf } from "./roadmap-timeline.ts";
 import type { Profile, RoadmapDefinition } from "./types.ts";
 
 const BASE: Profile = {
@@ -115,13 +116,13 @@ test("promotes a phase to completed only when every material is ticked", () => {
 
   const done = build({}, allIds);
   assert.equal(done.phases[0].status, "completed");
-  assert.equal(roadmapProgress(done).done, allIds.length);
+  assert.equal(timelineOf(done, NOW).phases[0].done, allIds.length);
 });
 
 test("counts 29 materials for the taught-master default", () => {
-  const roadmap = build();
-  assert.equal(roadmapProgress(roadmap).total, 29);
-  assert.equal(roadmapProgress(roadmap).done, 0);
+  const { phases } = timelineOf(build(), NOW);
+  assert.equal(phases.reduce((sum, p) => sum + p.total, 0), 29);
+  assert.ok(phases.every((p) => p.done === 0));
 });
 
 test("adds a research proposal and supervisor step for a research degree", () => {

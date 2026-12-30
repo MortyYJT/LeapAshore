@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, useLayoutEffect, useRef } from "react";
+import { useMemo, useState, useLayoutEffect, useRef } from "react";
 
 import { LoginPrompt, RequireAccount } from "@/components/auth/AuthProvider";
 import { TiersBody } from "@/components/shell/RouteSkeleton";
@@ -11,9 +11,9 @@ import { fetchAllPrograms, fetchProgramPage } from "@/lib/api";
 import { hasBasics, missingBasics, toApplicant } from "@/lib/assess";
 import { verifiedMark } from "@/lib/taxonomy";
 import { useCachedRead } from "@/lib/hooks/useCachedRead";
-import { useProfile } from "@/lib/hooks/useProfile";
+import { usePortfolio, useProfile } from "@/lib/hooks/useAccountResources";
 import { TIER_PROGRAMS_KEY } from "@/lib/resource-keys";
-import { usePortfolio } from "@/lib/hooks/usePortfolio";
+import { toPortfolioProgram } from "@/lib/programs-source";
 import { addToDraft, followSaved, readDraft, removeFromDraft, writeDraft } from "@/lib/portfolio-draft";
 import {
   REACH_AVERAGE_SHORTFALL,
@@ -118,7 +118,7 @@ function Tiers() {
 
   const inDraft = (slug: string) => draft?.find((r) => r.programSlug === slug) ?? null;
   const add = (program: Program, tier: PortfolioTier, needsReview: boolean) =>
-    draft && update(addToDraft(draft, { programSlug: program.slug, program: { university: program.university, nameEn: program.name }, tier, needsReview }));
+    draft && update(addToDraft(draft, { programSlug: program.slug, program: toPortfolioProgram(program), tier, needsReview }));
   const remove = (program: Program) => draft && update(removeFromDraft(draft, program.slug));
   const applicant = toApplicant(profile.data);
 

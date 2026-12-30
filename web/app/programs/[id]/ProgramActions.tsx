@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Loading } from "@/components/ui";
 import { hasBasics, toApplicant } from "@/lib/assess";
-import { useProfile } from "@/lib/hooks/useProfile";
+import { useProfile } from "@/lib/hooks/useAccountResources";
 import { tierProgram } from "@/lib/tiers";
 import type { Program } from "@/lib/types";
 

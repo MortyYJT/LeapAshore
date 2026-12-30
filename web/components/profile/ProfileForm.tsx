@@ -10,10 +10,10 @@ import {
   englishScoreOf,
   missingBasics,
   parseEnglishScore,
+  toProfile,
   type BasicField,
   type EnglishTest,
 } from "@/lib/assess";
-import { toProfile } from "@/lib/hooks/useProfile";
 import { exactInstitution, findInstitutions, type InstitutionHit } from "@/lib/institution-search";
 import { StaleVersionError, changedFields } from "@/lib/sync-conflict";
 import { BUDGET_OPTIONS, DEGREE_OPTIONS, EDUCATION_OPTIONS, GPA_SCALE_OPTIONS, INTAKE_OPTIONS, STUDY_AREAS } from "@/lib/taxonomy";

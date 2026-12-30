@@ -9,10 +9,10 @@ import { useApplicationRecords } from "@/components/shell/ApplicationRecords";
 import { stayOnPage } from "@/components/shell/Navigation";
 import { Bar, OverviewBody } from "@/components/shell/RouteSkeleton";
 import { ConflictNotice, Notice } from "@/components/ui";
-import { RECORD_STATUSES, writeApplicationRecord, type ApplicationRecord } from "@/lib/application-records";
+import { recordStatusLabel, writeApplicationRecord, type ApplicationRecord } from "@/lib/application-records";
 import { beijingToday } from "@/lib/deadlines";
 import { demoProgramHref } from "@/lib/demo";
-import { useProfile } from "@/lib/hooks/useProfile";
+import { useProfile } from "@/lib/hooks/useAccountResources";
 import { useRoadmap } from "@/lib/hooks/useRoadmap";
 import { deadlineQuestion, nextSentence, overviewOf, programOf, sentenceDate, whoOf, type NextAction, type Overview, type OverviewRow } from "@/lib/overview";
 import { taskStatusLabel } from "@/lib/roadmap-sync";
@@ -338,10 +338,6 @@ function Who({ row }: { row: OverviewRow }) {
   );
 }
 
-function statusLabel(status: string): string {
-  return RECORD_STATUSES.find(([value]) => value === status)?.[1] ?? status;
-}
-
 /**
  * One row per open application that needs something, most pressing first. Three of the four actions
  * lead to where the thing is done; "标记为已提交" writes the status here, and a save the server refuses
@@ -432,7 +428,7 @@ function NextActions({ actions, onSaved }: { actions: NextAction[]; onSaved: (re
                   onSaved(conflict.current);
                 }}
               >
-                这个申请已在其他设备上改为「{statusLabel(conflict.current.status)}」，这次没有标记为已提交。
+                这个申请已在其他设备上改为「{recordStatusLabel(conflict.current.status)}」，这次没有标记为已提交。
               </ConflictNotice>
             )}
           </li>

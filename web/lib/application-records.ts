@@ -1,7 +1,7 @@
 import { beijingToday } from "./deadlines.ts";
 import { sameCustom, type CustomMaterial, type RecordMaterial } from "./materials.ts";
 import { StaleVersionError, changedFields, staleOf } from "./sync-conflict.ts";
-import { APPLICATION_STATUSES } from "./taxonomy.ts";
+import { APPLICATION_STATUSES, applicationStatusLabel } from "./taxonomy.ts";
 import { invalidateResource } from "./resource-cache.ts";
 import { PORTFOLIO_KEY } from "./resource-keys.ts";
 export interface ApplicationRecord {
@@ -37,17 +37,12 @@ export interface ApplicationRecord {
 export const RECORD_STATUSES: readonly (readonly [string, string])[] = APPLICATION_STATUSES.map(
   ({ value, label }) => [value, label] as const,
 );
+/** Record views keep new statuses visible even before this client can edit them. */
+export function recordStatusLabel(status: string) {
+  return applicationStatusLabel(status, status);
+}
 export function activeRecord(record: ApplicationRecord) {
   return ["considering", "applying"].includes(record.status);
-}
-export function attentionRecords(records: ApplicationRecord[]) {
-  const active = records.filter(activeRecord);
-  return {
-    dated: active
-      .filter((r) => r.deadline)
-      .sort((a, b) => a.deadline!.localeCompare(b.deadline!)),
-    undated: active.filter((r) => !r.deadline),
-  };
 }
 export function deadlineLabel(
   record: ApplicationRecord,

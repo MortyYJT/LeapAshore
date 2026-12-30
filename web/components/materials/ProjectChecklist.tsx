@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { Icon } from "@/components/shell/Icon";
 import { Notice } from "@/components/ui";
-import { activeRecord, deadlineLabel, RECORD_STATUSES, type ApplicationRecord } from "@/lib/application-records";
+import { activeRecord, deadlineLabel, recordStatusLabel, type ApplicationRecord } from "@/lib/application-records";
 import { progressLabel } from "@/lib/materials";
 import { programOf } from "@/lib/overview";
 
@@ -23,7 +23,6 @@ export function ProjectChecklist({
 }) {
   const active = activeRecord(record);
   const progress = progressLabel(record);
-  const status = RECORD_STATUSES.find(([key]) => record.status === key)?.[1];
   return (
     <section className="project-checklist" aria-labelledby="project-name">
       <header>
@@ -33,7 +32,7 @@ export function ProjectChecklist({
       <dl>
         <div>
           <dt>申请状态</dt>
-          <dd>{status ?? record.status}</dd>
+          <dd>{recordStatusLabel(record.status)}</dd>
         </div>
         <div>
           <dt>截止日期</dt>

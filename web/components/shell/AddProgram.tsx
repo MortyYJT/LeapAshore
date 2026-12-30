@@ -32,7 +32,7 @@ import {
   type ApplicationRecord,
 } from "@/lib/application-records";
 import { beijingToday } from "@/lib/deadlines";
-import { loadProfile } from "@/lib/hooks/useProfile";
+import { loadProfile } from "@/lib/hooks/useAccountResources";
 import { ENTER_MS } from "@/lib/motion";
 import { peekResource } from "@/lib/resource-cache";
 import { PROFILE_KEY } from "@/lib/resource-keys";

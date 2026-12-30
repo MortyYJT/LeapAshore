@@ -8,6 +8,7 @@ import type {
   DegreeLevel,
   EducationLevel,
   PortfolioTier,
+  SourceStatus,
   StudyArea,
 } from "./types";
 
@@ -83,9 +84,14 @@ export const APPLICATION_STATUSES: { value: ApplicationStatus; label: string }[]
   { value: "excluded", label: "已放弃" },
 ];
 
-/** A status this build does not know reads as the column's default, never as a later stage. */
-export function applicationStatusLabel(status: string | null | undefined): string {
-  return APPLICATION_STATUSES.find((s) => s.value === status)?.label ?? "考虑中";
+/** Editors use the column default. Record views preserve unfamiliar server values. */
+export function applicationStatusLabel(status: string | null | undefined, fallback = "考虑中"): string {
+  return APPLICATION_STATUSES.find((s) => s.value === status)?.label ?? fallback;
+}
+
+/** An unknown source status must never imply that a person checked the page. */
+export function toSourceStatus(value: unknown): SourceStatus {
+  return value === "已核验" || value === "机器核对" ? value : "待核验";
 }
 
 /**
