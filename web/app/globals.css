@@ -711,3 +711,19 @@ tbody tr:hover { background: var(--hover); }
 .status-costs { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); gap: 2px 16px;
   margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
 .status-costs span { color: var(--ink-2); }
+
+/* Account access */
+.dialog.access-dialog { width: min(408px, calc(100vw - 28px)); }
+.access-dialog .dialog-body { gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.access-dialog .uc-modes { padding: 3px; }
+.access-dialog .uc-modes button { flex: 1; min-height: 32px; }
+.access-dialog p, .access-dialog a { text-align: center; margin: 0; }
+.access-dialog .dialog-submit { margin: 0; min-height: 40px; }
+.access-links, .access-pair { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.access-pair .input { min-width: 0; letter-spacing: .08em; }
+.access-pair button { flex: none; height: 40px; }
+.access-field { display: grid; gap: 7px; min-width: 0; }
+.access-field input { height: 40px; min-width: 0; width: 100%; }
+.access-secret { position: relative; }
+.access-secret input { padding-right: 58px; }
+.access-secret .btn { position: absolute; top: 50%; right: 8px; translate: 0 -50%; }

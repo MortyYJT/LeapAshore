@@ -7,7 +7,7 @@ account and its sessions, which is what makes account deletion one statement.
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, func
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, LargeBinary, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -27,6 +27,23 @@ class Account(Base):
     # NULL for an applicant; `admin` may review knowledge gaps (openspec knowledge-gaps D6). Granted
     # only from the server shell (`python -m app.roles`).
     role: Mapped[str | None] = mapped_column(String(16))
+
+    # These values are read only by the account endpoints. Ordinary session lookups
+    # should never load a credential digest or a picture into memory.
+    password_hash: Mapped[str | None] = mapped_column(String(255), deferred=True)
+    display_name: Mapped[str | None] = mapped_column(String(30))
+    avatar: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+    profile_version: Mapped[int] = mapped_column(Integer, server_default="0")
+
+
+class PasswordWindow(Base):
+    """Fixed-duration counters for password sign-in, shared by all API processes."""
+
+    __tablename__ = "password_windows"
+
+    bucket: Mapped[str] = mapped_column(String(64), primary_key=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer)
 
 
 class AuthSession(Base):
@@ -55,6 +72,7 @@ class LoginCode(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     email: Mapped[str] = mapped_column(String(254))
+    purpose: Mapped[str] = mapped_column(String(12), server_default="legacy")
     code_hash: Mapped[str] = mapped_column(String(64))
     salt: Mapped[str] = mapped_column(String(32))
     ip: Mapped[str | None] = mapped_column(String(64))

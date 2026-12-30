@@ -19,7 +19,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
 from app.config import settings
 from app.models.account import Account, AuthSession, LoginCode
@@ -72,7 +72,7 @@ def _retry_after(oldest: datetime, window: timedelta, at: datetime) -> int:
     return max(1, int((oldest + window - at).total_seconds()) + 1)
 
 
-def request_code(session: Session, email: str, ip: str | None) -> None:
+def request_code(session: Session, email: str, ip: str | None, purpose: str = "legacy") -> None:
     """Store a new code for `email` and mail it, or raise `AuthError` (429 / 502)."""
     at = now()
     day = timedelta(days=1)
@@ -116,6 +116,7 @@ def request_code(session: Session, email: str, ip: str | None) -> None:
         LoginCode(
             id=str(uuid.uuid4()),
             email=email,
+            purpose=purpose,
             code_hash=_hash_code(salt, code),
             salt=salt,
             ip=ip,
@@ -128,12 +129,15 @@ def request_code(session: Session, email: str, ip: str | None) -> None:
     # server cannot be used to hammer it.
     session.commit()
     try:
-        mail.send_login_code(email, code)
+        if purpose == "legacy":
+            mail.send_login_code(email, code)
+        else:
+            mail.send_login_code(email, code, purpose)
     except mail.MailError as exc:
         raise AuthError(502, "send_failed", "验证码邮件发送失败，请稍后再试。") from exc
 
 
-def _check_code(session: Session, email: str, code: str) -> None:
+def _check_code(session: Session, email: str, code: str, purpose: str = "legacy") -> None:
     """Consume the live code, or raise. Wrong guesses are committed before the refusal."""
     at = now()
     row = session.scalar(
@@ -144,7 +148,7 @@ def _check_code(session: Session, email: str, code: str) -> None:
         .with_for_update()
     )
     expired = AuthError(400, "code_expired", "验证码已失效，请重新获取。")
-    if row is None or row.expires_at <= at or row.attempts >= settings.auth_code_max_attempts:
+    if row is None or row.purpose != purpose or row.expires_at <= at or row.attempts >= settings.auth_code_max_attempts:
         session.rollback()
         raise expired
     if not hmac.compare_digest(row.code_hash, _hash_code(row.salt, code.strip())):
@@ -164,7 +168,9 @@ def _find_account(session: Session, email: str) -> Account | None:
     return session.scalar(select(Account).where(Account.email == email))
 
 
-def login_account(session: Session, email: str, anonymous_client_id: str | None) -> tuple[Account, bool, dict]:
+def login_account(
+    session: Session, email: str, anonymous_client_id: str | None, *, mode: str = "legacy",
+) -> tuple[Account, bool, dict]:
     """Return the account for `email`, creating it on first login, with the browser's data merged.
 
     A new account claims the browser's anonymous subject outright (no rows move); an existing account
@@ -175,6 +181,8 @@ def login_account(session: Session, email: str, anonymous_client_id: str | None)
 
     account = _find_account(session, email)
     created = False
+    if account is None and mode == "login":
+        raise AuthError(404, "not_registered", "该邮箱尚未注册。")
     if account is None:
         with session.begin_nested() as savepoint:
             client_id = anonymous_client_id if claimable else new_client_id()
@@ -193,6 +201,8 @@ def login_account(session: Session, email: str, anonymous_client_id: str | None)
                 created = True
                 claimable = False  # claimed, nothing left to merge
         account = _find_account(session, email)
+    if mode == "register" and not created:
+        raise AuthError(409, "already_registered", "该邮箱已注册，请登录。")
     merged = {}
     if claimable and anonymous_client_id != account.client_id:
         # The account's own subject is held as well, so a save from another device of this account
@@ -211,9 +221,28 @@ def verify_code(
     anonymous_client_id: str | None,
     ip: str | None,
     user_agent: str | None,
+    purpose: str = "legacy",
+    password: str | None = None,
 ) -> LoginResult:
-    _check_code(session, email, code)
-    account, created, merged = login_account(session, email, anonymous_client_id)
+    if purpose == "register" and not password:
+        raise AuthError(422, "password_required", "请设置密码。")
+    _check_code(session, email, code, purpose)
+    try:
+        account, created, merged = login_account(session, email, anonymous_client_id, mode=purpose)
+    except AuthError:
+        # Valid proof of mailbox ownership has been used. Do not let it be replayed.
+        session.commit()
+        raise
+    if purpose == "register":
+        from app.services.credentials import encode_password
+
+        account.password_hash = encode_password(password)
+    return start_session(session, account, created, merged, ip, user_agent)
+
+
+def start_session(
+    session: Session, account: Account, created: bool, merged: dict, ip: str | None, user_agent: str | None,
+) -> LoginResult:
     token = secrets.token_urlsafe(32)
     session.add(
         AuthSession(
@@ -228,11 +257,17 @@ def verify_code(
     return LoginResult(account=account, created=created, token=token, merged=merged)
 
 
-def account_for_token(session: Session, token: str | None) -> Account | None:
+def account_for_token(
+    session: Session, token: str | None, *, include_identity: bool = False,
+) -> Account | None:
     if not token:
         return None
+    query = select(Account)
+    if include_identity:
+        # Read the name, thumbnail and version in one statement for a consistent snapshot.
+        query = query.options(undefer(Account.avatar), undefer(Account.password_hash))
     return session.scalar(
-        select(Account)
+        query
         .join(AuthSession, AuthSession.account_id == Account.id)
         .where(AuthSession.token_hash == hash_token(token), AuthSession.expires_at > func.now())
     )

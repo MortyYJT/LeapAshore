@@ -279,7 +279,6 @@ function SignedOut() {
           <div className="map-empty">
             <p>
               <b>登录后查看你的材料</b>
-              用邮箱收一个 6 位验证码就能登录，第一次登录会自动注册。学校库不用登录也能看。
             </p>
             <button type="button" className="btn btn-primary" onClick={() => void requireLogin()}>
               登录

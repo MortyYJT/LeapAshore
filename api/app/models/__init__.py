@@ -1,6 +1,6 @@
 from app.models.advisor_run import AdvisorRun
 from app.models.application_plan import ApplicationPlan
-from app.models.account import Account, AuthSession, LoginCode
+from app.models.account import Account, AuthSession, LoginCode, PasswordWindow
 from app.models.application import (
     Application,
     ApplicationOrigin,
@@ -50,6 +50,7 @@ __all__ = [
     "Account",
     "AuthSession",
     "LoginCode",
+    "PasswordWindow",
     "Application",
     "ApplicationOrigin",
     "ApplicationStatus",

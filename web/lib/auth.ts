@@ -2,12 +2,18 @@
 // browser cannot read, so "who am I" is always a request to `/api/auth/me`.
 
 export interface Account {
+  id: string;
+  hasPassword: boolean;
+  profileVersion: number;
+  displayName: string | null;
+  avatar: string | null;
   email: string;
   createdAt: string | null;
 }
 
 export interface AuthState {
   authEnabled: boolean;
+  authVersion?: number;
   account: Account | null;
 }
 
@@ -68,6 +74,7 @@ export function authErrorFrom(status: number, body: unknown): AuthApiError {
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
     credentials: "same-origin",
+    cache: "no-store",
     headers: init.body ? { "Content-Type": "application/json" } : undefined,
     ...init,
   });
@@ -80,12 +87,39 @@ export function fetchAuthState(): Promise<AuthState> {
   return call<AuthState>("/api/auth/me", { cache: "no-store" });
 }
 
-export function requestLoginCode(email: string): Promise<{ sent: boolean; resendAfter: number }> {
-  return call("/api/auth/code", { method: "POST", body: JSON.stringify({ email: normalizeEmail(email) }) });
+export type CodePurpose = "login" | "register" | "reset";
+
+export function requestLoginCode(email: string, purpose: CodePurpose): Promise<{ sent: boolean; resendAfter: number }> {
+  return call("/api/auth/code", { method: "POST", body: JSON.stringify({ email: normalizeEmail(email), purpose }) });
 }
 
 export function verifyLoginCode(email: string, code: string): Promise<VerifyResult> {
-  return call("/api/auth/verify", { method: "POST", body: JSON.stringify({ email: normalizeEmail(email), code }) });
+  return call("/api/auth/verify", { method: "POST", body: JSON.stringify({ email: normalizeEmail(email), code, purpose: "login" }) });
+}
+
+export function signInWithPassword(email: string, password: string): Promise<VerifyResult> {
+  return call("/api/auth/login", { method: "POST", body: JSON.stringify({ email: normalizeEmail(email), password }) });
+}
+
+export function register(email: string, code: string, password: string): Promise<VerifyResult> {
+  return call("/api/auth/register", { method: "POST", body: JSON.stringify({ email: normalizeEmail(email), code, password }) });
+}
+
+export function resetPassword(email: string, code: string, password: string): Promise<{ changed: boolean }> {
+  return call("/api/auth/reset-password", { method: "POST", body: JSON.stringify({ email: normalizeEmail(email), code, password }) });
+}
+
+export function updateIdentity(account: Pick<Account, "id" | "profileVersion">, changes: Partial<Pick<Account, "displayName" | "avatar">>): Promise<{account: Account}> {
+  return call("/api/auth/identity", {
+    method: "PUT", body: JSON.stringify({ accountId: account.id, version: account.profileVersion, ...changes }),
+  });
+}
+
+export function passwordError(password: string, confirm: string) {
+  const length = Array.from(password.normalize("NFC")).length;
+  if (length < 15 || length > 128) return "密码需为 15–128 个字符。";
+  if (password !== confirm) return "两次密码不一致。";
+  return null;
 }
 
 export function logout(): Promise<{ ok: boolean }> {
@@ -98,3 +132,12 @@ export function deleteAccount(email: string): Promise<{ deleted: boolean }> {
 
 /** Fired on `window` after login, logout or deletion, so every server read on screen reloads. */
 export const AUTH_CHANGED = "leapashore:auth-changed";
+
+/** Revision zero is untouched. A deliberately cleared cloud profile must stay clear. */
+export function displayIdentity(account: Account | null, local: {name: string; avatar: string}) {
+  if (!account) return {name: "", avatar: "", localOnly: false};
+  if (account.profileVersion === 0 && (local.name || local.avatar)) {
+    return {name: local.name, avatar: local.avatar, localOnly: true};
+  }
+  return {name: account.displayName ?? "", avatar: account.avatar ?? "", localOnly: false};
+}
