@@ -135,11 +135,6 @@ def quote_lines(fields: dict) -> list[str]:
     return lines
 
 
-def verified_quotes(fields: dict) -> str:
-    """The verified quotes, one per line."""
-    return "\n".join(quote_lines(fields))
-
-
 def page_bodies(programs: list[dict]) -> dict[str, str | None]:
     """Each page's `body_text`: the verified quotes of every program the file lists on it, in file order.
 

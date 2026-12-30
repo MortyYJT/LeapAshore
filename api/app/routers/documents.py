@@ -15,7 +15,6 @@ earlier in this same request, and a 4xx that dropped the cookie would strand the
 is the failure `app/deps.py` records having stranded 221 subject and profile pairs with.
 """
 
-from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
