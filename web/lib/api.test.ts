@@ -14,9 +14,7 @@ import {
   fetchMaterial,
   fetchMaterials,
   fetchProfile,
-  fetchPrograms,
   fetchRoadmapDefinition,
-  mergeServerProfile,
   patchProfile,
   patchRoadmapTask,
   replaceApplications,
@@ -26,26 +24,6 @@ import {
 } from "./api.ts";
 import type { TaskReplacePayload } from "./roadmap-sync.ts";
 import { StaleVersionError } from "./sync-conflict.ts";
-import type { Profile } from "./types.ts";
-
-// The local copy these merge tests start from: the values the old in-browser store started with. Kept
-// here, with the store gone, so the tests keep asserting the same merge.
-const EMPTY_PROFILE: Profile = {
-  educationLevel: null,
-  schoolOrigin: null,
-  schoolName: "",
-  domesticTier: null,
-  overseasBand: null,
-  major: "",
-  gpaScore: null,
-  gpaScale: 100,
-  targetDegree: "授课型硕士",
-  targetField: null,
-  englishScore: "",
-  annualBudgetCny: null,
-  intake: "2027 S1",
-};
-
 function withFetch<T>(handler: (url: string, init?: RequestInit) => Response, run: () => Promise<T>) {
   const original = globalThis.fetch;
   const calls: { url: string; init?: RequestInit }[] = [];
@@ -59,72 +37,6 @@ function withFetch<T>(handler: (url: string, init?: RequestInit) => Response, ru
       globalThis.fetch = original;
     });
 }
-
-test("a field the server holds wins over the local copy", () => {
-  const merged = mergeServerProfile({ schoolName: "北京邮电大学", major: "软件工程" }, EMPTY_PROFILE);
-  assert.equal(merged.schoolName, "北京邮电大学");
-  assert.equal(merged.major, "软件工程");
-});
-
-test("a field the server has never been told does not erase the local answer", () => {
-  // A `null` is "this account never told us", and the row a subject starts on is all nulls. Taking
-  // those at face value would wipe the answers the applicant just gave on this device, which is the
-  // whole reason the merge is not a spread. Null is the only value that means absent; an empty
-  // string is an answer, which the next test pins.
-  const local: Profile = { ...EMPTY_PROFILE, schoolName: "北京邮电大学", gpaScore: 82, intake: "2027 S1" };
-  // The nulls are the wire value the server actually sends, and `Profile` declares these three fields
-  // as non-nullable, so the cast is the test saying "this is what a raw response body looks like"
-  // rather than a type-correct Partial<Profile>. Building the object as a Partial<Profile> would not
-  // type-check at all, which is why the earlier version of this test only passed while nothing
-  // type-checked test files.
-  const fromServer = {
-    schoolName: null,
-    gpaScore: null,
-    intake: null,
-    major: null,
-  } as unknown as Partial<Profile>;
-  const merged = mergeServerProfile(fromServer, local);
-  assert.deepEqual(merged, local);
-});
-
-test("an empty string on the server is an answer: it is how a cleared field comes back", () => {
-  // The applicant cleared a saved field, `ProfileView` sent `""`, and the server stored it. Reading
-  // that as "no answer" let the locally remembered value win, so the old value reappeared on screen
-  // while the server held the cleared one — the silent divergence this layer exists to prevent.
-  // This test used to name the opposite rule as intended; the rule was decided again deliberately:
-  // the server is authoritative, and an explicit empty is an answer.
-  const local: Profile = { ...EMPTY_PROFILE, schoolName: "北京邮电大学", englishScore: "IELTS 6.5" };
-  assert.equal(mergeServerProfile({ schoolName: "" }, local).schoolName, "");
-  assert.equal(mergeServerProfile({ englishScore: "" }, local).englishScore, "");
-});
-
-test("a whitespace-only string on the server is an answer too", () => {
-  // Nothing in the UI produces one, so the tempting special case is "trim, then compare". It is not
-  // taken: if the server holds "  " then that is what the applicant's saved answer is, and treating
-  // it as absent would restore exactly the resurrection the test above pins — for the one value that
-  // most looks like a deliberate blank.
-  const local: Profile = { ...EMPTY_PROFILE, schoolName: "北京邮电大学" };
-  assert.equal(mergeServerProfile({ schoolName: "  " }, local).schoolName, "  ");
-});
-
-test("clearing a saved field survives the next load", async () => {
-  // The whole path in one test: the save of an empty value is accepted by the write-path check, and
-  // the value that comes back merges as the answer rather than falling back to the local copy.
-  const local: Profile = { ...EMPTY_PROFILE, schoolName: "北京邮电大学" };
-  const { value } = await withFetch(
-    () => new Response(JSON.stringify({ schoolName: "" }), { status: 200 }),
-    () => patchProfile({ schoolName: "" }, 1),
-  );
-  assert.equal(value.schoolName, "");
-  assert.equal(mergeServerProfile(value, local).schoolName, "");
-});
-
-test("a numeric zero from the server is a real answer and wins over the local value", () => {
-  // 0 is a value, not an absent one: the applicant who reports a zero must not be silently reverted
-  // to whatever this device still held.
-  const local: Profile = { ...EMPTY_PROFILE, gpaScore: 82 };
-  assert.equal(mergeServerProfile({ gpaScore: 0 }, local).gpaScore, 0);
-});
 
 test("fetchProfile returns the body the server sent", async () => {
   const { value, calls } = await withFetch(
@@ -628,52 +540,6 @@ test("patchRoadmapTask raises when the tick was not stored", async () => {
 // The catalogue and the portfolio. The mapping those bodies pass through is `programs-source.ts`'s and
 // is bound to a captured response there; these are the transport's own claims: the path, the method,
 // the payload as `ApplicationIn` reads it, and what counts as a read that failed.
-
-test("fetchPrograms reads the catalogue from its own public route", async () => {
-  // Public data: no cookie to ride along, so the request differs from the profile calls in nothing but
-  // its path. The body is handed back unmapped — the `name ← nameEn` mapping is `programs-source.ts`'s
-  // job, and doing it here too would give that rule two homes.
-  const body = [
-    {
-      slug: "unsw-master-it",
-      name: "信息技术硕士",
-      nameEn: "Master of Information Technology",
-      university: "新南威尔士大学",
-      city: "悉尼",
-      degreeLevel: "授课型硕士",
-      field: "计算机与数据",
-      duration: "2 年",
-      minimumMark: 65,
-      non211MinimumMark: 70,
-      requiresCognate: false,
-      prerequisites: [],
-      englishRequirement: "按 UNSW 英语语言要求核验",
-      dataStatus: "待核验",
-      source: { url: "https://example.test/x", title: "UNSW", status: "待核验" },
-    },
-  ];
-  const { value, calls } = await withFetch(
-    () => new Response(JSON.stringify(body), { status: 200 }),
-    () => fetchPrograms(),
-  );
-  assert.deepEqual(value, body);
-  assert.equal(calls[0].url, "/api/programs");
-  assert.equal(calls[0].init?.credentials, "same-origin");
-});
-
-test("fetchPrograms rejects a body that is not a list of programs", async () => {
-  // The catalogue comes from the server now, so "the read failed" is the only lever the page has. A
-  // body that is an object — a proxy's error page parsed as JSON, for instance — would otherwise reach
-  // `.map` in the caller and throw there, where whether it is reported depends on who wrapped what.
-  await assert.rejects(
-    () => withFetch(() => new Response(JSON.stringify({ programs: [] }), { status: 200 }), () => fetchPrograms()),
-    /读取项目目录失败：响应不是项目列表/,
-  );
-  await assert.rejects(
-    () => withFetch(() => new Response("nope", { status: 502 }), () => fetchPrograms()),
-    /读取项目目录失败：502/,
-  );
-});
 
 test("fetchApplications reads the caller's own portfolio, and refuses a body it cannot walk", async () => {
   const body = [

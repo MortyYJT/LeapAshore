@@ -181,8 +181,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     forgetModelKey();
     // An unsaved portfolio draft belongs to the account that made it, not to whoever logs in next.
     clearDraft(sessionStorage);
-    // A full load, not `router.push`: the client router may hold a prefetched `/` that the proxy answered
-    // with a redirect to /roadmap while the session was alive.
+    // Drop the previous account’s in-memory page state when signing out.
     window.location.assign("/");
   }, []);
 

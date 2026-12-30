@@ -265,8 +265,6 @@ export interface RoadmapDefinition {
   materials: Record<string, MaterialItem[]>;
 }
 
-export type AppStage = "onboarding" | "generating" | "portfolio" | "app";
-
 /**
  * A material in the applicant's library, as the interface renders it.
  *

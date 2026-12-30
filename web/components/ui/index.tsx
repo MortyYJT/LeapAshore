@@ -1,7 +1,6 @@
 // The primitives that carry the visual tokens. Thin on purpose: the classes in app/globals.css hold
 // the look, and these keep the markup and the accessibility attributes consistent.
 
-import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "text";
@@ -13,24 +12,6 @@ export function Button({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; small?: boolean }) {
   return <button type="button" className={`btn btn-${variant}${small ? " btn-small" : ""} ${className}`.trim()} {...rest} />;
-}
-
-export function LinkButton({
-  href,
-  variant = "secondary",
-  small = false,
-  children,
-}: {
-  href: string;
-  variant?: Variant;
-  small?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <Link href={href} className={`btn btn-${variant}${small ? " btn-small" : ""}`}>
-      {children}
-    </Link>
-  );
 }
 
 export function Field({

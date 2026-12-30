@@ -1,6 +1,4 @@
-// The transport: one function per route the interface calls, over the profile, the roadmap and the
-// school-choice portfolio. The server is the source of truth for all three; `store.ts` keeps only what
-// has not moved to the backend, and nothing that has.
+// Same-origin API transport for the profile, roadmap, materials and application portfolio.
 //
 // Requests go to a same-origin `/api` path that `next.config.ts` rewrites to the backend, so the
 // httpOnly `leapashore_client` cookie rides along on its own and no CORS setup is needed.
@@ -316,44 +314,6 @@ export async function patchProfile(patch: Partial<Profile>, baseVersion: number)
 }
 
 /**
- * True when the server has never been told this field.
- *
- * Only `null` and `undefined` count. An empty string is an answer: `ProfileView` sends it when the
- * applicant clears a field, and the server stores what it was sent, so reading it as "no answer"
- * was how a cleared field came back on the next load while the server held the cleared one — the
- * same silent divergence the write-path check in `patchProfile` exists to prevent. A whitespace-only
- * string is an answer for the same reason; nothing in the UI produces one, and singling it out would
- * reintroduce the resurrection for the one value that most looks like a deliberate blank.
- */
-function isAbsent(value: unknown): boolean {
-  return value === null || value === undefined;
-}
-
-/**
- * Merge the server's profile under the local one, letting the server win wherever it has an answer.
- *
- * The server is authoritative for the profile, so every value it holds for a field wins — including
- * `""`, which is what clearing a saved field leaves behind. What it does not hold is `null`, and
- * that means "this account never told us", not "the applicant has no school": the row a subject
- * starts on is all nulls, so a blind overwrite would wipe the answers given on this device before
- * the first save landed. Only those fields fall back to the local copy, which is the frontend's
- * defaults (`EMPTY_PROFILE`) plus any answer the server has not been told yet.
- *
- * The consequence to remember: a value on screen is therefore not proof that the server holds it.
- * That is what `patchProfile` reports on the write path, and why a field the applicant cleared is
- * an empty win rather than a fallback.
- */
-export function mergeServerProfile(remote: Partial<Profile>, local: Profile): Profile {
-  const merged: Record<string, unknown> = { ...local };
-  for (const [key, value] of Object.entries(remote)) {
-    // The key comes from the server's own body, so it is narrowed to a known field name by the cast
-    // on the way in; an unknown key is rejected by the API before it can reach this map.
-    if (!isAbsent(value)) merged[key] = value;
-  }
-  return merged as unknown as Profile;
-}
-
-/**
  * Store one recomputation: the material keys that are applicable this round, and the rows computed
  * for them.
  *
@@ -424,28 +384,6 @@ export async function patchRoadmapTask(
   if (stale) throw stale;
   if (!response.ok) throw new Error(`保存材料状态失败：${response.status}`);
   return (await response.json()) as ServedTask;
-}
-
-/**
- * Read the program catalogue.
- *
- * The route is public data, so unlike the profile and portfolio reads it carries no cookie of its own
- * and the answer is the same for everyone. The body is returned as the wire shape rather than mapped:
- * `programs-source.ts` owns the mapping — the `name ← nameEn` swap and the nullability of five fields
- * — and it is a pure function with its own tests, one of which checks it against a captured response
- * body. Mapping here as well would give the same rule two homes, which is exactly how the roadmap
- * mapper's field names went wrong unnoticed.
- *
- * The body has to be a list. An object, or a page of HTML from a misrouted proxy, is a read that
- * failed, and the caller's own answer is what turns that into "the catalogue could not be read"
- * instead of a picker with no programs and no explanation.
- */
-export async function fetchPrograms(): Promise<ServedProgram[]> {
-  const response = await fetch("/api/programs", { credentials: "same-origin" });
-  if (!response.ok) throw new Error(`读取项目目录失败：${response.status}`);
-  const programs = (await response.json()) as ServedProgram[];
-  if (!Array.isArray(programs)) throw new Error("读取项目目录失败：响应不是项目列表");
-  return programs;
 }
 
 /**

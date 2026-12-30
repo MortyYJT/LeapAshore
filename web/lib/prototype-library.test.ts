@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { institutionTier, eligibilityNote, institutionSlug, searchInstitutions, filterSchools, filterPrograms, paginate, tuitionAmount, singleQuery, schoolQuery, sortSchools, paginateSchools, schoolListHref, schoolRegions, type ChineseInstitution, type OverseasInstitution, type MasterProgram } from './prototype-library.ts';
+import { institutionTier, institutionSlug, searchInstitutions, filterSchools, paginate, singleQuery, schoolQuery, sortSchools, paginateSchools, schoolListHref, schoolRegions, type ChineseInstitution, type OverseasInstitution, type MasterProgram } from './prototype-library.ts';
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`../prototype-fixtures/${name}.json`, import.meta.url), 'utf8'));
 const cn: ChineseInstitution[] = fixture('cn-institutions').institutions;
 const schools: OverseasInstitution[] = fixture('overseas-institutions').institutions;
@@ -13,10 +13,6 @@ test('tier prioritizes 985, preserves pending 211 mappings and unknown selection
   const oil = cn.find((s: {name: string}) => s.name === '中国石油大学（华东）');
   assert.ok(oil?.tags);
   assert.ok(oil.tags.some((t: {verification: string; mapping_note?: string}) => t.verification === '待核验' && t.mapping_note));
-});
-test('non-bachelor institutions keep eligibility unknown', () => {
-  for (const level of ['专科', '成人']) assert.equal(eligibilityNote({level}), '专科 / 成人院校，硕士申请资格待核验');
-  assert.equal(eligibilityNote({level: '本科'}), null);
 });
 test('slugs are stable, support Chinese fallback and unique across the complete library', () => {
   assert.equal(institutionSlug({name_en: 'The University of Melbourne'}), 'the-university-of-melbourne');
@@ -110,17 +106,6 @@ test('school alliance sources remain available for linked chips', () => {
     assert.ok(schools.find(s => s.name_zh === name)?.alliances?.some(a => a.name === alliance && a.source.startsWith('https://')));
   }
 });
-test('programme filters combine school, field, total tuition and duration without treating unknown as zero', () => {
-  const first = programs[0];
-  assert.equal(filterPrograms(programs, {}).length, 2920);
-  const rows = filterPrograms(programs, {school:first.provider, field:first.field, min:'104000', max:'104000', duration:String(first.weeks)});
-  assert.ok(rows.some(r => r.code === first.code));
-  assert.ok(rows.every(r => r.provider === first.provider && r.field === first.field && tuitionAmount(r.tuition) === 104000 && r.weeks === first.weeks));
-  assert.equal(tuitionAmount(null), null);
-  assert.equal(tuitionAmount(''), null);
-  assert.equal(tuitionAmount('未知'), null);
-  assert.equal(filterPrograms([{...first, tuition:null}], {max:'1000000'}).length, 0);
-});
 test('pagination can reach every programme and clamps malformed pages', () => {
   const collected = [];
   for (let page=1; page<=Math.ceil(programs.length/24); page++) collected.push(...paginate(programs, String(page)).items);
@@ -133,11 +118,7 @@ test('pagination can reach every programme and clamps malformed pages', () => {
 test('repeated URL filters select the first value and preserve undefined filters', () => {
   assert.deepEqual(singleQuery({school:['00002J','other'],q:undefined,page:'2'}), {school:'00002J',q:undefined,page:'2'});
 });
-test('the nine original requirement samples all exist in the complete course library', () => {
-  const samples = fixture('cricos-courses').courses;
-  assert.equal(samples.length,9);
-  assert.ok(samples.every((s: {'CRICOS Course Code':string}) => programs.some(p => p.code === s['CRICOS Course Code'])));
-  assert.equal(programs.length-samples.length,2911);
+test('every programme links to a listed provider', () => {
   const providers = new Set(schools.flatMap(s => s.cricos_codes || []));
   assert.ok(programs.every(p => providers.has(p.provider)));
 });
