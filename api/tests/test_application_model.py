@@ -1,22 +1,9 @@
-"""Tests for the `applications` table: the applicant's reach / match / safety portfolio.
-
-The portfolio used to live in the browser, so nothing in the database could refuse a second "first
-choice" or a duplicate row for one program. Both refusals are database constraints here, and the two
-are separate: `UNIQUE (client_id, program_id)` says one row per program, and a *partial* unique index
-on `is_primary` says at most one first choice per applicant. An index that lost its `WHERE` clause is
-not the second constraint at all, so one test below asserts on the stored index definition and another
-proves the constraint refuses a second primary across two *different* programs, where the program
-uniqueness cannot be the reason it refused.
-
-The three probe programs these tests write belong to the module and are removed with it, so the shared
-development database is left as it was found; the subjects are swept by `conftest`'s autouse fixture,
-and the application rows follow their subject through the foreign key's CASCADE.
-"""
+"""Each applicant may hold a program once, and at most one primary choice."""
 
 import uuid
 
 import pytest
-from sqlalchemy import delete, inspect, select, text
+from sqlalchemy import delete, select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.db import SessionLocal
@@ -24,7 +11,6 @@ from app.models.application import Application, ApplicationOrigin
 from app.models.client import Client
 from app.models.program import Program, University
 from app.models.source import Source
-from tests.conftest import database_is_reachable
 
 PRIMARY_INDEX = "uq_applications_one_primary_per_client"
 PROGRAM_UNIQUE = "applications_client_id_program_id_key"
@@ -39,88 +25,21 @@ TEST_PROGRAM_IDS = (
 REACH, MATCH, SAFETY = TEST_PROGRAM_IDS
 
 
-def _write_the_probe_catalogue(session) -> None:
-    """Create the fixture rows that are missing, and leave any that are already there alone.
-
-    Being create-if-missing rather than insert is what keeps this fixture from being its own trap:
-    a run that fails between the insert and the teardown would otherwise leave the rows behind, and
-    the next run would fail while *setting up* — on a duplicate key, for a reason that has nothing
-    to do with what it tests. Measured during this task's red phase: the module fixture inserted the
-    source, the tests failed because the table did not exist yet, the teardown died on that same
-    missing table, and the next run then reported
-    ``UniqueViolation: duplicate key value violates unique constraint "sources_pkey"``. Reading the
-    rows back first makes a leaked fixture row repairable by the following run, which then removes
-    it again.
-    """
-    if session.get(Source, TEST_SOURCE_ID) is None:
-        session.add(
-            Source(
-                id=TEST_SOURCE_ID,
-                url="https://example.edu/test-applications",
-                title="测试来源",
-                publisher=TEST_UNIVERSITY_ID,
-            )
-        )
-        session.flush()
-    if session.get(University, TEST_UNIVERSITY_ID) is None:
+@pytest.fixture(autouse=True, scope="module")
+def probe_catalogue(require_db):
+    with SessionLocal.begin() as session:
+        session.add(Source(id=TEST_SOURCE_ID, url="https://example.edu/test-applications",
+                           title="测试来源", publisher=TEST_UNIVERSITY_ID))
         session.add(University(id=TEST_UNIVERSITY_ID, name="测试大学"))
         session.flush()
-    for program_id in TEST_PROGRAM_IDS:
-        if session.get(Program, program_id) is None:
-            session.add(
-                Program(
-                    id=program_id,
-                    university_id=TEST_UNIVERSITY_ID,
-                    name=f"测试项目 {program_id}",
-                    source_id=TEST_SOURCE_ID,
-                )
-            )
-    session.flush()
-
-
-def _remove_the_probe_catalogue(session) -> None:
-    """Take the probe rows away again, in the order the foreign keys demand.
-
-    Applications go before the programs they name. The table is asked about first because this
-    teardown also runs when the migration has not been applied yet — the red phase of this very
-    task — and a delete against a table that does not exist aborts the whole teardown, leaving the
-    fixture rows behind for the next run to trip over. The rows come back in the same state either
-    way: nothing was written to a table that was not there.
-    """
-    if inspect(session.get_bind()).has_table(Application.__tablename__):
-        session.execute(delete(Application).where(Application.program_id.in_(TEST_PROGRAM_IDS)))
-    session.execute(delete(Program).where(Program.id.in_(TEST_PROGRAM_IDS)))
-    session.execute(delete(Source).where(Source.id == TEST_SOURCE_ID))
-    session.execute(delete(University).where(University.id == TEST_UNIVERSITY_ID))
-    session.flush()
-
-
-@pytest.fixture(autouse=True, scope="module")
-def the_probe_programs_these_tests_choose_between():
-    """Write the three programs every test here picks from, and take them away afterwards.
-
-    `programs.source_id` is NOT NULL, so a probe program needs its own source and institution.
-    The programs are removed at the end rather than left in place as stable fixture rows, because
-    `test_seed.py` dumps *every* stored program into the mirror guard, and a stray probe row would
-    be reported as a catalogue that no longer matches `web/lib/programs.ts`.
-
-    A guard for an unreachable database is deliberate: the tests themselves skip through
-    `require_db`, and a teardown that reached for a container that is down would turn a skipped
-    suite into an error, which is the failure `conftest` documents at length.
-    """
-    reachable = database_is_reachable()
-    if reachable:
-        with SessionLocal() as session:
-            _write_the_probe_catalogue(session)
-            session.commit()
-
+        for program_id in TEST_PROGRAM_IDS:
+            session.add(Program(id=program_id, university_id=TEST_UNIVERSITY_ID,
+                                name=f"测试项目 {program_id}", source_id=TEST_SOURCE_ID))
     yield
-
-    if not reachable or not database_is_reachable():
-        return
-    with SessionLocal() as session:
-        _remove_the_probe_catalogue(session)
-        session.commit()
+    with SessionLocal.begin() as session:
+        session.execute(delete(Program).where(Program.id.in_(TEST_PROGRAM_IDS)))
+        session.execute(delete(Source).where(Source.id == TEST_SOURCE_ID))
+        session.execute(delete(University).where(University.id == TEST_UNIVERSITY_ID))
 
 
 def _subject(db_session) -> str:

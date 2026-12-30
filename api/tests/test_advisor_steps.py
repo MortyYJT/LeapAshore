@@ -29,8 +29,6 @@ from app.main import app
 from app.models.application import Application
 from app.models.program import Program
 from app.routers import advisor
-from app.seed import seed_programs
-from app.seed_catalog import seed_catalog
 from app.services.applications import replace_applications
 
 pytestmark = pytest.mark.usefixtures("require_db")
@@ -88,11 +86,8 @@ def then_say(first_calls: list[dict], text: str = "好的。") -> Callable[[list
 
 
 @pytest.fixture
-def program() -> Program:
+def program(seeded_catalogue) -> Program:
     with SessionLocal() as s:
-        # A fresh database (CI) has no programs until the seeds run; they are idempotent.
-        seed_programs(s)
-        seed_catalog(s)
         row = s.scalars(select(Program).order_by(Program.id).limit(1)).one()
         _ = row.university.name
         s.expunge_all()

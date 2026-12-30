@@ -360,7 +360,7 @@ def test_two_concurrent_portfolio_replacements_accept_exactly_one(require_db, db
 
 
 @pytest.fixture
-def seeded_roadmap(db_session, clear_the_roadmap_definition_after_the_test):
+def seeded_roadmap(db_session):
     seed_roadmap(db_session)
 
 

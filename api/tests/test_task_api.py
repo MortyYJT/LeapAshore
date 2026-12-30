@@ -20,7 +20,6 @@ write and which is therefore inserted directly.
 import uuid
 from datetime import datetime, timedelta, timezone
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
@@ -33,23 +32,6 @@ from tests.versioned import patch_task
 MATERIAL = "aca-transcript"
 OTHER_MATERIAL = "aca-scale"
 PHASE = "academic"
-
-
-@pytest.fixture(autouse=True)
-def remove_the_roadmap_definition_these_tests_seed(
-    clear_the_roadmap_definition_after_the_test,
-):
-    """Delete the definition these tests seed again, the way the other seeding module does.
-
-    ``seed_roadmap`` commits, and the ``db_session`` fixture's teardown only rolls back, so without
-    this the phases, materials and the Genuine Student source stay in the shared development database
-    for the rest of the run. The definition has to be empty when ``test_task_model.py`` and
-    ``test_sources.py`` are collected — the session-scoped fixture in ``tests/conftest.py`` clears it
-    before the first test for exactly that reason — and this module is collected between them, so it
-    has to sweep what it seeds. The sweep itself lives in ``tests.conftest`` as a non-autouse fixture
-    because as an autouse fixture there it would also run for ``test_roadmap_model.py`` and delete the
-    rows that module asserts on.
-    """
 
 
 def _write_one_row(client: TestClient, material_key: str = MATERIAL, **wire_dates) -> dict:

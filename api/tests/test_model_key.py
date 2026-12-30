@@ -36,8 +36,6 @@ from app.db import SessionLocal, engine
 from app.main import app
 from app.models.program import Program
 from app.routers import advisor
-from app.seed import seed_programs
-from app.seed_catalog import seed_catalog
 
 pytestmark = pytest.mark.usefixtures("require_db")
 
@@ -199,10 +197,8 @@ def upstream(monkeypatch):
 
 
 @pytest.fixture
-def program() -> Program:
+def program(seeded_catalogue) -> Program:
     with SessionLocal() as s:
-        seed_programs(s)
-        seed_catalog(s)
         row = s.scalars(select(Program).order_by(Program.id).limit(1)).one()
         s.expunge_all()
         return row
@@ -251,32 +247,31 @@ def tables_holding(needle: str, since: int) -> list[str]:
 
 
 def redis_holding(needle: str) -> list[str]:
-    """The keys, in every database of the Redis server, whose name or value holds `needle`: the
-    limits are in database 0 and Celery's broker in database 1 (`REDIS_URL`, `CELERY_BROKER_URL`)."""
+    """Read both sandbox databases. A slash in the URL takes precedence over redis-py's db kwarg."""
     found = []
-    server = redis.Redis.from_url(settings.redis_url, decode_responses=True)
-    databases = int(server.config_get("databases").get("databases", 16))
-    server.close()
-    for number in range(databases):
-        client = redis.Redis.from_url(settings.redis_url, db=number, decode_responses=True)
-        for key in client.scan_iter(count=1000):
-            kind = client.type(key)
-            if kind == "string":
-                value = client.get(key)
-            elif kind == "hash":
-                value = client.hgetall(key)
-            elif kind == "list":
-                value = client.lrange(key, 0, -1)
-            elif kind == "set":
-                value = client.smembers(key)
-            elif kind == "zset":
-                value = client.zrange(key, 0, -1, withscores=True)
-            else:
-                value = client.dump(key)
-            if needle in key or needle in repr(value):
-                found.append(f"{number}:{key}")
-        client.close()
+    for number, url in enumerate((settings.redis_url, settings.celery_broker_url)):
+        with redis.Redis.from_url(url, decode_responses=True) as client:
+            readers = {
+                "string": client.get,
+                "hash": client.hgetall,
+                "list": lambda key: client.lrange(key, 0, -1),
+                "set": client.smembers,
+                "zset": lambda key: client.zrange(key, 0, -1, withscores=True),
+            }
+            for key in client.scan_iter(count=1000):
+                value = readers.get(client.type(key), client.dump)(key)
+                if needle in key or needle in repr(value):
+                    found.append(f"{number}:{key}")
     return found
+
+
+def test_redis_check_detects_a_marker_in_the_broker_database():
+    with redis.Redis.from_url(settings.celery_broker_url) as broker:
+        broker.rpush("synthetic-job", "marker-in-broker")
+        try:
+            assert redis_holding("marker-in-broker") == ["1:synthetic-job"]
+        finally:
+            broker.delete("synthetic-job")
 
 
 def logged(caplog) -> str:

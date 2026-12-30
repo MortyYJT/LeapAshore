@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from pydantic_settings import BaseSettings
@@ -149,7 +150,8 @@ class Settings(BaseSettings):
     # A report (the question and its asker's hash) is deleted after this many days; the gap stays (D5).
     knowledge_gap_retention_days: int = 90
 
-    model_config = {"env_file": ".env", "extra": "ignore"}
+    # Test subprocesses also start in api/, where a local dotenv file may exist.
+    model_config = {"env_file": None if os.getenv("LEAP_TEST_SANDBOX") else ".env", "extra": "ignore"}
 
     @property
     def is_production(self) -> bool:

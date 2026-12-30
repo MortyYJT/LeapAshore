@@ -28,7 +28,7 @@ from tests.versioned import patch_profile, put_portfolio
 
 
 @pytest.fixture
-def definition(require_db, clear_the_roadmap_definition_after_the_test):
+def definition(require_db):
     with SessionLocal() as s:
         seed_programs(s)
         seed_roadmap(s)
