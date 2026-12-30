@@ -11,8 +11,12 @@
 
 **Live site:** <https://leapashore.mortyyjt.site> (the interface is in Chinese; it is built for applicants from mainland China).
 
-Sign in with a code sent to your email, then add an application or save a program from the school library. Without signing in you can browse the school library and see a read-only demo of the overview, roadmap and materials pages. Record the round and deadline, check the source, and use the roadmap to track preparation. The AI advisor links to official sources when it answers questions about admission requirements.
+Sign in with your password or an email code, then add an application or save a program from the school library. Without signing in you can browse the school library and see a read-only demo of the overview, roadmap and materials pages. Record the round and deadline, check the source, and use the roadmap to track preparation. The AI advisor links to official sources when it answers questions about admission requirements.
 
+
+## Native macOS app
+
+On a Mac with the Swift toolchain, Node 24, npm and Python 3, run `make mac-install` from this repository to install LeapAshore on the Desktop. The [Mac guide](docs/mac.md) covers the shared Web rules, builds and tests. Both clients start on the advisor. The deadline overview remains available in the sidebar.
 
 ## Contents
 

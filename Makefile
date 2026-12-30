@@ -121,3 +121,16 @@ revision:  ## Generate a new migration, usage: make revision m="add profiles"
 
 seed:  ## Seed the placeholder program catalogue
 	cd api && .venv/bin/python seed_cli.py
+
+.PHONY: mac-deps mac-build mac-test mac-install
+mac-deps:
+	cd shared && npm ci --no-fund --no-audit
+
+mac-build: mac-deps  ## Build the native application from this checkout
+	bash macos/LeapAshore/Tools/desktop.sh build
+
+mac-test: mac-deps  ## Verify native windows and API integration without installing the app
+	bash macos/LeapAshore/Tools/desktop.sh test
+
+mac-install: mac-deps  ## Replace only the official application on the Desktop
+	bash macos/LeapAshore/Tools/desktop.sh install
