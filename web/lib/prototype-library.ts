@@ -7,9 +7,6 @@ export function institutionTier(institution: {tags?: InstitutionTag[]} | null): 
   if (!institution) return null;
   return institution.tags?.some(t => t.tag === '985') ? '985' : institution.tags?.some(t => t.tag === '211') ? '211' : '其他';
 }
-export function eligibilityNote(institution: {level: string}) {
-  return ['专科', '成人'].includes(institution.level) ? '专科 / 成人院校，硕士申请资格待核验' : null;
-}
 export function institutionSlug(school: {name_en?: string | null; name_zh?: string | null}) {
   return (school.name_en || school.name_zh || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
 }
@@ -59,20 +56,6 @@ export function sortSchools<T extends {qs_order?: number | null}>(rows: T[]): T[
 }
 export function paginateSchools<T>(rows: T[], rawPage = '1') {
   return paginate(rows, rawPage, 30);
-}
-export function tuitionAmount(value: string | null) {
-  if (!value || !/\d/.test(value)) return null;
-  const amount = Number(value.replace(/[^\d.]/g, ''));
-  return Number.isFinite(amount) ? amount : null;
-}
-export function filterPrograms<T extends MasterProgram>(rows: T[], query: Query) {
-  const bound = (v?: string) => v?.trim() && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null;
-  const min = bound(query.min), max = bound(query.max), duration = bound(query.duration);
-  return rows.filter(row => {
-    const tuition = tuitionAmount(row.tuition);
-    return (!query.school || row.provider === query.school) && (!query.field || row.field === query.field) &&
-      (duration === null || row.weeks === duration) && (min === null || (tuition !== null && tuition >= min)) && (max === null || (tuition !== null && tuition <= max));
-  });
 }
 export function paginate<T>(rows: T[], rawPage = '1', size = 24) {
   const pages = Math.max(1, Math.ceil(rows.length / size));

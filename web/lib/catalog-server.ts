@@ -12,9 +12,3 @@ import type { ChineseInstitution, MasterProgram, OverseasInstitution } from "./p
 export const chineseInstitutions: ChineseInstitution[] = cn.institutions;
 export const overseasInstitutions: OverseasInstitution[] = overseas.institutions;
 export const masterPrograms: MasterProgram[] = masters.courses;
-
-export const SOURCES = {
-  ministry: { title: cn.source, url: cn.source_url, retrievedAt: cn.retrieved_at },
-  cricos: { title: masters.source, retrievedAt: masters.retrieved_at, url: "https://data.gov.au/data/dataset/cricos" },
-  qs: { retrievedAt: overseas.retrieved_at },
-};

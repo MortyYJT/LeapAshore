@@ -1,5 +1,4 @@
-// The profile rules (spec profile-basics), as pure functions the info step, the tiers page and the
-// return-visit redirect share.
+// Profile rules shared by profile reads, editing and the tiers page.
 //
 // Two rules decide what the system may compare, and both refuse to invent a value:
 // - only a mark on a 100 scale is compared with a percentage threshold; a 4.0 or 5.0 mark has no official
@@ -119,4 +118,15 @@ export function parseEnglishScore(stored: string): { test: EnglishTest; score: s
   const name = match[1].toUpperCase();
   const test: EnglishTest = name === "雅思" || name === "IELTS" ? "IELTS" : name === "托福" || name === "TOEFL" ? "TOEFL" : "PTE";
   return { test, score: match[2] };
+}
+
+/** A served profile with every field the server has never been told left empty, and its version. */
+export function toProfile(remote: Partial<Profile>): Profile {
+  const merged: Profile = { ...EMPTY_PROFILE };
+  for (const key of Object.keys(EMPTY_PROFILE) as (keyof Profile)[]) {
+    const value = remote[key];
+    if (value !== undefined && value !== null) (merged as unknown as Record<string, unknown>)[key] = value;
+  }
+  if (typeof remote.version === "number") merged.version = remote.version;
+  return merged;
 }

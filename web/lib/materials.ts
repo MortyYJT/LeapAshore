@@ -23,7 +23,6 @@ export const MATERIAL_TYPES = [
   "portfolio",
   "other",
 ] as const;
-export type MaterialType = (typeof MATERIAL_TYPES)[number];
 
 const TYPE_LABELS: Record<string, string> = {
   cv: "简历",

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { EMPTY_PROFILE, englishScoreOf, hasBasics, missingBasics, parseEnglishScore, toApplicant } from "./assess.ts";
+import { EMPTY_PROFILE, englishScoreOf, hasBasics, missingBasics, parseEnglishScore, toApplicant, toProfile } from "./assess.ts";
 import type { Profile } from "./types.ts";
 
 const complete: Profile = {
@@ -77,4 +77,10 @@ test("the English score round-trips between the form and the stored string", () 
   assert.deepEqual(parseEnglishScore("还没考"), { test: "NONE", score: "" });
   assert.deepEqual(parseEnglishScore("雅思 7.0"), { test: "IELTS", score: "7.0" });
   assert.deepEqual(parseEnglishScore(""), { test: "", score: "" });
+});
+
+test("the profile read keeps explicit clears, numeric zero and version while defaulting missing fields", () => {
+  const loaded = toProfile({ schoolName: "", major: "  ", gpaScore: 0, version: 5 });
+  assert.deepEqual(loaded, { ...EMPTY_PROFILE, schoolName: "", major: "  ", gpaScore: 0, version: 5 });
+  assert.deepEqual(toProfile({ schoolName: null, major: undefined } as unknown as Partial<Profile>), EMPTY_PROFILE);
 });

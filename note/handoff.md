@@ -42,6 +42,6 @@
 - 本机 shell 导出了 `NODE_ENV`、`NODE_DEBUG`，构建前 unset。Docker Desktop 会自己停，测试前看 `docker ps`。
 - `make api-dev-bg` 不要接管道（会挂住）；从某个后台 shell 启动的 uvicorn 会随那个 shell 被停掉。
 - 测试里 `with TestClient(app)` 会跑应用的关闭钩子，关掉共享的顾问 checkpointer，后面的测试会挂；不要用上下文管理器。
-- 走查偶发「AdminPage cannot have a negative time stamp」是 dev server 跑久了，重启 web dev server 再跑。走查会改写 `docs/screenshots/`，跑完 `git checkout -- docs/screenshots && git clean -f docs/screenshots`。
+- 走查偶发「AdminPage cannot have a negative time stamp」是 dev server 跑久了，重启 web dev server 再跑。走查生成的编号截图位于 `docs/screenshots/`，由 Git 忽略。
 - 对服务器连续 SSH 会被断，间隔 160 秒以上；CD 的部署在服务器上脱离会话运行，断线后用 `result` 取结果。
 - 子代理共用用户的用量上限：一次并行开 4 个 Opus 读者，约 10 分钟内就会碰到 5 小时上限。

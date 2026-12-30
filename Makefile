@@ -4,7 +4,6 @@
 .PHONY: check-dates check-roadmap-mirror
 
 WEB := web
-SHOTS := docs/screenshots
 
 # uv lives in the ignored .runtime-tools/ directory, together with the GitHub CLI.
 # CURDIR keeps every recipe working when make is invoked with -C or from a subdirectory.

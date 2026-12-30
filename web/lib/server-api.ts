@@ -1,6 +1,6 @@
 import "server-only";
 
-// Reads the Next server makes itself: the return-visit redirect and the server-rendered library pages.
+// The Next server reads data for the server-rendered library pages.
 // The browser reaches the API through Caddy (production) or the dev rewrite; the server cannot, so it
 // calls the API directly at API_ORIGIN (design D2): 127.0.0.1:8000 locally, http://api:8000 in the
 // production compose file.
