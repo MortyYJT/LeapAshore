@@ -14,7 +14,9 @@ Browse schools or try the read-only examples without signing in. To save an appl
 
 ## Native macOS app
 
-On a Mac with Xcode, Node 24, npm and Python 3, quit the existing client before running `make mac-install` from the repository root. Installation replaces the Desktop app. The [Mac guide](docs/mac.md) covers builds and tests.
+On macOS 14 or later, the small pointer beside the account menu opens a blank MiniSkydive task.
+Choose a window, dictate or type a goal, then review the scope before starting. The [Mac guide](docs/mac.md)
+covers model selection, permissions, limits, installation and verification.
 
 ## Contents
 
@@ -225,7 +227,7 @@ For the [evaluation tools](api/evals/), change to `api/` and activate its virtua
 - A personal date check does not verify the catalogue. Missing materials can indicate unread pages, blocked collection, requirements on linked pages or an incomplete extraction. Always review the source for the intended intake.
 - Reminders are limited to one message per account per day with a two-day catch-up window. Tests with local mail logs do not establish real delivery.
 - Advisor availability depends on the selected provider. Some published evaluations use model-written labels without human review. Check each record for the actual sample, exclusions and failure cases.
-- Neither client currently controls the desktop. Direct MiniSkydive integration is planned for the native Mac app only.
+- Only the native Mac can start a MiniSkydive task. The Web shows read-only receipts. Automatic changes are confined to ordinary text fields in the selected window. A site may save changes as you type.
 
 ## Repository layout
 

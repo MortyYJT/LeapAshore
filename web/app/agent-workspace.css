@@ -209,3 +209,15 @@ html[data-appearance="dark"] .agent-mark { opacity: 0.031; }
   .composer-controls:has(.draft-count) .btn-quiet { font-size: 0; gap: 0; }
   .advisor-head:has(.advisor-tools .btn-quiet + .btn-quiet) .btn-quiet .icon { display: none; }
 }
+
+/* Desktop handoffs are read-only here. Keep even a long receipt list clear of the composer. */
+.desktop-receipts {
+  flex: none; max-height: min(32dvh, 260px); overflow: auto; overscroll-behavior: contain;
+  padding: 0 18px; border-bottom: 1px solid var(--line); font-size: var(--fs-13);
+}
+.desktop-receipts summary { padding: 9px 0; font-weight: 500; cursor: pointer; }
+.desktop-receipts summary span, .desktop-receipts time { color: var(--ink-2); margin-left: 12px; font-weight: 400; }
+.desktop-receipts .receipt-intro { display: flex; align-items: center; justify-content: space-between; color: var(--ink-2); }
+.desktop-receipts article { padding: 10px 0; border-top: 1px solid var(--line); }
+.desktop-receipts strong { font-weight: 550; }
+.desktop-receipts p { margin-top: 5px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }

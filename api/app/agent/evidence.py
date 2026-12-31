@@ -453,9 +453,9 @@ def _subject_label(found: "Retrieval") -> str:
     return f"「{words}」（{areas}）" if words else f"「{areas}」"
 
 
-def refusal(session: Session, found: Retrieval) -> tuple[str, str]:
+def refusal(session: Session, found: Retrieval, *, private: bool = False) -> tuple[str, str]:
     """Why the gate refused, and the sentence the applicant sees."""
-    tail = "我不能凭印象回答，以免你照着错误的要求去申请。已记录为待采集。"
+    tail = "我不能凭印象回答，以免你照着错误的要求去申请。" + ("" if private else "已记录为待采集。")
     if not found.schools:
         schools, programs, examples = _catalogue_counts(session)
         example = f"（例如{_join_names(examples)}）" if examples else ""
@@ -482,10 +482,11 @@ def refusal(session: Session, found: Retrieval) -> tuple[str, str]:
             f"{names}已收录 {counts['with_data']} 个项目的官方录取要求，但其中没有{subject}方向的，{pending}"
             f"可以换个方向问，或到学校库里该校的页面查看已收录的项目。{tail}"
         )
-    return "no_citable_source", "找到了相关项目，但它没有可引用的官方来源链接，所以我不能回答它的要求。已记录为待补来源。"
+    message = "找到了相关项目，但它没有可引用的官方来源链接，所以我不能回答它的要求。"
+    return "no_citable_source", message + ("" if private else "已记录为待补来源。")
 
 
-def gate(session: Session, query: str, ranking: str | None = None, limit: int = TOP_K) -> dict:
+def gate(session: Session, query: str, ranking: str | None = None, limit: int = TOP_K, *, private: bool = False) -> dict:
     """Run retrieval and the gate. Returns the state update for the graph.
 
     `ranking` defaults to ``ADVISOR_RETRIEVAL``; the question is embedded only when the ranking uses
@@ -508,8 +509,9 @@ def gate(session: Session, query: str, ranking: str | None = None, limit: int = 
         "subject_words": found.subject_words,
     }
     if not strong:
-        reason, text = refusal(session, found)
-        logger.warning("knowledge gap reason=%s query=%r signals=%s", reason, query, signals)
+        reason, text = refusal(session, found, private=private)
+        if not private:
+            logger.warning("knowledge gap reason=%s query=%r signals=%s", reason, query, signals)
         return {
             "evidence_strong": False,
             "refusal": reason,
@@ -517,7 +519,7 @@ def gate(session: Session, query: str, ranking: str | None = None, limit: int = 
             "citations": [],
             "trace": {"evidence_gate": "weak", "gate_signals": signals},
         }
-    if found.missing_schools:
+    if found.missing_schools and not private:
         logger.warning("knowledge gap reason=partial query=%r signals=%s", query, signals)
     citations = [
         {

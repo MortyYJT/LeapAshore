@@ -22,7 +22,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
 
-from app.agent import answer, evidence, halt, intent, memory, passages
+from app.agent import answer, desktop, evidence, halt, intent, memory, native_model, passages
 from app.agent.checkpoint import checkpointer
 from app.agent.llm import get_chat_model
 from app.agent.state import AdvisorState
@@ -46,6 +46,13 @@ SYSTEM_PROMPT = """你是鱼跃彼岸的留学申请顾问，帮中国学生规�
 9. 材料要求只能来自工具返回的 materials（带官网原文和出处）或"已检索证据"里的申请材料一项。写着"未提取"或 materialsExtracted 为 false 的项目，照实说学校库还没有整理它的材料清单，请申请者看官网，不要凭印象列材料。勾选只是申请者的自查，不是审核。
 10. propose_ 开头的工具自己不写入：调用后界面会出现确认卡片，申请者在卡片上点确认才写入。所以申请者要你做的修改一旦说清楚了，就直接调用对应的 propose_ 工具，不要先用文字问"确认吗"，那样申请者要确认两次。工具返回"已执行"之前，不要说已经改好。
 11. 回答简洁，用中文。"""
+
+SUBSCRIPTION_PROMPT = """你是鱼跃彼岸的留学申请顾问。根据用户当前目标，自行判断是否需要调用可用工具。
+可以查询当前账号的资料或已收录项目，也可以提议桌面任务。仅在请求需要时才查询申请人资料。
+资料查询不等于本人授权。本模式不可写入档案、选校或申请，不能代替用户确认。
+录取要求、截止日期、学费及材料只能根据已检索证据或工具提供的原文回答，按编号引用并注明来源。
+有缺口时明确告知。标注待核验的数据须说明以官网为准，个人自查不等于学校核验。
+不提供签证、移民等法律建议。简洁地用中文回答。"""
 
 EVIDENCE_HINT = "\n\n## 已检索证据（只能据此回答官方要求，逐条标注编号）\n"
 
@@ -109,6 +116,10 @@ async def classify_intent(state: AdvisorState) -> dict:
 
 def _record_gap(state: AdvisorState, config: RunnableConfig | None, reason: str, *, schools=None) -> None:
     """Record a refusal as a knowledge gap, from the gate's signals (openspec knowledge-gaps D3). Never raises."""
+    if desktop.active_device():
+        # An instruction for a local window can share a message with the question.
+        # Do not retain the message in a separate, administrator-visible report.
+        return
     signals = (state.get("trace") or {}).get("gate_signals") or {}
     topics = state.get("page_topics") or signals.get("topics") or []
     knowledge_gaps.record_safely(
@@ -131,6 +142,8 @@ def retrieve_passages(state: AdvisorState) -> dict:
     wanted = set(state.get("page_topics") or [])
     topics = [t for t in passages.detect_topics(_last_user_text(state)) if t.key in wanted]
     with SessionLocal() as session:
+        if desktop.active_device():
+            return passages.gate(session, _last_user_text(state), topics, ranking="fts", private=True)
         return passages.gate(session, _last_user_text(state), topics)
 
 
@@ -167,7 +180,10 @@ async def answer_passages(state: AdvisorState, config: RunnableConfig | None = N
 
 def retrieve_requirements(state: AdvisorState, config: RunnableConfig | None = None) -> dict:
     with SessionLocal() as session:
-        update = evidence.gate(session, _last_user_text(state))
+        if desktop.active_device():
+            update = evidence.gate(session, _last_user_text(state), ranking="fts", private=True)
+        else:
+            update = evidence.gate(session, _last_user_text(state))
     missing = update.get("evidence_strong") and update["trace"]["gate_signals"].get("missing_schools")
     if missing:
         # Answered for the other schools; these are left out of the answer, which is a gap of its own.
@@ -184,7 +200,8 @@ def evidence_gate(state: AdvisorState, config: RunnableConfig | None = None) -> 
 def refuse(state: AdvisorState, config: RunnableConfig | None = None) -> dict:
     """Say why the gate refused, and record the refusal for review (the text promises it is recorded)."""
     _record_gap(state, config, state.get("refusal") or "unknown")
-    return {"messages": [AIMessage(content=state.get("refusal_text") or FALLBACK_REFUSAL)]}
+    fallback = "暂时没有找到支持这项要求的官方数据。" if desktop.active_device() else FALLBACK_REFUSAL
+    return {"messages": [AIMessage(content=state.get("refusal_text") or fallback)]}
 
 
 # What the model is told about a tool call that never got an answer (see `with_unanswered_calls_closed`).
@@ -211,8 +228,10 @@ def with_unanswered_calls_closed(messages: list[AnyMessage]) -> list[AnyMessage]
     return out
 
 
-# The tools that stop the graph to ask the applicant first. A tool added with a confirm goes here.
+# Confirmed writes resume via /confirm. A desktop card can only be resolved by
+# its Mac and never resumes an application write, but it also needs an exclusive step.
 CONFIRMED_TOOLS = {"propose_portfolio_change", *(tool.name for tool in APPLICATION_TOOLS)}
+INTERRUPTING_TOOLS = CONFIRMED_TOOLS | {desktop.propose_desktop_task.name}
 
 
 def one_change_per_step(reply: AIMessage) -> AIMessage:
@@ -230,7 +249,7 @@ def one_change_per_step(reply: AIMessage) -> AIMessage:
     The dropped calls never reach the history, so the model sees the outcome of what did run and asks
     for the rest itself.
     """
-    asking = [c for c in reply.tool_calls if c["name"] in CONFIRMED_TOOLS]
+    asking = [c for c in reply.tool_calls if c["name"] in INTERRUPTING_TOOLS]
     if not asking:
         return reply
     if len(asking) < len(reply.tool_calls):
@@ -249,10 +268,20 @@ def one_change_per_step(reply: AIMessage) -> AIMessage:
 async def main_agent(state: AdvisorState) -> dict:
     # The model sees the conversation in three tiers (`app.agent.memory`); the stored thread is untouched.
     seen = memory.view(state["messages"], state.get("memory_summary", ""), state.get("memory_turns", 0))
-    system = SYSTEM_PROMPT + seen.far
+    system = (SUBSCRIPTION_PROMPT if native_model.current() else SYSTEM_PROMPT) + seen.far
     if state.get("evidence"):
         system += EVIDENCE_HINT + state["evidence"]
-    model = get_chat_model(streaming=True).bind_tools(TOOLS)
+    available = TOOLS
+    if desktop.active_device():
+        system += desktop.GUIDANCE
+        available = [*TOOLS, desktop.propose_desktop_task]
+        # A checked passage answer or a refusal has already been shown verbatim.
+        # Keep its citations intact while allowing other parts of a mixed request.
+        if isinstance(state["messages"][-1], AIMessage):
+            system += "\n刚才的资料答复已呈现，不要重复或改写已核对的内容，只处理仍未解决的请求。"
+    if native_model.current():
+        available = [tool for tool in available if tool.name in native_model.ALLOWED]
+    model = get_chat_model(streaming=True).bind_tools(available)
     history = with_unanswered_calls_closed(seen.history)
     reply = one_change_per_step(await model.ainvoke([SystemMessage(content=system), *history]))
     return {"messages": [reply], "steps": state.get("steps", 0) + 1}
@@ -273,7 +302,15 @@ def should_continue(state: AdvisorState, config: RunnableConfig | None = None) -
 
 def after_tools(state: AdvisorState, config: RunnableConfig | None = None) -> str:
     """Back to the model with the tools' answers, unless the applicant has asked the turn to stop."""
+    last = (state.get("messages") or [None])[-1]
+    if isinstance(last, ToolMessage) and last.name == desktop.propose_desktop_task.name and last.artifact:
+        return "halt"
     return "halt" if halt.halted(config) else "continue"
+
+
+def after_catalogue(state: AdvisorState, config: RunnableConfig) -> str:
+    """A native advisor can address the rest of the request after the evidence gate."""
+    return "continue" if desktop.active_device() and not halt.halted(config) else "halt"
 
 
 def build_graph(checkpointer=None):
@@ -284,7 +321,7 @@ def build_graph(checkpointer=None):
     b.add_node("retrieve_passages", retrieve_passages)
     b.add_node("answer_passages", answer_passages)
     b.add_node("main_agent", main_agent)
-    b.add_node("tools", ToolNode(TOOLS))
+    b.add_node("tools", ToolNode([*TOOLS, desktop.propose_desktop_task]))
 
     b.add_edge(START, "classify_intent")
     b.add_conditional_edges(
@@ -295,13 +332,13 @@ def build_graph(checkpointer=None):
     b.add_conditional_edges(
         "retrieve_passages", evidence_gate, {"strong": "answer_passages", "weak": "refuse", "halt": END}
     )
-    b.add_edge("answer_passages", END)
+    b.add_conditional_edges("answer_passages", after_catalogue, {"continue": "main_agent", "halt": END})
     b.add_conditional_edges(
         "retrieve_requirements", evidence_gate, {"strong": "main_agent", "weak": "refuse", "halt": END}
     )
     b.add_conditional_edges("main_agent", should_continue, {"continue": "tools", "stop": END})
     b.add_conditional_edges("tools", after_tools, {"continue": "main_agent", "halt": END})
-    b.add_edge("refuse", END)
+    b.add_conditional_edges("refuse", after_catalogue, {"continue": "main_agent", "halt": END})
     return b.compile(checkpointer=checkpointer)
 
 

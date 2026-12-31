@@ -2,6 +2,18 @@ import CryptoKit
 import SwiftUI
 import UniformTypeIdentifiers
 
+enum DocumentBytes {
+    /// A library download can include a legacy version. For a handoff both proofs are mandatory.
+    static func verify(_ data: Data, version: V, requireProof: Bool) throws {
+        let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        guard !data.isEmpty, version.versionNo.n > 0,
+              (!requireProof || (version.byteSize.n > 0 && !version.sha256.s.isEmpty && !version.id.s.isEmpty)),
+              (!version.byteSize.present || data.count == version.byteSize.n),
+              (version.sha256.s.isEmpty || version.sha256.s.lowercased() == hash)
+        else { throw Problem("无法核实文件版本、大小及内容，请重新选择材料。") }
+    }
+}
+
 extension Workspace {
     func file(_ id: String) -> V { files.list.first { $0.id.s == id } ?? .null }
     func updateFile(_ update: () async throws -> V) async throws {
@@ -27,11 +39,7 @@ extension Workspace {
             try verifySession(stamp)
             let data = try await api.download(doc.id.s, version: version.versionNo.n)
             try verifySession(stamp)
-            let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-            guard
-                (!version.byteSize.present || data.count == version.byteSize.n)
-                    && (version.sha256.s.isEmpty || version.sha256.s.lowercased() == hash)
-            else { throw Problem("文件与此版本不一致，没有写入，请重新下载。") }
+            try DocumentBytes.verify(data, version: version, requireProof: false)
             try data.write(to: target, options: .atomic)
             toast("文件已保存")
         } catch { report(error) }

@@ -38,6 +38,7 @@ final class API: @unchecked Sendable {
     static let site = "https://leapashore.mortyyjt.site"
     private var origin = API.site
     #if DEBUG
+        var isolated: Bool { origin.hasPrefix("http://127.0.0.1:") }
         /// The test process can use a newly created loopback API and a separate, nonpersistent cookie jar.
         convenience init(testPort: UInt16) {
             self.init(config: .ephemeral)
@@ -48,7 +49,8 @@ final class API: @unchecked Sendable {
     let readOnly: Bool
     init(config: URLSessionConfiguration = .default, readOnly: Bool = false) {
         config.timeoutIntervalForRequest = 40
-        config.timeoutIntervalForResource = 240
+        // A stream may include several local subscription inferences. Per-request idle limits still apply.
+        config.timeoutIntervalForResource = 1800
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         config.httpCookieAcceptPolicy = .onlyFromMainDocumentDomain
         config.urlCache = nil
@@ -88,7 +90,12 @@ final class API: @unchecked Sendable {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         if let key { req.setValue(key, forHTTPHeaderField: "Idempotency-Key") }
-        if let model, ["advisor/chat", "advisor/confirm", "advisor/key/check"].contains(path),
+        if path.hasPrefix("advisor/desktop/") ||
+            (["advisor/chat", "advisor/confirm"].contains(path) && fields?.desktopToken.present == true)
+        {
+            req.setValue("1", forHTTPHeaderField: "X-Leap-Desktop")
+        }
+        if let model, ["advisor/chat", "advisor/confirm", "advisor/key/check", "advisor/desktop/ask"].contains(path),
             ["siliconflow", "deepseek"].contains(model.provider)
         {
             req.setValue("Bearer " + model.secret, forHTTPHeaderField: "Authorization")
@@ -174,12 +181,12 @@ final class API: @unchecked Sendable {
         guard !data.isEmpty else { throw Problem("没有下载到文件。") }
         return data
     }
-    func chat(_ body: V, model: ModelKey?, process: @MainActor (V) -> Void) async throws {
+    func chat(_ body: V, model: ModelKey?, process: @MainActor (V) async throws -> Void) async throws {
         var req = try build(
             body.approved.present ? "advisor/confirm" : "advisor/chat", method: "POST", fields: body,
             query: [:], key: nil, model: model)
         req.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-        req.timeoutInterval = 160
+        req.timeoutInterval = body.desktopModel == "codex" ? 220 : 160
         let (bytes, response) = try await session.bytes(for: req)
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             var error = Data()
@@ -193,7 +200,7 @@ final class API: @unchecked Sendable {
         for try await line in bytes.lines where line.hasPrefix("data:") {
             try Task.checkCancellation()
             let event = try V.data(Data(line.dropFirst(5).utf8))
-            await process(event)
+            try await process(event)
             if event.type.s == "done" { return }
         }
         throw Problem("连接中断，回复可能不完整。")

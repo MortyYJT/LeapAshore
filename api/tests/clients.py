@@ -160,7 +160,7 @@ def seed(mac):
 
 
 @contextmanager
-def serve(mac):
+def serve(mac, *, replay=True):
     # Import the application only after installing and validating the temporary environment.
     verify_environment(os.environ)
     from app.config import settings
@@ -175,7 +175,7 @@ def serve(mac):
     seed(mac)
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
-        target = replay_advisor_on_test_server(app) if mac else app
+        target = replay_advisor_on_test_server(app) if mac and replay else app
         failures = set()
 
         async def checked(scope, receive, send):
@@ -236,7 +236,11 @@ def browser(mode, port):
 
 
 def run(mode):
-    mac = mode == "mac"
+    live = mode == "live-mac"
+    mac = mode == "mac" or live
+    form = os.environ.get("LEAP_LIVE_FORM", "")
+    if live and (os.environ.get("LEAP_LIVE_CODEX") != "1" or not form.isdecimal()):
+        raise SystemExit("Live acceptance requires permission to use Codex and a synthetic form window ID")
     assets = os.environ.get("LEAP_TEST_BUNDLE")
     if mac and not (assets and (Path(assets) / "Rules.js").is_file()):
         raise SystemExit("Use make mac-test to build the native assets")
@@ -244,19 +248,22 @@ def run(mode):
         env.update(AUTH_ENABLED="true", AUTH_CODE_RESEND_SECONDS="0")
         os.environ.clear()
         os.environ.update(env)
-        with serve(mac) as port:
+        with serve(mac, replay=not live) as port:
             if mac:
                 env.update(LEAP_TEST_PORT=port, LEAP_TEST_MAIL=env["MAIL_LOG_PATH"], LEAP_TEST_ASSETS=assets)
+                if live:
+                    env.update(LEAP_LIVE_CODEX="1", LEAP_LIVE_FORM=form)
                 run_client(["swift", "test", "--package-path", ROOT / "macos/LeapAshore",
-                            "--scratch-path", ROOT / ".build/mac/build", "-j", "6"],
-                           cwd=ROOT, env=env, timeout=480)
+                            "--scratch-path", ROOT / ".build/mac/build", "-j", "6"] +
+                           (["-Xswiftc", "-DLEAP_LIVE_CHECKS", "--filter", "LiveDelegationTests"] if live else []),
+                           cwd=ROOT, env=env, timeout=600 if live else 480)
             else:
                 browser(mode, port)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in ("mac", "smoke", "full", "screenshots"):
-        raise SystemExit("Choose mac, smoke, full or screenshots")
+    if len(sys.argv) != 2 or sys.argv[1] not in ("mac", "live-mac", "smoke", "full", "screenshots"):
+        raise SystemExit("Choose mac, live-mac, smoke, full or screenshots")
 
     def stop(*_):
         raise SystemExit(143)

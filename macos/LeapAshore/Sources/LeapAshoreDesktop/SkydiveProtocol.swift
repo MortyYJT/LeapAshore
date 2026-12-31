@@ -1,0 +1,67 @@
+import Foundation
+
+/// Each start owns a fresh process. A frame authorizes at most one UI operation.
+struct SkydiveProtocol {
+    static let revision = "534249bbfd4bccb3e56d906384c21806aca17037"
+    let run: String
+    private(set) var ready = false
+    private var lastID = 0
+    private var frameID: Int?
+    var canFinish: Bool { frameID != nil }
+
+    init(run: String) { self.run = run }
+
+    mutating func handshake(_ event: V) throws {
+        guard !ready, event.type == "ready", event["protocol"] == 1, event.upstream.s == Self.revision else {
+            throw Problem("MiniSkydive 版本不匹配，请重新安装客户端。")
+        }
+        ready = true
+    }
+
+    mutating func request(_ event: V) throws -> Int {
+        guard ready, event.run_id == V(run), event.id == V(lastID + 1) else {
+            throw Problem("任务已切换或回执顺序异常，已停止。")
+        }
+        switch event.type.s {
+        case "capture": frameID = lastID + 1
+        case "action", "vision":
+            guard let current = frameID, event.frame_id == V(current) else {
+                throw Problem("画面已失效，请重新确认目标窗口。")
+            }
+            if event.type == "action" { frameID = nil }
+        default: throw Problem("MiniSkydive 发出了无法识别的请求。")
+        }
+        lastID += 1
+        return lastID
+    }
+}
+
+enum SkydiveAction: Equatable {
+    case focus(CGPoint)
+    case fill(String)
+    case scroll(Int)
+
+    init(_ event: V, in window: CGRect) throws {
+        let invalid = Problem("这一步超出可自动操作的范围，请接管核对。")
+        let args = event.args
+        guard window.width > 0, window.height > 0 else { throw invalid }
+        switch event.verb.s {
+        case "click":
+            guard case let .number(x) = args.x, case let .number(y) = args.y,
+                (0..<1000).contains(x), (0..<1000).contains(y), args.obj.count == 2
+            else { throw invalid }
+            self = .focus(CGPoint(x: window.minX + window.width * x / 1000, y: window.minY + window.height * y / 1000))
+        case "type":
+            guard case let .text(text) = args["text"], !text.trim.isEmpty, text.count <= 2000,
+                text.rangeOfCharacter(from: .controlCharacters.union(.newlines)) == nil, args.obj.count == 1
+            else { throw invalid }
+            self = .fill(text)
+        case "scroll":
+            guard args.dy == V(args.dy.n), (-600...600).contains(args.dy.n), args.dy.n != 0, args.obj.count == 1 else {
+                throw invalid
+            }
+            self = .scroll(args.dy.n)
+        default: throw invalid
+        }
+    }
+}

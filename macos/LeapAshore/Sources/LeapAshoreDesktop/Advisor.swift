@@ -48,11 +48,18 @@ struct AdvisorScreen: View {
         }
         .onChange(of: chat.composer) { old, new in if old.isEmpty && !new.isEmpty { writing = true } }
         .onAppear { writing = !chat.composer.isEmpty }
+        .task(id: m.sessionID) {
+            if m.signedIn && !m.testing { try? await chat.desktop.refresh(m) }
+        }
     }
 
     var conversation: some View {
         VStack(spacing: 0) {
             header
+            if let card = chat.desktop.missingCard(chat) {
+                AdvisorDesktopCard(m: m, card: card, last: true)
+                    .padding(.horizontal, 16).padding(.top, 10)
+            }
             if empty {
                 GeometryReader { proxy in
                     ScrollView {
@@ -158,7 +165,9 @@ struct AdvisorScreen: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("顾问的能力和权限").type(14, .semibold)
                         Text("可以查看你的申请进度，按已收录的官方页面查要求。").bodyText(13)
-                        Text("修改申请、勾选材料和调整选校组合前，会先请你确认。告诉顾问的成绩和学校会直接记入申请背景。").bodyText(13)
+                        Text(chat.desktop.subscription
+                             ? "通过本机订阅可查询资料、解答问题或提议委派。只有在此 Mac 确认启动后，MiniSkydive 才会操作所选窗口。"
+                             : "修改申请、勾选材料和调整选校组合前，会先请你确认。告诉顾问的成绩和学校会直接记入申请背景。").bodyText(13)
                         if m.signedIn {
                             Button("复查申请材料") {
                                 more = false
@@ -174,6 +183,7 @@ struct AdvisorScreen: View {
                     }.padding(18).frame(width: 302)
                 }
             Spacer(minLength: 0)
+            if m.signedIn && !m.account.id.s.isEmpty { AdvisorDesktopMenu(m: m) }
             if !dock && m.signedIn && !m.stats.rows.list.isEmpty {
                 Menu {
                     ForEach(m.stats.rows.list, id: \.record.id) { row in
@@ -183,7 +193,7 @@ struct AdvisorScreen: View {
                     Text("申请项目").type(12, .regular, .sub)
                 }.menuStyle(.borderlessButton).fixedSize()
             }
-            if !empty {
+            if !empty || chat.desktop.waiting(chat.thread) {
                 Button {
                     chat.startFresh(m)
                     writing = true
@@ -193,7 +203,7 @@ struct AdvisorScreen: View {
                         Icon("plus", 13)
                         Text("新对话")
                     }
-                }.buttonStyle(Tap(.ghost)).disabled(chat.running).qa("chat-new")
+                }.buttonStyle(Tap(.ghost)).disabled(chat.running || !chat.desktop.deciding.isEmpty).qa("chat-new")
             }
             if dock {
                 IconButton("expand", "在整页打开") { m.navigate(.advisor) }.qa("chat-expand")
@@ -330,6 +340,7 @@ private struct ChatTurn: View {
                 .background(Color.rail, in: RoundedRectangle(cornerRadius: 14))
             }
             if turn.ownKey.present { Pill(turn.ownKey.s + " · 个人密钥") }
+            if turn.subscription.present { Pill(turn.subscription.s) }
             ForEach(turn.blocks.list.indices, id: \.self) { i in
                 let b = turn.blocks[i]
                 switch b.type.s {
@@ -337,7 +348,9 @@ private struct ChatTurn: View {
                 case "citations":
                     if b.gate.s == "refuse" { Text("官方依据不足").bodyText(13, .caution) }
                     ForEach(b.citations.list, id: \.self) { source in CitationCard(m: m, source: source) }
-                case "confirm": ConfirmChange(m: m, card: b, last: last)
+                case "confirm":
+                    if b.kind == "desktop" { AdvisorDesktopCard(m: m, card: b, last: last) }
+                    else { ConfirmChange(m: m, card: b, last: last) }
                 case "text": AnswerBody(m: m, content: b["text"].s, refs: sources)
                 case "error":
                     Text(b.message.or("本轮未完成。")).bodyText(14, .alert)

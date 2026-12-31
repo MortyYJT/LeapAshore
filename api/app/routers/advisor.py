@@ -30,16 +30,17 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from dataclasses import dataclass, field
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, ToolMessage
 from langgraph.types import Command
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr, StrictBool
 
 from app import limits
-from app.agent import halt, model_key, stated, steps
+from app.agent import desktop as desktop_tool
+from app.agent import halt, model_key, native_model, stated, steps
 from app.agent.application_tools import material_names
 from app.agent.checkpoint import TurnLock, thread_id
 from app.agent.graph import graph
@@ -47,19 +48,22 @@ from app.agent.llm import ACCOUNT, UNAVAILABLE, model_configured, outage
 from app.agent.tools import wrote
 from app.config import settings
 from app.db import SessionLocal
-from app.deps import get_subject, set_client_cookie, subject_cookie_header
+from app.deps import set_client_cookie, subject_cookie_header
 from app.models.program import Program, ProgramDeadline
 from app.net import client_ip
-from app.services import application_records
+from app.routers.advisor_access import AdvisorRoute, advisor_subject, for_turn
+from app.services import application_records, desktop
 from app.telemetry import alerts, request_id, runs, tracing
 
-router = APIRouter(prefix="/api/advisor", tags=["advisor"])
+router = APIRouter(prefix="/api/advisor", tags=["advisor"], route_class=AdvisorRoute)
 logger = logging.getLogger(__name__)
 
 _CONVERSATION_ID = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 
 
 class ChatIn(BaseModel):
+    desktop_token: SecretStr | None = Field(default=None, alias="desktopToken", max_length=128)
+    desktop_model: Literal["codex"] | None = Field(default=None, alias="desktopModel")
     conversation_id: str = Field(alias="conversationId")
     message: str = Field(min_length=1, max_length=2000)
 
@@ -69,8 +73,10 @@ class StopIn(BaseModel):
 
 
 class ConfirmIn(BaseModel):
+    desktop_token: SecretStr | None = Field(default=None, alias="desktopToken", max_length=128)
+    desktop_model: Literal["codex"] | None = Field(default=None, alias="desktopModel")
     conversation_id: str = Field(alias="conversationId")
-    approved: bool
+    approved: StrictBool
     # The `id` of the `confirm` event being answered. When given, the answer applies to that change
     # only: a repeated click that arrives after the turn has moved on to a new change is not taken as
     # an answer to the new one. Optional, so a page loaded before this field existed still works.
@@ -132,7 +138,7 @@ def _config(
     if run is not None:
         # ... and counted into the turn's run record (openspec observability D1).
         callbacks.append(runs.RunUsage(run))
-        if not run.own_key:
+        if not run.own_key and run.kind != "subscription":
             # Traced in Langfuse when keys are set; never on an applicant's own key (D2).
             traced, metadata = tracing.handler(config["configurable"]["thread_id"], run.kind)
             if traced is not None:
@@ -143,12 +149,22 @@ def _config(
     return config
 
 
-async def _on_own_key(key: model_key.ApplicantKey, events: AsyncIterator[str]) -> AsyncIterator[str]:
+async def _on_own_key(
+    key: model_key.ApplicantKey, events: AsyncIterator[str], device: str | None = None,
+) -> AsyncIterator[str]:
     """Run a turn on the applicant's key. The key is held in a context variable while the turn's
     events are produced, and is in neither the graph's input nor its config, both of which are saved
     with the checkpoint. The first event tells the page whose key the turn runs on."""
-    with model_key.in_use(key):
+    with model_key.in_use(key), desktop_tool.for_device(device):
         yield _event({"type": "model", "ownKey": True, "provider": key.provider.id, "label": key.provider.label})
+        async for event in events:
+            yield event
+
+
+async def _on_subscription(turn: native_model.Turn, events: AsyncIterator[str]) -> AsyncIterator[str]:
+    with native_model.using(turn):
+        yield _event({"type": "model", "ownKey": False, "subscription": True,
+                      "provider": "codex", "label": "ChatGPT 订阅 · Codex"})
         async for event in events:
             yield event
 
@@ -169,6 +185,7 @@ def _detached(
     ticket: limits.Ticket,
     after: Callable[[], Awaitable[None]] | None = None,
     record: runs.Run | None = None,
+    subscription: tuple[str, str] | None = None,
 ) -> AsyncIterator[str]:
     """Start the turn now, in its own task, and return a generator that relays its events.
 
@@ -185,8 +202,15 @@ def _detached(
     queue: asyncio.Queue[str | None] = asyncio.Queue()
 
     async def run() -> None:
+        turn = None
         try:
-            async for event in events:
+            stream = events
+            if subscription:
+                # Private transport frames bypass all event recorders. The prompt
+                # is not graph input, a checkpoint, a log or a Web-visible event.
+                turn = native_model.Turn(*subscription, lambda packet: queue.put_nowait(_event(packet)))
+                stream = _on_subscription(turn, events)
+            async for event in stream:
                 if record is not None:
                     record.see(event)
                 queue.put_nowait(event)
@@ -196,6 +220,8 @@ def _detached(
             finally:
                 try:
                     if record is not None:
+                        if turn is not None:
+                            record.model_calls = turn.answered
                         await runs.save(record)
                     if after is not None:
                         await after()
@@ -207,8 +233,14 @@ def _detached(
     task.add_done_callback(_turns.discard)
 
     async def relay() -> AsyncIterator[str]:
-        while (event := await queue.get()) is not None:
-            yield event
+        try:
+            while (event := await queue.get()) is not None:
+                yield event
+        finally:
+            if subscription and not task.done():
+                # No other device may take over this private model connection.
+                halt.request(subscription[1])
+                native_model.stop(subscription[1])
 
     return relay()
 
@@ -441,6 +473,9 @@ class _Steps:
         for node, update in data.items():
             if node == "main_agent":
                 msg = update["messages"][-1]
+                if native_model.current() and isinstance(msg, AIMessage) and msg.content:
+                    # A headless decision is delivered whole, not streamed chunks.
+                    yield _event({"type": "token", "text": msg.content})
                 if isinstance(msg, AIMessage) and msg.tool_calls:
                     for call in msg.tool_calls:
                         args = call.get("args") or {}
@@ -454,6 +489,17 @@ class _Steps:
                         yield _event({"type": "tool", "name": call["name"]})
                 continue
             if node == "__interrupt__":
+                for item in update:
+                    question = item.value
+                    if isinstance(question, dict) and question.get("type") == "desktop":
+                        device = desktop_tool.active_device()
+                        step = next((i for i, name in self.open_tools() if name == question["tool"]), None)
+                        if not device or not step:
+                            raise RuntimeError("Missing desktop capability or tool id")
+                        await asyncio.to_thread(
+                            desktop.proposal, device, config["configurable"]["thread_id"], item.id,
+                            step, question["summary"],
+                        )
                 events = self.confirmations(update)
             elif node == "tools":
                 events = self.tool_results(update, resumed)
@@ -473,6 +519,10 @@ def _visible_token(chunk, meta: dict) -> bool:
 
 
 def _stream_failure(error: Exception, wrote_something: bool) -> str:
+    if native_model.current():
+        logger.warning("subscription turn ended without a valid answer: %s", type(error).__name__)
+        return _event({"type": "error", "code": "desktop_model_failed",
+                       "message": "未收到有效的订阅答复。请检查本机 Codex 登录、额度和网络。"})
     own = model_key.current()
     if own is not None:
         # On the applicant's key the fault is told apart from ours, and the log gets the kind of
@@ -505,7 +555,7 @@ def _stream_failure(error: Exception, wrote_something: bool) -> str:
 
 
 async def _stream(graph_input, config: dict, resumed: Resumed | None = None) -> AsyncIterator[str]:
-    if not model_configured() and model_key.current() is None:
+    if not model_configured() and model_key.current() is None and not native_model.current():
         yield _event({"type": "error", "code": "not_configured", "message": "顾问模型尚未配置（缺少 CHAT_API_KEY）。"})
         yield _event({"type": "done"})
         return
@@ -528,9 +578,14 @@ async def _stream(graph_input, config: dict, resumed: Resumed | None = None) -> 
                 async for event in run.updates(data, config, resumed):
                     yield event
     except Exception as error:  # noqa: BLE001 - the stream must close with an error event, not hang
-        for event in run.close_all(steps.FAILED, steps.INTERRUPTED):
-            yield event
-        yield _stream_failure(error, run.wrote_something)
+        if native_model.current() and halt.requested(thread):
+            for event in run.close_all(steps.STOPPED, steps.HALTED):
+                yield event
+            yield _event({"type": "stopped", "wrote": False})
+        else:
+            for event in run.close_all(steps.FAILED, steps.INTERRUPTED):
+                yield event
+            yield _stream_failure(error, run.wrote_something)
     else:
         if halt.requested(thread):
             # Asked to stop: the graph ended at its next edge. A tool the model had asked for was not run.
@@ -568,9 +623,15 @@ async def _already_confirming() -> AsyncIterator[str]:
 
 def _pending(snapshot, interrupt_id: str | None) -> bool:
     """A change is waiting, and it is the one being answered when the answer names it."""
-    if not snapshot.interrupts:
+    if not snapshot.interrupts or desktop_tool.pending_id(snapshot) is not None:
         return False
-    return interrupt_id is None or any(i.id == interrupt_id for i in snapshot.interrupts)
+    if interrupt_id is not None:
+        return any(i.id == interrupt_id for i in snapshot.interrupts)
+    # Old clients sent an unnamed answer. That remains valid for legacy cards,
+    # never for a native turn that can have both application and desktop cards.
+    messages = (getattr(snapshot, "values", None) or {}).get("messages", [])
+    last = next((m for m in reversed(messages) if isinstance(m, HumanMessage)), None)
+    return last is None or not last.additional_kwargs.get("requires_confirmation_id")
 
 
 def _tidy(config: dict) -> Callable[[], Awaitable[None]]:
@@ -586,35 +647,46 @@ def _tidy(config: dict) -> Callable[[], Awaitable[None]]:
     return prune
 
 
+class _TurnEnd(asyncio.Event):
+    """The original device is private to the running process and is not checkpointed."""
+
+    def __init__(self, device: str | None):
+        super().__init__()
+        self.device = device
+
+
 # Turns running in this process, by thread, each with the event that is set when it has ended. One
 # thread runs one turn at a time: a second turn would start from a checkpoint the first is about to
 # replace, and one of the two replies would be lost from the conversation.
-_running: dict[str, asyncio.Event] = {}
+_running: dict[str, _TurnEnd] = {}
 # How long a new message waits for the turn before it to stop. The call in flight is not cancelled
 # (`app.agent.halt`), so this is bounded by one model call.
 TAKE_OVER_SECONDS = 20
 BUSY = "上一轮还没停下来，请过几秒再发。"
 
 
-def _claim(thread: str) -> asyncio.Event:
+def _claim(thread: str, device: str | None) -> asyncio.Event:
     """Mark the thread as running a turn; the turn sets the returned event when it ends."""
-    ended = asyncio.Event()
+    ended = _TurnEnd(device)
     _running[thread] = ended
     return ended
 
 
-async def _take_over(thread: str) -> asyncio.Event | None:
+async def _take_over(thread: str, device: str | None) -> asyncio.Event | None:
     """Claim the thread for a new message: ask a turn still running on it to stop and wait for it to
     end. Returns the new turn's event, or None when the thread was not free in time."""
     deadline = time.monotonic() + TAKE_OVER_SECONDS
     # Checked again after every wait: another message may have claimed the thread first.
     while (previous := _running.get(thread)) is not None:
+        if previous.device and previous.device != device:
+            return None
         halt.request(thread)
+        native_model.stop(thread)
         try:
             await asyncio.wait_for(previous.wait(), max(0.0, deadline - time.monotonic()))
         except TimeoutError:
             return None
-    return _claim(thread)
+    return _claim(thread, device)
 
 
 def _release(thread: str, ended: asyncio.Event) -> None:
@@ -632,10 +704,22 @@ async def _busy() -> AsyncIterator[str]:
 
 @router.post("/chat")
 async def chat(
-    body: ChatIn, request: Request, response: Response, client_id: Annotated[str, Depends(get_subject)]
+    body: ChatIn, request: Request, response: Response, client_id: Annotated[str, Depends(advisor_subject)]
 ) -> StreamingResponse:
-    thread = _config(client_id, body.conversation_id)["configurable"]["thread_id"]
-    ended = await _take_over(thread)
+    config = _config(client_id, body.conversation_id)
+    thread = config["configurable"]["thread_id"]
+    if await request.is_disconnected():
+        return _sse(_busy(), client_id)
+    key = _own_key(request, response)
+    subscription = body.desktop_model == "codex"
+    device = await for_turn(request, client_id, body.desktop_token, key, subscription=subscription)
+    if body.desktop_token:
+        with model_key.in_use(key):
+            if (body.desktop_token.get_secret_value() in body.message or not native_model.plain(body.message)
+                    or model_key.scrub(body.message) != body.message):
+                raise HTTPException(422, "请仅发送必要的文字。")
+    site = key is None and not subscription
+    ended = await _take_over(thread, device)
     if ended is None:
         return _sse(_busy(), client_id)
     # A message that waited here may have been stopped while it waited (the page stops listening at
@@ -643,32 +727,56 @@ async def chat(
     if await request.is_disconnected():
         _release(thread, ended)
         return _sse(_busy(), client_id)
+    # Serialize an incoming turn with a local start, a final receipt and deletion.
+    # No lock survives a turn while the Mac runs independently.
+    lock = TurnLock(thread) if settings.auth_enabled else None
+    ticket = None
     try:
-        key = _own_key(request, response)
-        ticket = await _admit(request, response, client_id, windows=True, quotas=key is None)
+        if lock and not await lock.acquire():
+            _release(thread, ended)
+            return _sse(_busy(), client_id)
+        ticket = await _admit(request, response, client_id, windows=True, quotas=site)
+        if lock:
+            snapshot = await graph.aget_state(config)
+            receipt = await asyncio.to_thread(desktop.before_message, thread, desktop_tool.pending_id(snapshot), device)
+            if receipt:
+                await desktop_tool.close_call(graph, config, receipt)
     except BaseException:
         _release(thread, ended)
+        if lock:
+            await lock.release()
+        if ticket:
+            await limits.settle(ticket)
         raise
     # A turn on the applicant's key is not charged to the owner's counters.
-    record = runs.Run(kind="chat", own_key=key is not None, request_id=request_id.current())
-    config = _config(client_id, body.conversation_id, ticket if key is None else None, record)
+    record = runs.Run(kind="subscription" if subscription else "chat",
+                      own_key=key is not None, request_id=request_id.current())
+    config = _config(client_id, body.conversation_id, ticket if site else None, record)
     tidy = _tidy(config)
 
     async def after() -> None:
         try:
             await tidy()
         finally:
-            _release(thread, ended)
+            try:
+                if lock:
+                    await lock.release()
+            finally:
+                _release(thread, ended)
 
     # The day it was sent stays with the message: a date written without a year is read from it later.
-    turn = _stream({"messages": [HumanMessage(content=body.message, additional_kwargs=stated.stamp())], "trace": None}, config)
+    stamp = stated.stamp()
+    if device:
+        stamp["requires_confirmation_id"] = True
+    turn = _stream({"messages": [HumanMessage(content=body.message, additional_kwargs=stamp)], "trace": None}, config)
     if key is not None:
-        turn = _on_own_key(key, turn)
-    return _sse(_detached(turn, ticket, after=after, record=record), client_id)
+        turn = _on_own_key(key, turn, device)
+    transport = (device, thread) if subscription and device else None
+    return _sse(_detached(turn, ticket, after=after, record=record, subscription=transport), client_id)
 
 
 @router.post("/stop")
-async def stop(body: StopIn, client_id: Annotated[str, Depends(get_subject)]) -> dict:
+async def stop(body: StopIn, client_id: Annotated[str, Depends(advisor_subject)]) -> dict:
     """Ask the turn running in this conversation to stop.
 
     The node that is running finishes (a model call in flight is charged as usual) and nothing else
@@ -679,12 +787,13 @@ async def stop(body: StopIn, client_id: Annotated[str, Depends(get_subject)]) ->
     running = thread in _running
     if running:
         halt.request(thread)
+        native_model.stop(thread)
     return {"stopping": running}
 
 
 @router.post("/confirm")
 async def confirm(
-    body: ConfirmIn, request: Request, response: Response, client_id: Annotated[str, Depends(get_subject)]
+    body: ConfirmIn, request: Request, response: Response, client_id: Annotated[str, Depends(advisor_subject)]
 ) -> StreamingResponse:
     """Resume a turn the agent paused on a proposed change, with the applicant's answer.
 
@@ -695,8 +804,13 @@ async def confirm(
     """
     config = _config(client_id, body.conversation_id)
     thread = config["configurable"]["thread_id"]
+    if body.desktop_model is not None:
+        raise HTTPException(403, "本机订阅模式不支持修改个人记录。")
     # The key for the rest of the turn comes with this request; the paused turn kept none.
     key = _own_key(request, response)
+    device = await for_turn(request, client_id, body.desktop_token, key)
+    if device and not body.interrupt_id:
+        return _sse(_nothing_to_confirm(), client_id)
     # Resuming a thread that is not paused would start a fresh turn with no message in it.
     if not _pending(await graph.aget_state(config), body.interrupt_id):
         return _sse(_nothing_to_confirm(), client_id)
@@ -714,7 +828,7 @@ async def confirm(
         if thread in _running:
             await lock.release()
             return _sse(_already_confirming(), client_id)
-        ended = _claim(thread)
+        ended = _claim(thread, device)
         # A confirm resumes a turn that already took a window slot, and runs only when a change is
         # pending, so it is held to the token caps only; refusing it on a window would strand the change
         # (D7).
@@ -743,12 +857,12 @@ async def confirm(
     resume = {body.interrupt_id: answer} if body.interrupt_id else answer
     turn = _stream(Command(resume=resume), config, Resumed(approved=body.approved, calls=calls, asked=asked))
     if key is not None:
-        turn = _on_own_key(key, turn)
+        turn = _on_own_key(key, turn, device)
     return _sse(_detached(turn, ticket, after=after, record=record), client_id)
 
 
 @router.post("/key/check")
-async def check_key(request: Request, response: Response, client_id: Annotated[str, Depends(get_subject)]) -> dict:
+async def check_key(request: Request, response: Response, client_id: Annotated[str, Depends(advisor_subject)]) -> dict:
     """Try the applicant's key without spending anything: ask its provider for the model list.
 
     Takes a slot in the rate windows like a message does, so it cannot be used to hammer a provider.

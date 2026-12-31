@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type { AdvisorEvent } from "./advisor.ts";
 import {
   answerText,
+  desktopStatus,
   applyEvent,
   beginAnswer,
   appendAdvisorQuestion,
@@ -352,4 +353,24 @@ test("an unconfigured model offers a usable fallback without internal configurat
   assert.deepEqual(turn.blocks.at(-1), {
     type: "error", code: "not_configured", message: "顾问暂时无法回答。你仍可以查学校、核对材料或更新申请。",
   });
+});
+
+test("a desktop card keeps its native kind and settling it records a handoff, not a completed operation", () => {
+  const waiting = finishTurn(play(newTurn("t", "帮我核对这一项"), [
+    { type: "model", provider: "codex", subscription: true, ownKey: false, label: "ChatGPT 订阅 · Codex" },
+    { type: "step", id: "d", name: "propose_desktop_task", status: "waiting" },
+    { type: "confirm", kind: "desktop", id: "handoff", stepId: "d", summary: "核对本人指明的窗口" },
+  ]));
+  const restored = restore(serialize("owner", "thread", [waiting]), "owner")!.turns[0];
+  assert.equal(restored.subscription, "ChatGPT 订阅 · Codex");
+  assert.equal(restored.ownKey, undefined);
+  assert.equal(confirms(restored)[0].kind, "desktop");
+  const held = beginAnswer(restored, "handoff", true);
+  const sent = finishTurn(applyEvent(held, { type: "step", id: "d", status: "done", result: desktopStatus("awaiting_result") }));
+  assert.equal(confirms(sent)[0].state, "approved");
+  assert.equal(steps(sent)[0].result, "已委派，等待结果");
+  assert.equal(desktopStatus("result_received", "unverified"), "结果待核实");
+  assert.equal(desktopStatus("result_received", "failed"), "执行失败");
+  assert.equal(desktopStatus("result_received", "cancelled"), "已取消");
+  assert.equal(desktopStatus("result_received", "future"), "结果待核实");
 });

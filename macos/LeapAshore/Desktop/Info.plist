@@ -7,8 +7,8 @@
 <key>CFBundleIdentifier</key><string>site.mortyyjt.leapashore.desktop</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-<key>CFBundleVersion</key><string>4</string>
-<key>CFBundleShortVersionString</key><string>0.4.0</string>
+<key>CFBundleVersion</key><string>5</string>
+<key>CFBundleShortVersionString</key><string>0.5.0</string>
 <key>CFBundleDevelopmentRegion</key><string>zh-Hans</string>
 <key>CFBundleLocalizations</key><array><string>zh-Hans</string></array>
 <key>CFBundleIconFile</key><string>AppIcon</string>
@@ -17,4 +17,8 @@
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSSupportsAutomaticTermination</key><false/>
+<key>NSMicrophoneUsageDescription</key><string>仅在你主动听写时使用麦克风，把口述转成可编辑的任务文字。</string>
+<key>NSSpeechRecognitionUsageDescription</key><string>使用本机语音识别生成任务草稿，由你检查后发送。</string>
+<key>NSAccessibilityUsageDescription</key><string>MiniSkydive 只在你选择的窗口中定位、填写并核对获准的文本框。你可以随时暂停或接管。</string>
+<key>NSScreenCaptureUsageDescription</key><string>MiniSkydive 仅将你选定窗口的画面发送给你确认的视觉服务，供本次任务判断和核实结果。</string>
 </dict></plist>

@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.services import desktop
 
 THREAD_TABLES = ("checkpoints", "checkpoint_blobs", "checkpoint_writes")
 
@@ -33,6 +34,7 @@ def threads_of(session: Session, subject: str) -> list[str]:
 def delete_threads(session: Session, thread_ids: list[str]) -> int:
     if not thread_ids:
         return 0
+    desktop.delete_for_threads(session, thread_ids)
     for table in THREAD_TABLES:
         session.execute(text(f"DELETE FROM {table} WHERE thread_id = ANY(:ids)"), {"ids": thread_ids})
     return len(thread_ids)
@@ -76,7 +78,7 @@ def move_conversations(session: Session, source: str, target: str) -> dict[str, 
 
 
 def stale_threads(session: Session, now: datetime) -> list[str]:
-    """Threads whose newest checkpoint is older than the retention period (D7).
+    """Unclaimed threads whose newest checkpoint is older than the retention period (D7).
 
     The time is the checkpoint's own ``ts`` (ISO 8601 with offset, written by LangGraph); the tables
     have no timestamp column of their own.
@@ -85,7 +87,9 @@ def stale_threads(session: Session, now: datetime) -> list[str]:
     return list(
         session.scalars(
             text(
-                "SELECT thread_id FROM checkpoints GROUP BY thread_id"
+                "SELECT thread_id FROM checkpoints"
+                " WHERE NOT EXISTS (SELECT 1 FROM accounts WHERE client_id = split_part(thread_id, ':', 1))"
+                " GROUP BY thread_id"
                 " HAVING max(CAST(checkpoint ->> 'ts' AS timestamptz)) < :cutoff ORDER BY thread_id"
             ),
             {"cutoff": cutoff},

@@ -7,8 +7,8 @@
   advisor conversations;
 - expired sessions;
 - login codes older than two days (the daily rate limits only look back 24 hours);
-- advisor conversations untouched for `ADVISOR_THREAD_RETENTION_DAYS` (90), whoever they belong to
-  (openspec advisor-persistence D7);
+- unclaimed anonymous advisor conversations untouched for the conversation retention period;
+  signed-in conversations and outstanding desktop assignments are retained;
 - advisor run records (no content) older than 180 days (openspec observability);
 - knowledge-gap reports (a refused question and its asker's hash) older than
   `KNOWLEDGE_GAP_RETENTION_DAYS` (90); the gaps stay (openspec knowledge-gaps D5).

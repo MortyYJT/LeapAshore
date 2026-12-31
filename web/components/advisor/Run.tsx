@@ -83,12 +83,14 @@ export const TurnView = memo(function TurnView({ turn, running, busy, last, line
                 </li>
               ) : block.type === "confirm" ? (
                 <li className="run-item" key={block.id ?? `k${at}`}>
-                  <Confirm
-                    card={block}
-                    line={lineFor(lines, block.target)}
-                    busy={busy}
-                    onAnswer={(approved) => onAnswer(turn.id, block.id, approved)}
-                  />
+                  {block.kind === "desktop" ? <p>请在原 Mac 查看这项任务。</p> : (
+                    <Confirm
+                      card={block}
+                      line={lineFor(lines, block.target)}
+                      busy={busy}
+                      onAnswer={(approved) => onAnswer(turn.id, block.id, approved)}
+                    />
+                  )}
                 </li>
               ) : null,
             )}

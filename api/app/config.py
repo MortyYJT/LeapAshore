@@ -53,8 +53,7 @@ class Settings(BaseSettings):
     # The checkpointer's own psycopg pool, beside SQLAlchemy's (5 + 10 overflow). The saver runs one
     # statement at a time under its lock, so a second connection is only a spare (D3).
     checkpoint_pool_size: int = 2
-    # A conversation untouched for this many days is deleted, in every mode: the page keeps its
-    # conversation ids in memory only, so an idle thread is one nobody can reach any more (D7).
+    # Only unclaimed conversations expire. Account threads can still be awaiting a native receipt.
     advisor_thread_retention_days: int = 90
 
     # --- Collection queue (openspec/changes/archive/2026-10-30-collect-queue) ---

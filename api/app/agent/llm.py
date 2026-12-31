@@ -2,7 +2,7 @@ import httpx
 import openai
 from langchain_openai import ChatOpenAI
 
-from app.agent import model_key
+from app.agent import model_key, native_model
 from app.config import settings
 
 # What the applicant is told when the model's provider cannot answer (an outage, below).
@@ -32,6 +32,8 @@ def outage(error: BaseException | None) -> str | None:
     seen: set[int] = set()
     while error is not None and id(error) not in seen:
         seen.add(id(error))
+        if isinstance(error, native_model.Failure):
+            return TRANSIENT
         if isinstance(error, openai.APIStatusError):
             code = error.code if isinstance(getattr(error, "code", None), str) else ""
             if error.status_code in _ACCOUNT_STATUSES or code == "insufficient_quota":
@@ -50,8 +52,9 @@ def model_configured() -> bool:
 
 
 def get_chat_model(
-    streaming: bool = False, temperature: float = 0.3, max_tokens: int | None = None
-) -> ChatOpenAI:
+    streaming: bool = False, temperature: float = 0.3, max_tokens: int | None = None,
+    *, max_retries: int = MAX_RETRIES,
+) -> ChatOpenAI | native_model.NativeChat:
     """The chat upstream, over the OpenAI protocol, so the provider is a matter of three settings.
 
     Inside `model_key.in_use` the call goes to the applicant's provider with the applicant's key
@@ -66,6 +69,8 @@ def get_chat_model(
     cap of 8) and honoured ``max_tokens`` (8 back, finish reason ``length``). ``stream_usage`` makes a
     streamed reply report its tokens, which the advisor's daily caps count.
     """
+    if native_model.current():
+        return native_model.NativeChat()
     borrowed = model_key.current()
     output_cap = {"max_tokens": max_tokens or settings.chat_max_tokens}
     if borrowed is not None:
@@ -83,6 +88,6 @@ def get_chat_model(
         streaming=streaming,
         temperature=temperature,
         timeout=settings.chat_timeout_seconds,
-        max_retries=MAX_RETRIES,
+        max_retries=max_retries,
         stream_usage=True,
     )

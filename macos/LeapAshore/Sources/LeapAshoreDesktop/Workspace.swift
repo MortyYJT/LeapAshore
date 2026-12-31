@@ -68,7 +68,11 @@ enum Modal: Hashable, Identifiable {
     let config: V
     let prefs: UserDefaults
     let testing: Bool
-    var route: Route = .advisor
+    var route: Route = .advisor {
+        didSet {
+            if oldValue == .advisor, route != .advisor { skydive.threadChanged(self) }
+        }
+    }
     var history: [Route] = []
     var future: [Route] = []
     var modal: Modal? {
@@ -120,6 +124,7 @@ enum Modal: Hashable, Identifiable {
     var universities: V = []
     var schools: V = []
     var advisor = AdvisorState()
+    let skydive: SkydiveState
     var hasModelKey = false
     var isRefreshing = false
     var saving = false
@@ -149,12 +154,14 @@ enum Modal: Hashable, Identifiable {
         }) ?? choices.first ?? .null
     }
 
-    init(resources: URL, api: API = API(), prefs: UserDefaults = .standard, testing: Bool = false) throws {
+    init(resources: URL, api: API = API(), prefs: UserDefaults = .standard, testing: Bool = false,
+         skydive: SkydiveState? = nil) throws {
         let rules = try Rules(resources)
         self.rules = rules
         self.api = api
         self.prefs = prefs
         self.testing = testing
+        self.skydive = skydive ?? SkydiveState()
         self.config = try rules.apply("constants", [])
         theme = prefs.string(forKey: "appearance") ?? "system"
         displayName = prefs.string(forKey: "name.") ?? ""
@@ -264,6 +271,7 @@ enum Modal: Hashable, Identifiable {
         errorMessage = error.localizedDescription
     }
     func clearPrivate() {
+        skydive.reset()
         sessionID = UUID()
         advisor.reset()
         admin = false
@@ -373,16 +381,22 @@ enum Modal: Hashable, Identifiable {
     }
     func signOut(remove: Bool = false) async throws {
         guard signedIn, !saving else { return }
+        skydive.speech.cancel()
+        skydive.pause("退出账号前已暂停本机操作。")
         saving = true
         defer { saving = false }
+        var clearedVisionKey = true
         if remove {
             try await api.send("auth/account", "DELETE", ["email": account.email])
+            clearedVisionKey = SkydiveSettings.deleteAccount(self)
+            advisor.desktop.deleteAccount(self)
             prefs.removeObject(forKey: "name." + owner)
             prefs.removeObject(forKey: "avatar." + owner)
         } else {
             try await api.send("auth/logout")
         }
         leaveAccount()
+        if !clearedVisionKey { errorMessage = "账号已删除，但视觉密钥未能清除，请在钥匙串访问中检查。" }
         toast(remove ? "账号已删除" : "已退出登录")
     }
     func refresh() async {
