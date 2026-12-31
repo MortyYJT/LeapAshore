@@ -14,7 +14,41 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          sparse-checkout: .github
+      - name: Identify documentation-only changes and check the diff
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.event_name == 'push' && github.token || '' }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.after }}
+        shell: bash
+        run: |
+          scope=$(python3 .github/ci_scope.py "$GITHUB_EVENT_NAME" "$BASE" "$HEAD_SHA")
+          if [[ "$GITHUB_EVENT_NAME" == push && "$scope" == docs_only=true ]]; then
+            # A push can cancel an earlier main run. Include any unverified changes it left behind.
+            green=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_sha // empty') || green=
+            if [[ "$green" != "$BASE" ]]; then
+              scope=$(python3 .github/ci_scope.py push "$green" "$BASE")
+            fi
+          fi
+          echo "$scope" | tee -a "$GITHUB_OUTPUT"
+
   mac:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     # Keep the hosted test job independent of arm64 runner capacity.
     runs-on: macos-15-intel
     timeout-minutes: 25
@@ -56,10 +90,17 @@ jobs:
           echo "Compiled architectures = $archs"
           test "$archs" = arm64
 
+  # Keep both required checks visible. A failed prerequisite must fail them, not skip them.
   web:
+    needs: changes
+    if: &required ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - &require-changes
+        name: Require successful change checks
+        working-directory: .
+        run: test "${{ needs.changes.result }}" = success
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -85,12 +126,15 @@ jobs:
         run: make browser-test
 
   backend:
+    needs: changes
+    if: *required
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
         working-directory: api
     steps:
+      - *require-changes
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
@@ -110,6 +154,8 @@ jobs:
   # split and fail below api/evals/advisor_thresholds.json. The held-out split and the intent router
   # (which calls the model) never run here.
   advisor-eval:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -157,6 +203,8 @@ jobs:
   # The continuous-deployment scripts (deploy/cd/): the server script runs against fakes for docker,
   # curl and ssh, so no service is needed. shellcheck comes with the runner image.
   deploy-scripts:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -166,7 +214,7 @@ jobs:
           python-version: "3.12"
       - name: Lint the shell scripts
         run: shellcheck deploy/cd/*.sh
-      - name: Run the deploy script tests
+      - name: Test the CI classifier and deploy scripts
         run: |
           python -m pip install pytest
-          python -m pytest -q deploy/cd/tests
+          python -m pytest -q .github/test_ci_scope.py deploy/cd/tests
