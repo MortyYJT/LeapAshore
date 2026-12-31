@@ -1,9 +1,22 @@
 import AppKit
+import MiniSkydiveKit
 import XCTest
 
 @testable import LeapAshoreDesktop
 
 final class SkydivePanelTests: XCTestCase {
+    @MainActor func testEscapeIgnoresKitEventsAndDoesNotRequireKeyCharacters() async throws {
+        func key(_ code: CGKeyCode, down: Bool = true, tag: Int64 = 0) throws -> NSEvent {
+            let input = try XCTUnwrap(CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down))
+            input.setIntegerValueField(.eventSourceUserData, value: tag)
+            return try XCTUnwrap(NSEvent(cgEvent: input))
+        }
+        XCTAssertTrue(SkydivePanelWindow.isPauseKey(try key(53)))
+        XCTAssertFalse(SkydivePanelWindow.isPauseKey(try key(53, down: false)))
+        XCTAssertFalse(SkydivePanelWindow.isPauseKey(try key(53, tag: MiniSkydiveConstants.syntheticEventTag)))
+        XCTAssertFalse(SkydivePanelWindow.isPauseKey(try key(36)))
+    }
+
     @MainActor func testDesktopEntryKeepsTheChosenModelAndNeverFallsBackOnRemoval() async {
         XCTAssertEqual(SkydiveSettings.preferredModel(stored: nil, hasKey: false, useLocalLogin: true), .codex)
         XCTAssertEqual(SkydiveSettings.preferredModel(stored: "gpt-5.4", hasKey: true, useLocalLogin: true), .gpt54)
@@ -132,9 +145,32 @@ final class SkydivePanelTests: XCTestCase {
             try await body(m, state, db)
         }
 
+        @MainActor func testVoiceOnsetCancelsInFlightConsultationBeforeTranscriptRetainingQuestion() async throws {
+            try await withDelegation { m, state, _ in
+                m.advisor.desktop.useSubscription(true, in: m)
+                XCTAssertTrue(state.prepareDelegation(m, id: "id", thread: "thread", instruction: "goal", recovering: false))
+                state.requestInput("Which date?")
+                let request = try XCTUnwrap(state.askAdvisor(m) { _, _, _, _ in "late" })
+                let old = state.generation
+                state.voiceBegan()
+                XCTAssertTrue(request.isCancelled)
+                XCTAssertNotEqual(state.generation, old)
+                XCTAssertEqual(state.phase, .paused)
+                XCTAssertFalse(state.canSubmit(m))
+                await request.value
+                XCTAssertTrue(state.advisorReply.isEmpty)
+                state.draft = "Saturday"
+                XCTAssertEqual(state.proposedJob(m)?.id, "id")
+                XCTAssertEqual(state.proposedJob(m)?.authority, ["goal", "Saturday"])
+            }
+        }
+
         @MainActor func testUnansweredQuestionSurvivesPauseTakeoverAndLeavingAdvisor() async throws {
             try await withDelegation { m, state, _ in
                 XCTAssertTrue(state.prepareDelegation(m, id: "id", thread: "thread", instruction: "goal", recovering: false))
+                state.pause("本机执行中断，请检查系统权限。")
+                XCTAssertTrue(state.panelText(m).isEmpty)
+                XCTAssertFalse(state.note.isEmpty)
                 state.requestInput("Which date?")
                 for manual in [false, true] {
                     state.pause(manual: manual)
@@ -142,12 +178,15 @@ final class SkydivePanelTests: XCTestCase {
                     state.submit(m)
                     XCTAssertFalse(state.showingSettings)
                     XCTAssertEqual(state.question, "Which date?")
+                    XCTAssertEqual(state.panelText(m), "Which date?")
                     XCTAssertTrue(state.canAskAdvisor(m))
                     XCTAssertFalse(state.canSubmit(m))
                 }
                 m.advisor.thread = "another"
                 state.threadChanged(m)
                 XCTAssertFalse(state.inOriginalThread(m))
+                XCTAssertFalse(state.canEditInput(m))
+                XCTAssertFalse(state.panelText(m).contains("Which date?"))
                 XCTAssertFalse(state.canAskAdvisor(m))
                 m.advisor.thread = "thread"
                 m.route = .profile
@@ -179,6 +218,7 @@ final class SkydivePanelTests: XCTestCase {
                 await request.value
                 XCTAssertEqual(state.phase, .question)
                 XCTAssertEqual(state.advisorReply, reply)
+                XCTAssertTrue(state.panelText(m).contains(reply))
                 XCTAssertEqual(state.question, "Which date?")
                 XCTAssertFalse(state.showingSettings)
                 XCTAssertEqual(state.job?.prompt, "goal")

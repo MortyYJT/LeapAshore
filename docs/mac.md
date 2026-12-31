@@ -10,34 +10,47 @@ installation or a background desktop service.
 
 1. Click the gray flower and pointer beside the sidebar account. The small bar opens at
    the top center of the screen. Allow the microphone and speech recognition on first
-   use. Speak a request and pause. A complete utterance is sent automatically. Use
-   **⌘D** or click the voice area to type instead, then press Return. Mandarin is the
-   default. The **…** menu also offers English. Uncertain speech can be edited. Short
-   questions and results can be spoken with the Mac's installed voices.
+   use. Speak a request. After roughly 0.8 seconds of silence, the bar sends the words
+   recognized so far without waiting for a final transcript or a click. Use
+   the microphone button or **⌘D** to switch to typing and press Return to send.
+   The microphone stays open during execution. Start speaking to interrupt the
+   current action sequence. A correction takes effect at the next pause. Machine
+   noise can also interrupt a task. Press **Esc** to pause from another application.
+   The other button closes the bar. Replies and questions appear as text only.
+   Mandarin is the default. Right-click the bar to switch to English.
 2. Allow Screen Recording and Accessibility for the installed app. macOS can request a
    restart or new permissions after an ad hoc update. Hide private content first. The
    model receives the visible desktop across displays, excluding the bar. It can work
    across visible windows. There is no window picker.
 3. A stored vision model is used directly. With no prior configuration, an official
    [Codex CLI signed in with ChatGPT](https://developers.openai.com/codex/auth/) can use
-   [headless execution](https://developers.openai.com/codex/noninteractive/). The Mac
-   checks the CLI signature and login. Configure an OpenAI API key under **… → 视觉服务**
-   if needed. A signed-in user's key is stored in Keychain under that account and
+   the [Codex app server](https://developers.openai.com/codex/app-server/). The Mac
+   checks the CLI signature and login, then opens a private connection when the bar appears.
+   The voice input stays on the Mac. The subscription receives text and desktop images.
+   Visual decisions still depend on the model and network. Right-click the bar and choose **视觉服务**
+   to configure an OpenAI API key if needed. A signed-in user's key is stored in Keychain under that account and
    endpoint. A guest's key lasts for the app session. A failed provider call never
    switches the task to a different provider.
-4. Pause, take over or end from the bar. **… → 仅查看** before starting prevents changes.
+4. Right-click the bar to pause, take over or end. Select **仅查看** before a task to prevent changes.
    If an action is interrupted, the next step checks the result without repeating it.
    Use **恢复上次中断的任务** for an independent task or return to the original delegation.
 
-The Mac can scroll, replace ordinary text and read it back. A website may automatically
+Direct tasks can open installed apps and web addresses, search, select controls, type,
+scroll, double-click, right-click, drag within a display and use keyboard shortcuts.
+The model decides which step serves your instruction. The Mac uses Accessibility
+where supported and MiniSkydiveKit for keyboard and pointer events. Some actions
+move the actual pointer. A new image lets the model check each step.
+
+Advisor delegations keep narrower controls. The Mac can open a blank browser tab,
+move the pointer, scroll, replace ordinary text and read it back. A website may automatically
 save changes while typing. If explicitly requested, the Mac can press one identified
 draft-save button after checking its effect. It then looks for visible confirmation.
 An unclear result is left for review. Handle login, verification codes, file transfer,
 declarations, signature, payment and final submission yourself. An on-screen result
 cannot establish receipt by a school.
 
-For a manual save or upload, choose **我来操作**. If signed in, select a specific
-material version in the panel. The Mac checks the byte count and SHA-256 before
+For a manual save or upload, right-click and choose **接管**, then **指定材料与操作核对**.
+If signed in, select a specific material version in the panel. The Mac checks the byte count and SHA-256 before
 offering a drag. Confirm the recipient and field, then drag the file yourself. A site
 may start uploading immediately. The model receives no file bytes. You can request
 a read-only check of the displayed result. A filename alone does not verify delivery.
@@ -66,7 +79,9 @@ result without the desktop image, task instructions or control buttons.
 Run from the repository root after unsetting `NODE_ENV` and `NODE_DEBUG`. Building uses
 the full Xcode toolchain, Node 24 with npm and Python 3. A normal build requires network
 access to GitHub and PyPI on a cold cache. The [runtime builder](../macos/LeapAshore/SkydiveRuntime/build.sh)
-pins the source archive and interpreter digests. Wheels have a [hash lock](../macos/LeapAshore/SkydiveRuntime/requirements.lock).
+pins the source archive and interpreter digests. The build extracts the matching Swift types and
+Quartz executor into the ignored build cache before running SwiftPM. For an initial standalone
+SwiftPM build, run `bash macos/LeapAshore/SkydiveRuntime/build.sh --prepare-kit` first. Wheels have a [hash lock](../macos/LeapAshore/SkydiveRuntime/requirements.lock).
 Included licenses and the upstream commit are listed in `Contents/Resources/SkydiveRuntime/Sources.txt`.
 No local Web server or database is needed for a normal build.
 
@@ -88,6 +103,21 @@ LEAP_READ_PUBLIC=1 LEAP_TEST_ASSETS="$PWD/.build/mac/LeapAshore.app/Contents/Res
 The app uses a single bundle identifier. Its Info.plist records the marketing version, build
 number, LeapSourceRevision and LeapMiniSkydiveRevision. Dirty client sources are labelled.
 The release uses an ad hoc signature. 本版 Mac 客户端未使用 Developer ID 签名，未经 Apple 公证。macOS 可能阻止打开从互联网下载的应用。
+
+### When an update still shows missing permissions
+
+An ad hoc build can have the same name and bundle identifier as a previous version
+while macOS still checks the old code signature. If the app still reports missing
+access after a restart and the switches are on, quit it and remove the old entries
+in Privacy & Security. If necessary, clear only the affected decisions for this app.
+
+```sh
+tccutil reset ScreenCapture site.mortyyjt.leapashore.desktop
+tccutil reset Accessibility site.mortyyjt.leapashore.desktop
+```
+
+These commands clear the previous choices. Reopen the installed app and grant access
+when macOS asks. Keep using that copy of the app.
 
 ## Optional live acceptance
 

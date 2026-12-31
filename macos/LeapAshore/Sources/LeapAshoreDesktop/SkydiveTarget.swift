@@ -50,6 +50,9 @@ struct SkydiveFrame {
     private var bound: AXUIElement?
     private var selected: AXUIElement?
     private var originalValue: String?
+    private var originalFrame: CGRect?
+    private var originalPoint: CGPoint?
+    private var requiresBlank = false
     private var edits: [(field: AXUIElement, value: Data)] = []
     private var boundPage: [String]?
     private let ephemeral = UUID().uuidString
@@ -71,8 +74,7 @@ struct SkydiveFrame {
 
     func release() {
         stopped = true
-        selected = nil
-        originalValue = nil
+        clearSelection()
         edits.removeAll()
         bound = nil
     }
@@ -128,8 +130,8 @@ struct SkydiveFrame {
         guard let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID)
                 as? [[String: Any]],
             let row = windows.first(where: { ($0[kCGWindowOwnerPID as String] as? Int32) == pid
-                && ($0[kCGWindowLayer as String] as? Int) == 0 }),
-            row[kCGWindowNumber as String] as? UInt32 == windowID,
+                && ($0[kCGWindowLayer as String] as? Int) == 0
+                && ($0[kCGWindowNumber as String] as? UInt32) == windowID }),
             row[kCGWindowIsOnscreen as String] as? Bool == true,
             let values = row[kCGWindowBounds as String] as? [String: Any],
             let rect = CGRect(dictionaryRepresentation: values as CFDictionary),
@@ -150,64 +152,151 @@ struct SkydiveFrame {
     }
 
     func activate() async throws {
+        try Task.checkCancellation()
+        guard !stopped, !app.isTerminated else { throw changed }
         if !app.isActive {
             if NSApp?.isActive == true { NSApp.yieldActivation(to: app) }
             _ = app.activate(options: [])
         }
         let until = ContinuousClock.now + .seconds(2)
-        while !app.isActive && ContinuousClock.now < until {
+        var raised = false
+        while ContinuousClock.now < until {
             try Task.checkCancellation()
+            guard !stopped, !app.isTerminated else { throw changed }
+            if app.isActive, !app.isHidden {
+                // An activation notification can arrive before AXFocusedWindow.
+                if let front = element(ax, kAXFocusedWindowAttribute), let frame = axBounds(front),
+                   abs(frame.minX - window.frame.minX) <= 1, abs(frame.minY - window.frame.minY) <= 1,
+                   abs(frame.width - window.frame.width) <= 1, abs(frame.height - window.frame.height) <= 1,
+                   bound.map({ CFEqual($0, front) }) ?? true {
+                    _ = try bounds()
+                    return
+                }
+                if !raised, let all = attribute(ax, kAXWindowsAttribute) as? [AXUIElement] {
+                    let matches = all.filter { candidate in
+                        axBounds(candidate) == window.frame && (bound.map { CFEqual(candidate, $0) } ?? true)
+                    }
+                    if matches.count == 1 {
+                        raised = true
+                        AXUIElementPerformAction(matches[0], kAXRaiseAction as CFString)
+                    }
+                }
+            }
             try await Task.sleep(for: .milliseconds(30))
         }
-        // A visible window may be behind another window of the same application.
-        if let front = element(ax, kAXFocusedWindowAttribute), axBounds(front) != window.frame,
-           let all = attribute(ax, kAXWindowsAttribute) as? [AXUIElement] {
-            let matches = all.filter { axBounds($0) == window.frame }
-            if matches.count == 1 {
-                AXUIElementPerformAction(matches[0], kAXRaiseAction as CFString)
-            }
-        }
-        _ = try bounds()
+        throw changed
     }
 
-    /// No generic click. Only set focus on an actual editable field.
-    func focus(at point: CGPoint) throws {
-        let box = try bounds()
+    private func clearSelection() {
+        selected = nil
+        originalValue = nil
+        originalFrame = nil
+        originalPoint = nil
+        requiresBlank = false
+    }
+
+    // A browser may hit-test the static text inside its editable control.
+    // Never walk through a button, link, or another interactive control.
+    private func field(at point: CGPoint) throws -> AXUIElement {
         var item: AXUIElement?
-        guard box.contains(point),
-              AXUIElementCopyElementAtPosition(ax, Float(point.x), Float(point.y), &item) == .success,
-              let field = item else { throw restricted }
-        try requireField(field)
-        guard axBounds(field)?.contains(point) == true else { throw changed }
-        let before = try value(of: field)
-        if !isFocused(field) {
-            guard AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success else {
-                throw restricted
+        guard AXUIElementCopyElementAtPosition(ax, Float(point.x), Float(point.y), &item) == .success
+        else { throw restricted }
+        for _ in 0..<6 {
+            guard let current = item, let role = attribute(current, kAXRoleAttribute) as? String else { break }
+            if [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role) {
+                try requireField(current)
+                guard axBounds(current)?.contains(point) == true else { throw changed }
+                return current
             }
+            guard role == kAXStaticTextRole || role == kAXGroupRole else { break }
+            item = element(current, kAXParentAttribute)
         }
-        guard isFocused(field), try bounds() == box else { throw changed }
+        throw restricted
+    }
+
+    private func setFocus(_ field: AXUIElement) throws {
+        if !isFocused(field) {
+            guard AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success
+            else { throw restricted }
+        }
+        guard isFocused(field) else { throw changed }
+    }
+
+    /// Position the actual cursor, then re-resolve the same text control after hover.
+    /// Setting AXFocused cannot press a button or dispatch Return.
+    func focus(at point: CGPoint) throws {
+        clearSelection()
+        let box = try bounds()
+        guard box.contains(point) else { throw changed }
+        let field = try self.field(at: point)
+        let before = try value(of: field)
+        try SkydiveBrowser.move(to: point)
+        guard CFEqual(field, try self.field(at: point)), try bounds() == box else { throw changed }
+        try setFocus(field)
+        guard try bounds() == box, let frame = axBounds(field), frame.contains(point),
+              try value(of: field).utf8.elementsEqual(before.utf8) else { throw changed }
         selected = field
         originalValue = before
+        originalFrame = frame
+        originalPoint = point
+        requiresBlank = needsBlank(field)
+    }
+
+    nonisolated static func plainText(role: String?, subrole: String?, input: String?, content: String?) -> Bool {
+        guard let role, [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role),
+              [nil, kAXUnknownSubrole, "AXTextEntryArea", kAXSearchFieldSubrole].contains(subrole),
+              ["", "text", "search", "url", "email", "tel", "number"].contains(input?.lowercased() ?? "")
+        else { return false }
+        return !["password", "newpassword", "onetimecode", "creditcardnumber", "creditcardsecuritycode"]
+            .contains(content?.lowercased() ?? "")
+    }
+
+    /// Reading a missing optional AX attribute is normal. Other AX failures cannot
+    /// establish that a control is safe or belongs to the requested window.
+    static func editable(_ field: AXUIElement, in window: AXUIElement, pid: pid_t) -> Bool {
+        var failed = false
+        func read(_ key: String) -> CFTypeRef? {
+            var value: CFTypeRef?
+            switch AXUIElementCopyAttributeValue(field, key as CFString, &value) {
+            case .success: return value
+            case .attributeUnsupported, .noValue: return nil
+            default: failed = true; return nil
+            }
+        }
+        var writable = DarwinBoolean(false)
+        var owner: pid_t = 0
+        guard let parent = read(kAXWindowAttribute), CFEqual(parent, window),
+              AXUIElementGetPid(field, &owner) == .success, owner == pid,
+              plainText(role: read(kAXRoleAttribute) as? String, subrole: read(kAXSubroleAttribute) as? String,
+                        input: read("AXDOMInputType") as? String, content: read("AXTextContentType") as? String),
+              read("AXProtectedContent") as? Bool != true,
+              read(kAXEnabledAttribute) as? Bool == true, !failed,
+              AXUIElementIsAttributeSettable(field, kAXValueAttribute as CFString, &writable) == .success,
+              writable.boolValue else { return false }
+        return true
     }
 
     private func requireField(_ field: AXUIElement) throws {
-        var writable = DarwinBoolean(false)
-        var owner: pid_t = 0
-        let role = attribute(field, kAXRoleAttribute) as? String
-        let subrole = try checked(field, kAXSubroleAttribute) as? String
-        let inputType = (try checked(field, "AXDOMInputType") as? String)?.lowercased()
-        let contentType = try checked(field, "AXTextContentType") as? String
-        guard let bound, let parent = element(field, kAXWindowAttribute), CFEqual(parent, bound),
-              AXUIElementGetPid(field, &owner) == .success, owner == pid,
-              role == kAXTextFieldRole || role == kAXTextAreaRole,
-              subrole == nil || subrole == kAXUnknownSubrole || subrole == "AXTextEntryArea",
-              !["password", "file", "hidden", "submit", "button", "image", "reset"].contains(inputType ?? ""),
-              !["password", "newPassword", "oneTimeCode", "creditCardNumber", "creditCardSecurityCode"]
-                  .contains(contentType ?? ""),
-              try checked(field, "AXProtectedContent") as? Bool != true,
-              attribute(field, kAXEnabledAttribute) as? Bool == true,
-              AXUIElementIsAttributeSettable(field, kAXValueAttribute as CFString, &writable) == .success,
-              writable.boolValue else { throw restricted }
+        guard let bound, Self.editable(field, in: bound, pid: pid) else { throw restricted }
+    }
+
+    private func needsBlank(_ field: AXUIElement) -> Bool {
+        if attribute(field, kAXRoleAttribute) as? String == kAXComboBoxRole || SkydiveBrowser.isNewTabInput(field) {
+            return true
+        }
+        guard SkydiveBrowser.isDefault(app) else { return false }
+        var item = element(field, kAXParentAttribute)
+        for _ in 0..<32 {
+            guard let parent = item, let role = attribute(parent, kAXRoleAttribute) as? String else { break }
+            if role == "AXWebArea" { return false }
+            if role == kAXWindowRole || role == kAXToolbarRole { break }
+            item = element(parent, kAXParentAttribute)
+        }
+        return true
+    }
+
+    nonisolated static func canFill(original: String, current: String, requiresBlank: Bool) -> Bool {
+        original.utf8.elementsEqual(current.utf8) && (!requiresBlank || current.isEmpty)
     }
 
     private func isFocused(_ field: AXUIElement) -> Bool {
@@ -252,10 +341,19 @@ struct SkydiveFrame {
     }
     func prepareFill() throws -> AXUIElement {
         _ = try bounds()
-        guard let selected, isFocused(selected), let originalValue else { throw changed }
-        try requireField(selected)
-        guard try value(of: selected) == originalValue,
+        guard let selected, let originalValue, let originalPoint, let originalFrame,
+              axBounds(selected) == originalFrame, CFEqual(try field(at: originalPoint), selected),
               !edits.contains(where: { CFEqual($0.field, selected) }) else { throw changed }
+        try requireField(selected)
+        let blank = requiresBlank || needsBlank(selected)
+        if blank && !originalValue.isEmpty { throw Problem("地址栏或组合输入框已有内容，未覆盖。") }
+        guard Self.canFill(original: originalValue, current: try value(of: selected), requiresBlank: blank)
+        else { throw changed }
+        try setFocus(selected)
+        _ = try bounds()
+        guard axBounds(selected) == originalFrame, isFocused(selected),
+              Self.canFill(original: originalValue, current: try value(of: selected), requiresBlank: blank)
+        else { throw changed }
         return selected
     }
     /// A thumbnail check cannot detect a single changed character. Re-read every live
@@ -271,15 +369,20 @@ struct SkydiveFrame {
     }
     func fill(_ text: String, in field: AXUIElement) throws -> String {
         guard CFEqual(try prepareFill(), field) else { throw changed }
-        defer { selected = nil; originalValue = nil }
-        if try value(of: field) != text {
+        defer { clearSelection() }
+        let current = try value(of: field)
+        guard let originalValue, Self.canFill(original: originalValue, current: current, requiresBlank: requiresBlank)
+        else { throw changed }
+        if !current.utf8.elementsEqual(text.utf8) {
             guard AXUIElementSetAttributeValue(field, kAXValueAttribute as CFString, text as CFString) == .success
             else { throw Problem("文本框未确认写入，请本人核实。") }
         }
         _ = try bounds()
         guard isFocused(field) else { throw changed }
         let readback = try value(of: field)
-        if readback == text { edits.append((field, Data(SHA256.hash(data: Data(text.utf8))))) }
+        if readback.utf8.elementsEqual(text.utf8) {
+            edits.append((field, Data(SHA256.hash(data: Data(text.utf8)))))
+        }
         return readback
     }
     /// Only used after the independent save-only decision. Resolve the exact named
@@ -313,8 +416,7 @@ struct SkydiveFrame {
 
     func scroll(_ pixels: Int, at point: CGPoint) throws {
         let box = try bounds()
-        selected = nil
-        originalValue = nil
+        clearSelection()
         var item: AXUIElement?
         guard box.contains(point), AXUIElementCopyElementAtPosition(ax, Float(point.x), Float(point.y), &item) == .success else {
             throw changed

@@ -139,6 +139,42 @@ final class SkydiveTests: XCTestCase {
         XCTAssertEqual(try SkydiveAction(["verb": "type", "args": ["text": "中文"]], in: box), .fill("中文"))
     }
 
+    func testBrowserOpensWithoutAnArbitraryURLAndMoveIsDisplayRelative() throws {
+        let area = CGRect(x: -800, y: 50, width: 1600, height: 1000)
+        let open: V = ["verb": "open_browser", "args": [:]]
+        XCTAssertEqual(try SkydiveAction(open, in: area), .openBrowser)
+        for args: V in [.null, [], ["url": "about:blank"], ["text": "new"]] {
+            XCTAssertThrowsError(try SkydiveAction(open.with(["args": args]), in: area))
+        }
+        let move: V = ["verb": "move_pointer", "args": ["x": 500, "y": 400]]
+        XCTAssertEqual(try SkydiveAction(move, in: area), .movePointer(CGPoint(x: 0, y: 450)))
+        for args: V in [["x": 1010, "y": 20], ["x": .number(0.2), "y": 4], ["x": 5, "y": 6, "click": true]] {
+            XCTAssertThrowsError(try SkydiveAction(move.with(["args": args]), in: area))
+        }
+    }
+
+    func testBrowserRequestCannotOpenAnotherTabAfterInterruption() throws {
+        var row = SkydiveRecord(id: "task", owner: "a", delegated: false, instruction: "打开浏览器")
+        XCTAssertThrowsError(try row.prepareBrowser(run: "first", action: 1))
+        row.authorizedInstructions = [row.instruction]
+        try row.prepareBrowser(run: "first", action: 1)
+        let copy = try JSONDecoder().decode(SkydiveRecord.self, from: JSONEncoder().encode(row))
+        XCTAssertTrue(copy.pending)
+        XCTAssertEqual(copy.browserLaunch, .requested)
+        var visible = copy
+        try visible.verifyBrowser(observedOnly: true)
+        XCTAssertEqual(visible.browserLaunch, .observed)
+        XCTAssertThrowsError(try visible.prepareBrowser(run: "next", action: 1))
+        var recovered = copy
+        XCTAssertThrowsError(try recovered.prepareBrowser(run: "second", action: 1))
+        try recovered.verifyBrowser()
+        XCTAssertFalse(recovered.pending)
+        XCTAssertEqual(recovered.browserLaunch, .opened)
+        XCTAssertEqual(recovered.verifiedCount, 0)
+        XCTAssertThrowsError(try recovered.prepareBrowser(run: "third", action: 1))
+        XCTAssertThrowsError(try recovered.verifyBrowser())
+    }
+
     func testDraftSaveNeedsAnAuthorizedInstructionAndSurvivesInterruption() throws {
         let args: V = ["x": 450, "y": 180, "label": "Save for later", "authorization": "保留草稿"]
         let action: V = ["verb": "save_draft", "args": args]

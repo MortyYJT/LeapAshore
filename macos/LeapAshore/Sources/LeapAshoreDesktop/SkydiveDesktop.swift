@@ -60,12 +60,14 @@ extension SkydiveFrame {
         static var checkTestScene: (() throws -> Void)?
     #endif
     private var stopped = false
+    private var keyboard: SkydiveKeyboardTarget?
     private var targets = [CGWindowID: SkydiveTarget]()
     private(set) var selection: SkydiveTarget?
     private var changed: Problem { Problem("桌面内容有变化，已暂停。") }
 
     func release() {
         stopped = true
+        keyboard = nil
         for target in targets.values { target.release() }
         targets.removeAll()
         selection = nil
@@ -83,9 +85,12 @@ extension SkydiveFrame {
         #if DEBUG && LEAP_LIVE_CHECKS
             try Self.checkTestScene?()
         #endif
+        let owner = NSWorkspace.shared.frontmostApplication?.processIdentifier
         let before = SkydiveSurface.visible()
         var frame = try await SkydiveCanvas.capture()
         frame.surfaces = SkydiveSurface.visible()
+        let target = SkydiveNative.keyboardTarget(surfaces: frame.surfaces)
+        keyboard = target?.owner == owner ? target : nil
         if before != frame.surfaces { frame.priorSurfaces = before }
         #if DEBUG && LEAP_LIVE_CHECKS
             try Self.checkTestScene?()
@@ -103,6 +108,21 @@ extension SkydiveFrame {
         try validate(frame)
         let current = try await capture()
         guard frame.matchesDesktop(current, around: point) else { throw changed }
+    }
+
+    func plan(_ line: String, effect: SkydiveEffect, in frame: SkydiveFrame) async throws -> SkydiveNative.Action {
+        try validate(frame)
+        let action = try SkydiveNative.plan(line, in: frame.bounds)
+        if case let .wire(_, _, _, points) = action {
+            if points.isEmpty {
+                guard let keyboard, let now = SkydiveNative.keyboardTarget(surfaces: SkydiveSurface.visible()),
+                      keyboard.matches(now) else { throw Problem("输入目标已切换。") }
+            } else if effect != .pointer {
+                let current = try await capture()
+                guard points.allSatisfy({ frame.matchesDesktop(current, around: $0) }) else { throw changed }
+            }
+        }
+        return action
     }
 
     private func resolve(at point: CGPoint?, in frame: SkydiveFrame? = nil, windowID: CGWindowID? = nil, pid: pid_t? = nil) async throws -> SkydiveTarget {
@@ -147,6 +167,8 @@ extension SkydiveFrame {
         try target.focus(at: point)
         selection = target
     }
+
+    func forgetSelection() { selection = nil }
 
     func draftTarget(at point: CGPoint, in frame: SkydiveFrame) async throws -> SkydiveTarget {
         selection = nil

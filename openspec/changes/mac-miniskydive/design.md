@@ -3,32 +3,42 @@
 ## Components
 
 The sidebar opens a compact top-center bar. Speech recognition stays on the Mac.
-A completed utterance starts a task. Partial speech stays editable. The user can type
-at any time and can stop recording, playback or execution. The bar opens without a
-configuration or target-selection step. Missing permissions appear in place.
+A pause in speech sends the current on-device transcript once, even if the recognizer
+has yet to mark it final. The bar shows a microphone button, a close button and
+a text area. It renders all replies as text. A context menu retains pause, takeover,
+termination and configuration. The bar opens without a target-selection step.
+The Mac keeps the microphone active while working. Detected speech invalidates
+the in-flight execution before the recognizer supplies its text. A pause sends the
+correction. Physical Escape pauses the job even with another app in front.
 
 ScreenCaptureKit captures the visible displays in global coordinates, excluding the
-bar. Before acting, the native host compares a fresh image near the proposed point
-and resolves the visible application there. Accessibility identifies the actual field
-and reads it back. The model can scroll an identified region. A separate decision
-checks whether an instruction from the person authorizes saving a draft and the
+bar. In direct tasks the host uses the pinned MiniSkydiveKit Quartz executor,
+Accessibility actions and NSWorkspace. The model chooses ordinary navigation,
+selection and editing commands, including search and app changes. It receives a
+new image after each action. The host checks keyboard focus or pointer targets
+against the observed desktop and records pending edits before dispatch.
+Delegations retain field-level Accessibility checks, pointer positioning, scrolling
+and the default browser's blank tab. A separate decision checks whether an instruction from the person authorizes saving a draft and the
 named button only saves a draft. The Mac checks the label and role, rejects default
 buttons and records the attempt before dispatch. The rest of the run is read-only.
-Verification needs visible evidence. No arbitrary keystrokes, clipboard access,
-general-purpose presses or shell commands are exposed to the model.
+Verification needs visible evidence. The action protocol has no shell executor.
 
 Use a [pinned MiniSkydive release](https://github.com/MiG-NJU/MiniSkydive/tree/534249bbfd4bccb3e56d906384c21806aca17037)
 under Apache-2.0. The build downloads verified archives and wheels and ships a relocatable
 interpreter, package modules and notices. The host starts the upstream text loop over
 inherited pipes for one task. An adapter supplies frames, authorized operations, progress
 and ephemeral history. Each request carries a run id and sequence number. Each action
-consumes a frame. Completion requires an independent check on a later capture.
+consumes a frame. Direct actions require visual confirmation on a later capture.
+A delegated result or a draft save requires an independent review.
 
 A user can select a supported OpenAI API model with a personal Keychain entry, or a
-[non-interactive Codex invocation](https://developers.openai.com/codex/noninteractive/)
-signed in with ChatGPT. The CLI owns its login. Its short-lived supervisor passes a
-single image through a private descriptor, closes the process group on loss of the host
-and returns a bounded response. Only the Mac talks to the vision provider.
+[Codex app server](https://developers.openai.com/codex/app-server/) signed in with
+ChatGPT. A private stdio connection is prepared while the bar listens. Each run
+has its own ephemeral thread without CLI tools. Images are sent in memory.
+Interrupts cancel the pending request and invalidate old replies. The connection
+can serve the next instruction. Subscription voice recognition runs on the Mac.
+Advisor text calls use separate non-interactive CLI invocations. Only the Mac
+talks to the vision provider.
 
 ## Advisor
 

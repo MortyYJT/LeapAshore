@@ -82,12 +82,14 @@ class Channel:
             raise ValueError("missing run identifier")
         self.run_id = run_id
         read_only = start.get("read_only", False)
+        desktop = start.get("desktop", False)
         verify_saved_draft = start.get("verify_saved_draft", False)
         if (start.get("type") != "start" or type(start.get("protocol")) is not int
                 or start["protocol"] != PROTOCOL or type(read_only) is not bool
+                or type(desktop) is not bool
                 or type(verify_saved_draft) is not bool or (verify_saved_draft and not read_only)
                 or set(start) - {"type", "protocol", "run_id", "goal", "model", "api_key", "read_only",
-                                 "authorized_instructions", "verify_saved_draft"}):
+                                 "authorized_instructions", "verify_saved_draft", "desktop"}):
             self.send("result", status="failed", message="MiniSkydive 协议版本不兼容。")
             return
         goal, model, key = start.get("goal"), start.get("model"), start.pop("api_key", "")
@@ -113,7 +115,8 @@ class Channel:
 
         sys.addaudithook(prevent_side_effects)
         monitor = asyncio.create_task(self.listen())
-        task = asyncio.create_task(run_task(self, goal, model, key, read_only, instructions, verify_saved_draft))
+        task = asyncio.create_task(run_task(self, goal, model, key, read_only, instructions, verify_saved_draft,
+                                            desktop_mode=desktop))
         try:
             done, _ = await asyncio.wait([task, monitor], return_when=asyncio.FIRST_COMPLETED)
             if monitor in done:

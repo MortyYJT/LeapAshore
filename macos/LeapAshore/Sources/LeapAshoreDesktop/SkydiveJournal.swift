@@ -17,8 +17,14 @@ struct SkydiveRecord: Codable {
     private(set) var pending = false
     private(set) var verifiedCount = 0
     private var fieldID: Data?
+    // A direct edit can affect a canvas with no Accessibility text value. Track
+    // the pending dispatch, never the typed characters, until a new picture is read.
+    private(set) var pendingGUI: Bool?
     enum DraftSave: String, Codable { case requested, verified }
     private(set) var draftSave: DraftSave?
+    // A single request remains consumed across pauses and relaunches.
+    enum BrowserLaunch: String, Codable { case requested, opened, observed }
+    private(set) var browserLaunch: BrowserLaunch?
     /// Only the task accepted by the user and direct corrections supply authority.
     /// Questions and advisor replies may supply data but never enlarge this list.
     var authorizedInstructions: [String]?
@@ -33,6 +39,38 @@ struct SkydiveRecord: Codable {
         self.observation = observeOnly
         self.instruction = instruction
     }
+    mutating func prepareGUI(run: String, action: Int) throws {
+        guard !delegated, !observeOnly, !pending, draftSave == nil,
+              authorizedInstructions?.contains(where: { !$0.trim.isEmpty }) == true else {
+            throw Problem("请先核对上次操作。")
+        }
+        actionID = "\(run):\(action)"
+        pendingGUI = true
+        pending = true
+    }
+
+    mutating func observedGUI() {
+        guard pendingGUI == true else { return }
+        pendingGUI = nil
+        pending = false
+    }
+
+    mutating func prepareBrowser(run: String, action: Int) throws {
+        guard !observeOnly, !pending, draftSave == nil, browserLaunch == nil,
+              authorizedInstructions?.contains(where: { !$0.trim.isEmpty }) == true else {
+            throw Problem("请核对已打开的浏览器。")
+        }
+        actionID = "\(run):\(action)"
+        browserLaunch = .requested
+        pending = true
+    }
+
+    mutating func verifyBrowser(observedOnly: Bool = false) throws {
+        guard browserLaunch == .requested, pending else { throw Problem("没有打开浏览器的请求。") }
+        browserLaunch = observedOnly ? .observed : .opened
+        pending = false
+    }
+
     mutating func prepareSave(run: String, action: Int, window: UInt32, pid: Int32, authorization: String) throws {
         guard !observeOnly, !pending, draftSave == nil, !authorization.trim.isEmpty,
               authorizedInstructions?.contains(where: { $0.contains(authorization) }) == true else {
@@ -59,7 +97,7 @@ struct SkydiveRecord: Codable {
         pending = true
     }
     mutating func verify(window: UInt32, pid: Int32, field: Data, value: String) throws -> Bool {
-        guard pending, draftSave != .requested, window == windowID, pid == processID,
+        guard pending, draftSave != .requested, browserLaunch != .requested, window == windowID, pid == processID,
             !field.isEmpty, field == fieldID,
             expected == Data(SHA256.hash(data: Data(value.utf8))) else { return false }
         pending = false

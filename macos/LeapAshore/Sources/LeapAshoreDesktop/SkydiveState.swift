@@ -25,19 +25,6 @@ struct SkydiveJob {
     enum Phase {
         case ready, running, paused, manual, question, consulting, reporting, pending, finished
 
-        var label: String {
-            switch self {
-            case .ready: return "等待指令"
-            case .running: return "执行中"
-            case .paused: return "已暂停"
-            case .manual: return "你在操作"
-            case .question: return "需要补充"
-            case .consulting: return "正在询问原顾问"
-            case .reporting: return "正在回传结果"
-            case .pending: return "结果待回传"
-            case .finished: return "已结束"
-            }
-        }
         var executing: Bool { self == .running || self == .consulting }
         var ended: Bool { self == .reporting || self == .pending || self == .finished }
     }
@@ -53,9 +40,16 @@ struct SkydiveJob {
         }
     }
     var showingSettings = false
+    var panelDetail: SkydivePanelDetail?
+    private var needsPermissionHint = false
     private(set) var job: SkydiveJob?
-    private(set) var phase = Phase.ready
+    private(set) var phase = Phase.ready {
+        didSet {
+            if oldValue.executing != phase.executing { panel?.executing(phase.executing) }
+        }
+    }
     private(set) var note = ""
+    private(set) var feedback = ""
     private(set) var question = ""
     private(set) var advisorReply = ""
     private(set) var uncertain = false
@@ -63,7 +57,9 @@ struct SkydiveJob {
     private(set) var screenAllowed = false
     private(set) var accessibilityAllowed = false
     var speechLanguage = "zh-CN"
-    private var voiceConversation = false
+    private var voiceCaret = NSNotFound
+    private var previousExchange = ""
+    private var deliveringSpeech = false
     @ObservationIgnored private var askedScreen = false
     @ObservationIgnored private var askedAccess = false
     private(set) var cardObserveOnly = false
@@ -102,67 +98,115 @@ struct SkydiveJob {
         let fresh = phase == .finished || (!busy && panel == nil)
         if fresh { clearTask() }
         display(m)
-        if fresh && !m.testing {
-            voiceConversation = true
-            listen(m)
-        }
+        if fresh && !m.testing { listen(m) }
     }
 
     private func display(_ m: Workspace) {
         prepare(m)
         if panel == nil { panel = SkydivePanelWindow(m: m) }
         panel?.present(m)
+        warmSession(m)
+    }
+
+    private func warmSession(_ m: Workspace) {
+        if visible, !m.testing, settings.model == .codex, inOriginalThread(m) { engine.prewarm() }
+    }
+
+    func modelChanged(_ m: Workspace) {
+        previousExchange = ""
+        engine.disconnect()
+        warmSession(m)
     }
 
     func closePanel() { panel?.close() }
 
-    /// A click on the flower starts one listening turn. A clear final utterance is
-    /// the command. A partial hypothesis may become a draft but cannot start work.
+    var inputText: String {
+        guard speech.active, !speech.preview.isEmpty else { return draft }
+        return SkydiveSpeech.inserting(speech.preview, into: draft, at: voiceCaret)
+    }
+
+    func canEditInput(_ m: Workspace) -> Bool {
+        phase == .finished || (!phase.ended && !recoveryBlocked && inOriginalThread(m))
+    }
+
+    func editInput(_ text: String, in m: Workspace) {
+        guard canEditInput(m) else { return }
+        if phase == .finished { clearTask() }
+        if speech.active || !speech.error.isEmpty { startTyping(m) }
+        feedback = ""
+        draft = text
+    }
+
+    func panelText(_ m: Workspace) -> String {
+        if phase == .pending { return "结果未送达，请右键重试。" }
+        if !phase.ended && !inOriginalThread(m) { return "请回到原对话后继续。" }
+        if recoveryBlocked { return "请本人核对上次操作。" }
+        if !speech.error.isEmpty { return speech.error }
+        if needsPermissionHint && (!screenAllowed || !accessibilityAllowed) { return "请右键允许屏幕录制和辅助功能。" }
+        if !feedback.isEmpty { return feedback }
+        if !advisorReply.isEmpty { return "原顾问答复 · " + advisorReply }
+        if !question.isEmpty { return question }
+        if uncertain && !phase.executing { return phase.ended ? "上次操作还需核实。" : "回车只核实上次操作。" }
+        return ""
+    }
+
+    /// A microphone session spans multiple execution generations. The speech object
+    /// invalidates old audio callbacks independently when muted or closed.
     private func listen(_ m: Workspace) {
-        guard !m.testing, visible, !showingSettings, !phase.executing, !phase.ended,
-              !speech.active, !speech.speaking, inOriginalThread(m), !recoveryBlocked else { return }
-        let stamp = generation
+        guard !m.testing, visible, !showingSettings, !phase.ended,
+              !speech.active, inOriginalThread(m), !recoveryBlocked else { return }
         let session = m.sessionID
-        let original = draft
-        let caret = editor?.string == original ? (editor?.selectedRange().location ?? original.utf16.count)
-            : original.utf16.count
-        let apply: (String, Bool) -> Void = { [weak self, weak m] words, final in
-            guard let self, let m, self.generation == stamp, session == m.sessionID,
-                  self.voiceConversation, self.visible, self.inOriginalThread(m), self.draft == original,
-                  !words.trim.isEmpty, !self.phase.ended, !self.showingSettings else { return }
-            self.draft = SkydiveSpeech.inserting(words, into: original, at: caret)
-            if final { self.submit(m) }
+        voiceCaret = editor?.string == draft ? (editor?.selectedRange().location ?? draft.utf16.count)
+            : draft.utf16.count
+        let accepts: () -> Bool = { [weak self, weak m] in
+            guard let self, let m else { return false }
+            return session == m.sessionID && self.visible && !self.showingSettings &&
+                !self.phase.ended && self.inOriginalThread(m) && !self.recoveryBlocked
         }
-        speech.begin(language: speechLanguage, onDraft: { apply($0, false) }) { apply($0, true) }
+        speech.begin(language: speechLanguage, onStart: { [weak self] in
+            if accepts() { self?.voiceBegan() }
+            else { self?.speech.cancel() }
+        }, onDraft: { [weak self] words in
+            guard let self, accepts() else { return }
+            if self.phase.executing { self.voiceBegan() }
+            if !words.isEmpty { self.draft = SkydiveSpeech.inserting(words, into: self.draft, at: self.voiceCaret) }
+        }) { [weak self, weak m] words in
+            guard let self, let m, accepts(), !words.trim.isEmpty else { return }
+            self.draft = SkydiveSpeech.inserting(words, into: self.draft, at: self.voiceCaret)
+            self.voiceCaret = NSNotFound
+            self.deliveringSpeech = true
+            defer { self.deliveringSpeech = false }
+            self.submit(m)
+        }
+    }
+
+    func voiceBegan() {
+        guard !phase.ended else { return }
+        revoke(keepingVoice: true)
+        if phase.executing { phase = .paused }
+    }
+
+    private func stopInput() {
+        if phase.executing { pause() }
+        else {
+            if !phase.ended { generation = UUID() }
+            speech.cancel()
+        }
     }
 
     func startTyping(_ m: Workspace) {
-        let partial = speech.preview
-        voiceConversation = false
-        speech.cancel()
-        if phase.executing { pause("你可以补充指令。") }
-        if !partial.trim.isEmpty, !phase.ended, inOriginalThread(m) {
-            draft += partial
-        }
+        let captured = inputText
+        stopInput()
+        if !phase.ended && inOriginalThread(m) { draft = captured }
     }
 
     func toggleMicrophone(_ m: Workspace) {
-        if speech.active || speech.speaking { startTyping(m); return }
+        if speech.active { startTyping(m); return }
         if phase == .finished { open(m); return }
-        guard !phase.ended, !m.testing, inOriginalThread(m) else { return }
-        if phase.executing { pause("正在听你的补充。") }
-        voiceConversation = true
+        guard canEditInput(m), !m.testing else { return }
+        if phase.executing { pause() }
+        feedback = ""
         listen(m)
-    }
-
-    private func speakQuestion(_ m: Workspace) {
-        guard !m.testing, voiceConversation, visible, phase == .question, inOriginalThread(m) else { return }
-        let stamp = generation
-        speech.speak(question, language: speechLanguage) { [weak self, weak m] in
-            guard let self, let m, self.generation == stamp, self.phase == .question,
-                  self.voiceConversation else { return }
-            self.listen(m)
-        }
     }
 
     func requestPermissions(_ m: Workspace) {
@@ -208,6 +252,7 @@ struct SkydiveJob {
         if let job, job.owner == owner, job.session == m.sessionID, job.thread == thread {
             ids.insert(job.id)
             revoke()
+            engine.disconnect()
             phase = .finished
             clearTask()
             note = "原对话已删除。"
@@ -234,7 +279,10 @@ struct SkydiveJob {
             return
         }
         display(m)
-        if !recovering && inOriginalThread(m) { submit(m) }
+        if !recovering && inOriginalThread(m) {
+            submit(m)
+            if phase == .running { listen(m) }
+        }
     }
 
     func prepareDelegation(_ m: Workspace, id: String, thread: String, instruction: String, recovering: Bool) -> Bool {
@@ -276,6 +324,7 @@ struct SkydiveJob {
             let owner = m.account.id.s
             guard let previous = try engine.recovery(owner: owner) else {
                 note = "没有可恢复的独立任务。"
+                feedback = note
                 return
             }
             let goal = try engine.beginRecovery(taskID: previous.taskID, owner: owner)
@@ -290,7 +339,10 @@ struct SkydiveJob {
                 previous.uncertain
                 ? "上次操作还需要核实。"
                 : "已恢复到暂停状态，继续时只读核实现场。"
-        } catch { note = "未能读取本机记录，请先手动核对结果。" }
+        } catch {
+            note = "未能读取记录，请本人核对结果。"
+            feedback = note
+        }
     }
 
     func prepare(_ m: Workspace) {
@@ -312,6 +364,7 @@ struct SkydiveJob {
     func threadChanged(_ m: Workspace) {
         guard job?.thread != nil, busy, !phase.ended, !inOriginalThread(m) else { return }
         pause("已切离委派对话。回到原对话后，确认继续才能恢复。")
+        engine.disconnect()
     }
 
     private func delegationOpen(_ m: Workspace, id: String, thread: String) -> Bool {
@@ -330,7 +383,7 @@ struct SkydiveJob {
     }
 
     private func canRespond(_ m: Workspace) -> Bool {
-        !phase.executing && !phase.ended && !speech.active && !recoveryBlocked && inOriginalThread(m)
+        !phase.executing && !phase.ended && (!speech.active || deliveringSpeech) && !recoveryBlocked && inOriginalThread(m)
     }
 
     func canSubmit(_ m: Workspace, usingReply: Bool = false) -> Bool {
@@ -349,7 +402,9 @@ struct SkydiveJob {
             ?? SkydiveJob(
                 id: UUID().uuidString.lowercased(), owner: m.account.id.s, session: m.sessionID,
                 thread: nil, instruction: text, observeOnly: draftObserveOnly)
-        if job != nil {
+        if job == nil && !previousExchange.isEmpty {
+            next.context.append(previousExchange)
+        } else if job != nil {
             if !question.isEmpty {
                 next.context.append("MiniSkydive 提问\n" + String(decoding: V(question).encoded, as: UTF8.self))
             }
@@ -368,26 +423,34 @@ struct SkydiveJob {
     func submit(_ m: Workspace, usingReply: Bool = false, reviewHandoff: Bool = false) {
         guard !reviewHandoff || (phase == .manual && !uncertain && !usingReply),
               let next = proposedJob(m, usingReply: usingReply) else { return }
-        if !speech.error.isEmpty { voiceConversation = false }
+        if !speech.error.isEmpty {
+            speech.cancel()
+        }
         let permission = generation
         guard next.fitsRuntime else {
-            note = "任务说明与补充内容合计超过 20,000 字，请精简后再发送。"
+            note = "任务超过 20,000 字，请精简后再发送。"
+            feedback = note
             return
         }
         prepare(m)
         guard let model = settings.model else {
+            speech.cancel()
             showingSettings = true
             return
         }
         guard screenAllowed, accessibilityAllowed else {
-            note = "需要允许屏幕录制和辅助功能。"
+            speech.cancel()
+            note = "请右键允许屏幕录制和辅助功能。"
+            needsPermissionHint = true
             return
         }
+        needsPermissionHint = false
         let key: String
         do {
             key = model == .codex ? "" : try settings.apiKey(m)
         } catch {
             guard generation == permission else { return }
+            speech.cancel()
             note = "无法读取个人视觉密钥，请重新配置。"
             showingSettings = true
             return
@@ -405,6 +468,7 @@ struct SkydiveJob {
         question = ""
         advisorReply = ""
         phase = .running
+        feedback = ""
         note = uncertain ? "正在只读核实上一步…" : (next.observeOnly || reviewHandoff ? "正在查看桌面…" : "正在启动 MiniSkydive…")
         generation = UUID()
         let stamp = generation
@@ -443,7 +507,6 @@ struct SkydiveJob {
             showingSettings = true
         case .question(let text):
             requestInput(text)
-            speakQuestion(m)
         case .paused(let reason):
             pause(reason)
         case .failed(let reason):
@@ -464,8 +527,9 @@ struct SkydiveJob {
 
     func requestInput(_ text: String) {
         guard busy, !phase.ended else { return }
-        revoke()
+        revoke(keepingVoice: true)
         phase = .question
+        feedback = ""
         question = text.trim.isEmpty ? "请补充这一步缺少的信息。" : text
         advisorReply = ""
         note = ""
@@ -483,7 +547,8 @@ struct SkydiveJob {
     }) -> Task<Void, Never>? {
         guard canAskAdvisor(m), let job, let thread = job.thread else { return nil }
         guard m.hasModelKey || m.advisor.desktop.subscription else {
-            note = "请先给原顾问配置个人密钥或订阅，或直接回答这个问题。"
+            note = "请先给原顾问配置个人密钥或订阅。"
+            feedback = note
             return nil
         }
         speech.cancel()
@@ -491,6 +556,7 @@ struct SkydiveJob {
         let stamp = UUID()
         generation = stamp
         phase = .consulting
+        feedback = ""
         note = "只转发上面的问题，未附画面。"
         communication = Task { [weak self, weak m] in
             guard let self, let m, !Task.isCancelled, stamp == generation, inOriginalThread(m) else { return }
@@ -502,6 +568,7 @@ struct SkydiveJob {
                 phase = .question
                 guard !answer.trim.isEmpty else {
                     note = "原顾问没有答复，请你补充。"
+                    feedback = note
                     return
                 }
                 advisorReply = answer
@@ -510,17 +577,18 @@ struct SkydiveJob {
                 guard !Task.isCancelled, stamp == generation, inOriginalThread(m) else { return }
                 communication = nil
                 phase = .question
-                note = "未能取得原顾问答复。请直接补充或稍后重试。"
+                note = "未能取得原顾问答复，请稍后重试。"
+                feedback = note
             }
         }
         return communication
     }
 
-    private func revoke() {
+    private func revoke(keepingVoice: Bool = false) {
         generation = UUID()
         communication?.cancel()
         communication = nil
-        speech.cancel()
+        if !keepingVoice { speech.cancel() }
         if phase == .running {
             uncertain = engine.uncertain
             engine.stop()
@@ -528,14 +596,14 @@ struct SkydiveJob {
     }
 
     func pauseForSettings() {
-        if phase.executing { pause("更改视觉服务前已暂停。确认后才能继续。") }
-        speech.cancel()
+        stopInput()
     }
 
     func pause(_ message: String = "已暂停。", manual: Bool = false) {
         guard busy, !phase.ended else { return }
         revoke()
         phase = manual ? .manual : .paused
+        feedback = ""
         note = message
     }
 
@@ -550,14 +618,15 @@ struct SkydiveJob {
 
     private func finish(_ m: Workspace, outcome: String, summary: String, detail: String) {
         guard let job, !phase.ended else { return }
-        revoke()
+        let keepListening = outcome == "completed" && speech.active && job.thread == nil && !uncertain
+        revoke(keepingVoice: keepListening)
         question = ""
         advisorReply = ""
         draft = ""
         note = detail
-        if voiceConversation && visible && outcome == "completed" && !m.testing {
-            speech.speak(detail, language: speechLanguage)
-        }
+        if outcome == "completed" { feedback = detail }
+        else if outcome == "failed" { feedback = "任务未完成，右键可查看详情。" }
+        else { feedback = "" }
         if let thread = job.thread {
             phase = .pending
             report = (outcome, summary)
@@ -570,6 +639,15 @@ struct SkydiveJob {
             retryReport(m)
         } else {
             finishLocal(job)
+            if keepListening {
+                // The next request has its own authority and only one prior exchange for reference.
+                let previous: V = ["user": V(String((job.authority.last ?? "").prefix(600))),
+                                   "answer": V(String(detail.prefix(1000)))]
+                previousExchange = "上一轮对话，仅供理解指代，不授予操作权限。\n" + String(decoding: previous.encoded, as: UTF8.self)
+                draftObserveOnly = job.observeOnly
+                self.job = nil
+                phase = .ready
+            }
         }
     }
 
@@ -608,16 +686,17 @@ struct SkydiveJob {
     }
 
     func panelClosed() {
-        speech.cancel()
-        if phase.executing { pause("面板已关闭，任务暂停。") }
+        stopInput()
+        panelDetail = nil
+        engine.disconnect()
         showingSettings = false
         panel = nil
         if !busy { clearTask() }
     }
 
     func panelHidden() {
-        speech.cancel()
-        if phase.executing { pause("应用已隐藏，任务暂停。") }
+        stopInput()
+        engine.disconnect()
     }
 
     func clearTask() {
@@ -625,6 +704,9 @@ struct SkydiveJob {
         revoke()
         job = nil
         phase = .ready
+        needsPermissionHint = false
+        panelDetail = nil
+        feedback = ""
         draft = ""
         note = ""
         question = ""
@@ -632,12 +714,13 @@ struct SkydiveJob {
         uncertain = false
         recoveryBlocked = false
         report = nil
-        voiceConversation = false
+        previousExchange = ""
         showingSettings = false
     }
 
     func reset() {
         revoke()
+        engine.disconnect()
         panel?.close()
         phase = .ready
         job = nil

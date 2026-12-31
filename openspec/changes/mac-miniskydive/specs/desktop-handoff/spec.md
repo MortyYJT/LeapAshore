@@ -11,7 +11,23 @@ person and current task bound throughout execution.
 - **WHEN** the user opens a new sidebar task
 - **THEN** the panel starts with an empty goal and no prior advisor context
 - **AND** a top-center bar starts listening and accepts typing without a selection screen
-- **AND** a final utterance after a pause can start a task while a partial result remains editable
+- **AND** a pause sends the current speech transcript once without waiting for a final result or a click
+- **AND** switching to typing before the pause keeps the words editable and cancels voice submission
+- **AND** only the microphone and close buttons appear by default and replies are text only
+
+#### Scenario: Interrupt a desktop action by voice
+
+- **WHEN** the user begins speaking during active execution
+- **THEN** the Mac stops dispatching actions before the new transcript is ready
+- **AND** late answers to the cancelled instruction cannot issue another input
+- **AND** a pause in speech sends the correction while the microphone stays open
+
+#### Scenario: Work in the requested application
+
+- **WHEN** the person asks the bar to use an application or search a website
+- **THEN** the Mac may open the application or web address and navigate using keyboard and pointer events
+- **AND** a requested pointer move uses display coordinates and checks the physical pointer position
+- **AND** filling a field alone does not authorize a search or final application submission
 
 #### Scenario: Run across the desktop
 
