@@ -4,6 +4,14 @@ import XCTest
 @testable import LeapAshoreDesktop
 
 final class SkydivePanelTests: XCTestCase {
+    @MainActor func testDesktopEntryKeepsTheChosenModelAndNeverFallsBackOnRemoval() async {
+        XCTAssertEqual(SkydiveSettings.preferredModel(stored: nil, hasKey: false, useLocalLogin: true), .codex)
+        XCTAssertEqual(SkydiveSettings.preferredModel(stored: "gpt-5.4", hasKey: true, useLocalLogin: true), .gpt54)
+        XCTAssertNil(SkydiveSettings.preferredModel(stored: "gpt-5.4", hasKey: false, useLocalLogin: true))
+        XCTAssertNil(SkydiveSettings.preferredModel(stored: "removed", hasKey: false, useLocalLogin: true))
+        XCTAssertNil(SkydiveSettings.preferredModel(stored: nil, hasKey: false, useLocalLogin: false))
+    }
+
     func testDelegatedJobIsBoundToOriginalIdentityAndThread() {
         let session = UUID()
         let task = SkydiveJob(
@@ -52,6 +60,7 @@ final class SkydivePanelTests: XCTestCase {
             api: API(config: .ephemeral, readOnly: true), prefs: prefs, testing: true)
         m.advisor.composer = "顾问草稿"
         let state = m.skydive
+        XCTAssertTrue(state.readyForDelegation)
         state.submit(m)
         XCTAssertNil(state.job)
         XCTAssertFalse(state.showingSettings)
@@ -82,8 +91,8 @@ final class SkydivePanelTests: XCTestCase {
         XCTAssertNil(state.job)
         XCTAssertTrue(state.draft.isEmpty)
         XCTAssertFalse(state.showingSettings)
-        XCTAssertNil(state.target)
-        XCTAssertNil(state.cardTarget)
+
+
         XCTAssertNil(state.settings.model)
         XCTAssertThrowsError(try state.settings.apiKey(m))
         state.settings.load(m)
@@ -180,6 +189,7 @@ final class SkydivePanelTests: XCTestCase {
                 let proposal = try XCTUnwrap(state.proposedJob(m, usingReply: true))
                 XCTAssertTrue(proposal.prompt.hasPrefix("goal\n\n"))
                 XCTAssertTrue(proposal.prompt.contains("原顾问参考资料"))
+                XCTAssertEqual(proposal.authority, ["goal"])
                 XCTAssertFalse(proposal.prompt.contains("\n用户补充\n"))
                 XCTAssertTrue(proposal.prompt.contains(String(decoding: V(reply).encoded, as: UTF8.self)))
                 state.draft = "Use Saturday"
@@ -188,6 +198,7 @@ final class SkydivePanelTests: XCTestCase {
                 let correction = try XCTUnwrap(state.proposedJob(m))
                 XCTAssertFalse(correction.prompt.contains("Friday"))
                 XCTAssertTrue(correction.prompt.hasSuffix("用户补充\nUse Saturday"))
+                XCTAssertEqual(correction.authority, ["goal", "Use Saturday"])
                 state.submit(m, usingReply: true)
                 XCTAssertFalse(state.showingSettings)
                 XCTAssertEqual(state.draft, "Use Saturday")
@@ -238,6 +249,27 @@ final class SkydivePanelTests: XCTestCase {
             }
         }
 
+        @MainActor func testAcceptedJobSurvivesPermissionRestartAndDeletedReceiptReleasesPanel() async throws {
+            try await withDelegation { m, state, db in
+                try state.reserve(m, id: "id", instruction: "本人授权的原任务")
+                XCTAssertTrue(try XCTUnwrap(db.load(id: "id", owner: "owner")).awaitingLaunch == true)
+                state.reset()
+                XCTAssertTrue(state.prepareDelegation(m, id: "id", thread: "thread", instruction: "云端摘要", recovering: true))
+                XCTAssertFalse(state.recoveryBlocked)
+                XCTAssertFalse(state.uncertain)
+                XCTAssertEqual(state.job?.instruction, "本人授权的原任务")
+                XCTAssertEqual(state.job?.authority, ["本人授权的原任务"])
+                state.end(m)
+                XCTAssertEqual(m.advisor.desktop.outbox.count, 1)
+                let removed: V = ["accountId": "owner", "items": .array([]), "removedConversations": ["thread"]]
+                m.advisor.desktop.applyRefresh(m, response: removed, known: ["thread"])
+                XCTAssertTrue(m.advisor.desktop.outbox.isEmpty)
+                XCTAssertTrue(state.readyForDelegation)
+                XCTAssertNil(state.job)
+                XCTAssertNil(try db.load(id: "id", owner: "owner"))
+            }
+        }
+
         @MainActor func testDelegationNeedsMatchingReceiptAndActiveAdvisorPage() async throws {
             try await withDelegation { m, state, _ in
                 XCTAssertFalse(state.prepareDelegation(m, id: "unknown", thread: "thread", instruction: "goal", recovering: false))
@@ -263,7 +295,7 @@ final class SkydivePanelTests: XCTestCase {
                 XCTAssertFalse(state.recoveryBlocked)
                 XCTAssertTrue(state.uncertain)
                 XCTAssertEqual(state.phase, .paused)
-                XCTAssertNil(state.target)
+
                 state.reset()
                 try db.save(SkydiveRecord(id: "id", owner: "owner", delegated: false, instruction: "independent"))
                 XCTAssertTrue(state.prepareDelegation(m, id: "id", thread: "thread", instruction: "original", recovering: true))
@@ -355,7 +387,7 @@ final class SkydivePanelTests: XCTestCase {
             XCTAssertEqual(state.phase, .paused)
             XCTAssertTrue(state.uncertain)
             XCTAssertTrue(engine.uncertain)
-            XCTAssertNil(state.target)
+
             state.submit(m)
             XCTAssertEqual(state.phase, .paused)
             XCTAssertTrue(try XCTUnwrap(db.load(id: "draft", owner: "")).pending)

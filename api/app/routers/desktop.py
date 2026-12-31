@@ -26,6 +26,7 @@ from app.services import conversations, desktop
 router = APIRouter(prefix="/api/advisor", tags=["advisor"], route_class=AdvisorRoute)
 Subject = Annotated[str, Depends(advisor_subject)]
 Identifier = Annotated[str, Field(pattern="^[a-zA-Z0-9_-]{1,64}$")]
+ConversationId = Annotated[str, Field(pattern=advisor._CONVERSATION_ID.pattern)]
 
 
 class Register(BaseModel):
@@ -36,6 +37,10 @@ class Register(BaseModel):
 class Native(BaseModel):
     model_config = ConfigDict(extra="forbid")
     token: SecretStr = Field(alias="desktopToken", max_length=128)
+
+
+class Restore(Native):
+    known: list[ConversationId] = Field(default_factory=list, alias="knownConversations", max_length=100)
 
 
 class Decision(Native):
@@ -90,15 +95,32 @@ def register(body: Register, request: Request, subject: Subject) -> dict:
 def receipts(subject: Subject) -> dict:
     if not settings.auth_enabled:
         raise HTTPException(401, "请先登录。")
-    return desktop.items(subject)
+    with SessionLocal() as session:
+        return desktop.items(session, subject)
+
+
+def _restore_state(subject: str, device: str, known: list[str] | None) -> dict:
+    with SessionLocal() as session:
+        if known:
+            # Items and missing ids must describe the same snapshot, even if a
+            # second device deletes a conversation in the middle of this read.
+            session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+        state = desktop.items(session, subject, device)
+        if known is not None:
+            state["removedConversations"] = conversations.removed_conversations(session, subject, known)
+        return state
 
 
 @router.post("/desktop/restore")
-async def restore(body: Native, request: Request, subject: Subject) -> dict:
+async def restore(body: Restore, request: Request, subject: Subject) -> dict:
     device = await native_device(request, subject, body.token)
-    state = await asyncio.to_thread(desktop.items, subject, device)
+    known = body.known if "known" in body.model_fields_set else None
+    state = await asyncio.to_thread(_restore_state, subject, device, known)
+    removed = set(state.get("removedConversations", []))
     visible = []
     for item in state["items"]:
+        if item["conversationId"] in removed:
+            continue
         if item["status"] == desktop.PROPOSED:
             # Active and completed handoffs are durable. Only unaccepted cards
             # require the exact interruption to still exist in the graph.

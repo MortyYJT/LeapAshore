@@ -1,6 +1,32 @@
+Warning: truncated output (original token count: 24549)
+Total output lines: 766
+
 # Measurements and notes per task
 
 Use the [current checks](../README.md#checks) to reproduce a result. These dated records preserve observations and commands for their original revisions, including obsolete launch instructions. See [tasks](../TASKS.md), [operations](deploy.md) and [decisions](../note/decisions.md). Historical deploy details are in `git show 1c07449:TASKS.md` and `git show 411cc5e:note/handoff.md`. Dates without a year refer to 2026.
+
+## Native MiniSkydive and advisor handoff (PR #144)
+
+On 2026-12-31, the Apple Silicon Mac ran [the opt-in checks](mac.md#optional-live-acceptance)
+with MiniSkydive `534249bbfd4b` and the local signed Codex CLI logged in with ChatGPT.
+These were development snapshots in [PR #144](https://github.com/MortyYJT/LeapAshore/pull/144),
+before release packaging.
+
+- The initial single-window implementation completed one independent Reference edit in
+  23.631 seconds with native readback. It also completed two advisor handoffs on a
+  disposable service. The second included a directed question and took 55.318 seconds.
+  An earlier launch with a missing visible test window failed before inference.
+- After switching to display coordinates, the initial coverage check stopped before
+  inference because another app had a floating overlay. The live test then isolated
+  the fixture process while preserving full display geometry. With `LEAP_LIVE_SAVE=1`,
+  one advisor run completed in 71.757 seconds. The model proposed the task. The test
+  invoked the native start, conversation switch, explicit question and resume handlers.
+  The real loop changed Notes, left Reference intact, saved the in-memory draft once
+  and submitted zero times. An independent Accessibility read and the original
+  conversation receipt agreed. No school site, real material or live microphone was used.
+- `make verify` passed 1,537 API tests, 504 shared and Web tests, 62 deployment simulations
+  and 433 browser checks. These are separate suites. Synthetic speech and multi-display
+  samples cover the local logic only.
 
 ## Isolated product verification (PR #140)
 
@@ -343,70 +369,7 @@ Production reproduced the retrieval counts and MRRs within 0.01. For MADS tuitio
 
 - **Estimate only.** 97 router and 155 agent calls, 548,944 input and 32,020 output tokens gave ¥1.354, or ¥1.469 with another 57,681 input tokens on the requirement path. Inputs used `cl100k_base`, outputs assumed 120 per tool call, 300 per reply and 40 per router call. Configured prices were ¥2/8 per million input/output tokens, unverified for the provider.
 - **Date and name evidence.** Twelve unsupported date or round combinations across manual and catalogue applications produced no card or write. Wrong-program, unknown or mixed-source deadline IDs and invented names were refused. Removing stated-date, same-program or name checks broke 11, one and one tests respectively. A date the applicant gave for another purpose could still qualify. Review fixed year and word-boundary errors, including “Round 2 Jan 15” being read as January 2.
-- **Exactly once.** Declines and stale cards made no change. Repeated, concurrent and post-restart confirmation of one card wrote once. Across ten races between conversations only one status change took effect per round, advancing the version by one. Removing the subject lock failed 3/3 runs. Killing a process between commit and checkpoint left a visible card, but replay wrote nothing. Fresh per-run create keys broke two tests.
-- **Account scope.** Three update tools treated a foreign application as absent, disclosed no school in replies or events and left the other account unchanged. A second account could not confirm. The dock was checked at 1440 and 390 px with the real API, graph and database behind the scripted model.
-
-[Full record](https://github.com/MortyYJT/LeapAshore/blob/8edde3a8749094fdd57ab226812325ce48a54347/docs/measurements.md#L264-L283)
-
-### Deadline reminders by email (PR #99)
-
-11-20, local PostgreSQL and an SMTP test double. Default reminders were 14/7/3/1 days before the deadline with a two-day catch-up. For 12-07, the Beijing date boundary at 11-30 16:00 UTC changed seven days left to six. The 14-day reminder applied at 14–12 days, seven at 7–5, three at 3–2 and one at 1–0. None after expiry. A two-account preview reported one email and two reminders without writes, then zero after processing.
-
-- **Races.** In eight rounds of six concurrent planners, three due reminders produced one email and three claims. Six direct claim attempts inserted one row. Six deliveries yielded one send, five “not pending” and one backend handoff. Removing the attempt condition or conflict handling broke tests. Eight two-device settings races each produced one 200 and one 409 with the stored state.
-- **Delivery failures.** A refusal kept the claim for retry. Four refusals released it for the next day. A lost response after handoff became uncertain and was not retried that day or the next. Overnight pending mail expired for replanning, overnight sending became uncertain. Failures before contact remained retryable.
-- **Unsubscribe.** Fifteen invalid tokens returned 400 without changing either account. Valid reuse was idempotent and limited to the issuing account. The token gave no session access. A GET redirected (303) without changes. Debug logs excluded token, signature, credentials and address. Plain and HTML parts included one-click unsubscribe headers, no external HTML resources and no extra header from a name containing a line break.
-- **Limits.** No real SMTP or inbox check, site-wide send cap, immediate reminder on a late addition or dark email variant. At this revision the linked page unsubscribed on load. The effect of mail scanners executing page scripts was untested.
-
-[Full record](https://github.com/MortyYJT/LeapAshore/blob/8edde3a8749094fdd57ab226812325ce48a54347/docs/measurements.md#L285-L301)
-
-### Installable app (PR #100)
-
-11-20, local production build, headless Chrome 157. The manifest had no parse or installability errors and root app ID. Both sizes (192/512) of plain and maskable icons, the shortcut icon and all three shortcuts returned 200. The mark fit the safe radius (36% versus 40%). A persistent profile fired the install offer and the button invoked it. Incognito did not. Standalone mode was simulated.
-
-- One theme-color tag kept the app's selection across hydration, changes and navigation. At 390×844 with 47/34 px simulated insets the bars were 95/90 px. Tablet and landscape insets were also inspected.
-- After a second build the first page load served the new marker. The new worker controlled the open tab 2.9 s later without a reload or waiting worker. Cache Storage stayed empty. With the server stopped, application navigation showed the new worker's 503 page. API requests failed normally. Unit tests passed successful responses and 502 through and excluded API, cross-origin, POST and non-navigation requests.
-- **#99 follow-up.** The unsubscribe page now waited for confirmation. A malformed token produced zero API requests before pressing the button and one afterwards, with settings unchanged. The privacy page named the sending service.
-- No real iPhone or Android install, Safari/Firefox behavior or phone startup measurement. iOS guidance used a Chrome user-agent override. The development walkthrough did not register the worker. Whole-document fallback could briefly omit the theme color.
-
-[Full record](https://github.com/MortyYJT/LeapAshore/blob/8edde3a8749094fdd57ab226812325ce48a54347/docs/measurements.md#L303-L320)
-
-### Transparent icons (PR #101)
-
-11-20. The tab and plain manifest icons became transparent. Maskable and Apple touch icons retained backgrounds. The stroke at 16 px grew from 1.5 to about 1.8 px. Pixel tests measured bitmap ink `#6c80a1` at 3.0:1–4.9:1 over five backgrounds and adaptive SVG ink at 11.0:1–17.4:1 over four. Headless Chrome 157 reported no installability errors and returned all icons at the expected types and sizes.
-
-Five new Web tests and a rendered sheet covered light and dark strips and masks. No real tab strip, Safari or installed desktop/mobile app was checked. Backend and walkthrough were not rerun.
-
-[Full record](https://github.com/MortyYJT/LeapAshore/blob/8edde3a8749094fdd57ab226812325ce48a54347/docs/measurements.md#L323-L331)
-
-### Own model key (PR #102)
-
-11-20, local. The provider documentation read that day listed `deepseek-flash` and `deepseek-v4-pro` at DeepSeek and `deepseek-ai/DeepSeek-V4-Flash` at SiliconFlow. DeepSeek documented `max_tokens` and required thinking disabled for named tool choice. SiliconFlow did not specify a thinking default. These are dated observations.
-
-- **Live DeepSeek.** With thinking disabled, `deepseek-flash` stopped at eight output tokens (21 total). Named structured output parsed, usage unrecorded. Model listing returned 200 with the owner's key and 401 with a dummy. A browser turn using the dummy showed `own_key_rejected`. Neither server logged it.
-- **[47 local tests](../api/tests/test_model_key.py).** A stub echoed the key and suffix in errors. Tests looked for both across responses, debug tracebacks, database rows including unpruned checkpoints, and Redis databases. They covered success, six HTTP errors, timeout, exceptions, pending cards and resume with a changed or absent key, malformed headers, signed-out access and key checks. Control markers confirmed writes were searched. An initial 401 left the key in `checkpoint_writes`. Disabling checkpoint cleanup broke eight tests and disabling log cleanup broke two. Scrubbing became turn-scoped and retained only exception class and status.
-- **Caddy 2.11.4.** A local 502 logged `Authorization` as `REDACTED` but wrote a custom `X-Model-Key` header in full. This is the reason for `Authorization: Bearer`.
-- **Limits.** At zero daily caps a normal request received 429 while an own-key request ran with all site token counters zero. A one-per-minute subject window still refused the second own-key request. The walkthrough checked masking, removal and sign-out.
-- No production own-key turn, live SiliconFlow chat, full snapshot-answer turn, non-Chromium or password-manager check, or confirmation of provider spending controls. Most dock errors used canned streams.
-
-[Full record](https://github.com/MortyYJT/LeapAshore/blob/8edde3a8749094fdd57ab226812325ce48a54347/docs/measurements.md#L333-L350)
-
-### Material merging: data, checklist and extraction tooling (PR #103)
-
-11-20 to 11-21. **No real extraction or quality score at release.** The planned readers used Claude Opus 5.5 over stored snapshots. Five synthetic pages tested scoring arithmetic only. The DeepSeek faithfulness judge did not cover material entries or notes.
-
-- **Three distinct states.** Unread (`materials: null`), page read with no items, and read with entries. Withdrawal or a block containing only rejections cleared old data. A completed personal list alone could not establish catalogue readiness.
-- **Evidence checks.** Nine allowed types, at least ten verbatim characters, counts as standalone digits or English number words, note numbers supported by the quote and a required note for `other`. Tests rejected fragments of 1,000, 2,000, 2nd or A4, invisible quotes and unsupported note numbers. Substring checks could still accept “references are required” inside a negation or attach a number to the wrong item.
-- **Import and storage.** All 282 files round-tripped byte-for-byte. A materials-only import changed only material rows and the program's snapshot hash. Both import paths made zero writes on repeat. Twelve threads submitting to one synthetic file preserved twelve blocks, with no real multi-agent concurrency test. Migration `b3d8f1a6c2e4` converted a prior ready flag into one completed legacy item and a false flag into an empty list, preserving version 1.
-- **Checklist races.** 18 PostgreSQL tests included 422 for absent versions and unlisted or manual catalogue items, 409 for stale versions or changed wording (two letters becoming three), and no version change on replay. An old tick became `ready: false, changed: true` after a requirement changed. Scripted advisor confirmations covered single, custom and all items, refusals, changed data and once-only writes.
-- **Sample frame.** All 9,035 programs on file had snapshot text. Of those, 7,551 matched the 9,748-program local catalogue. Text bytes were 14,249 median, 39,173 p90, 779,249 maximum. Over 60,000 characters the reader saw excerpts around keywords. Eleven of twelve demo programs had snapshots. `cricos-111671D` had no file.
-- **Tool estimate only.** 103 unreviewed Claude cases, 12 material cases, 271 expected calls, 693,700 input and 34,000 output tokens. Estimated ¥1.659 or ¥1.796 with all possible requirement routes. See [#106](#tool-choice-evaluation-two-live-runs-and-the-prompt-change-between-them-pr-106) for actual calls.
-- **Production.** No existing plan rows to migrate. Signed-out writes, chat and confirmation returned 401. The API served unread, with zero material rows. Counts stayed at one account, 34 clients, three applications and 9,748 programs. No signed-in production write or second review.
-
-[Full record](https://github.com/MortyYJT/LeapAshore/blob/8edde3a8749094fdd57ab226812325ce48a54347/docs/measurements.md#L352-L372)
-
-### First material extraction: the 11 demo programs (PR #105)
-
-11-21, [pilot results](../api/evals/results/materials-2026-11-21.json). **Eleven hand-picked demo programs, one stored program page each.** The twelfth had no requirement file. No fetch or paid call. Claude Opus 5.5 extracted 40 entries, zero refused, seven pages with entries and four silent. A separate Claude Fable 5.2 agent read the full texts blind to the extraction. All 40 [label](../api/evals/materials_gold.json) quotes matched. Neither labels nor entries had human review.
+- **Exactly once.** Declines and stale cards made no change. Repeated, concurrent and post-restart confirmation of one card wrote once. Across ten races between conversations on…2549 tokens truncated…1, [pilot results](../api/evals/results/materials-2026-11-21.json). **Eleven hand-picked demo programs, one stored program page each.** The twelfth had no requirement file. No fetch or paid call. Claude Opus 5.5 extracted 40 entries, zero refused, seven pages with entries and four silent. A separate Claude Fable 5.2 agent read the full texts blind to the extraction. All 40 [label](../api/evals/materials_gold.json) quotes matched. Neither labels nor entries had human review.
 
 **32 (program, type) pairs labelled, 32 extracted, 32 shared.** Counts agreed on all four pairs with a count. All four silent pages matched. These are pipeline checks on tidy English pages. The two models shared a family and brief. Shared errors, within-type omissions, notes and quote differences can escape the score. No inference about the other 9,024 programs, non-English, very long or blocked pages is supported.
 

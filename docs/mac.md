@@ -8,32 +8,33 @@ installation or a background desktop service.
 
 ## Start a task
 
-1. Open the gray flower and pointer at the right of the sidebar account row. A new task
-   starts blank. During a task the button brings its panel back.
-2. Choose **配置视觉服务**. For **ChatGPT 订阅 · Codex**, sign in with ChatGPT in the
-   [official Codex CLI](https://developers.openai.com/codex/auth/). The Mac verifies the
-   signed CLI and uses [headless execution](https://developers.openai.com/codex/noninteractive/).
-   For the OpenAI API options, enter a personal key in the panel. A signed-in user's
-   key goes to the Mac Keychain under the account and vision endpoint. A guest's key
-   lasts only for this app session. Vision and advisor credentials are separate.
-3. Grant Screen Recording and Accessibility to the installed application, then recheck
-   permissions. macOS may request a restart or a new grant for an updated ad hoc build.
-   Select one visible window. Choose viewing only to prevent any field edits or scrolling.
-4. Type the goal or use the microphone for on-device Mandarin or English dictation.
-   Microphone and speech recognition permissions are requested on first use. On-device
-   availability depends on the system and language. Check the draft and press start.
-   Any necessary images of the selected window go directly to the selected provider.
-   Remove unrelated private information from the window first.
-5. Pause, take over or end in the panel. If the foreground window, page or layout has
-   changed, review the target before continuing. A lost write receipt means the original
-   field must be checked first. After interruption use **恢复上次中断** for an independent
-   task, or open the original delegation under **模型与委派**.
+1. Click the gray flower and pointer beside the sidebar account. The small bar opens at
+   the top center of the screen. Allow the microphone and speech recognition on first
+   use. Speak a request and pause. A complete utterance is sent automatically. Use
+   **⌘D** or click the voice area to type instead, then press Return. Mandarin is the
+   default. The **…** menu also offers English. Uncertain speech can be edited. Short
+   questions and results can be spoken with the Mac's installed voices.
+2. Allow Screen Recording and Accessibility for the installed app. macOS can request a
+   restart or new permissions after an ad hoc update. Hide private content first. The
+   model receives the visible desktop across displays, excluding the bar. It can work
+   across visible windows. There is no window picker.
+3. A stored vision model is used directly. With no prior configuration, an official
+   [Codex CLI signed in with ChatGPT](https://developers.openai.com/codex/auth/) can use
+   [headless execution](https://developers.openai.com/codex/noninteractive/). The Mac
+   checks the CLI signature and login. Configure an OpenAI API key under **… → 视觉服务**
+   if needed. A signed-in user's key is stored in Keychain under that account and
+   endpoint. A guest's key lasts for the app session. A failed provider call never
+   switches the task to a different provider.
+4. Pause, take over or end from the bar. **… → 仅查看** before starting prevents changes.
+   If an action is interrupted, the next step checks the result without repeating it.
+   Use **恢复上次中断的任务** for an independent task or return to the original delegation.
 
-The Mac may locate, replace and read back a normal writable text field. The website may
-automatically save an edit. Use viewing only when changes must stay local. Handle sign-in,
-verification codes, save buttons, file selection, uploads, declarations, submission,
-signature and payment yourself. The model has no general button, key or paste operation.
-An on-screen readback does not establish that a school received or saved anything.
+The Mac can scroll, replace ordinary text and read it back. A website may automatically
+save changes while typing. If explicitly requested, the Mac can press one identified
+draft-save button after checking its effect. It then looks for visible confirmation.
+An unclear result is left for review. Handle login, verification codes, file transfer,
+declarations, signature, payment and final submission yourself. An on-screen result
+cannot establish receipt by a school.
 
 For a manual save or upload, choose **我来操作**. If signed in, select a specific
 material version in the panel. The Mac checks the byte count and SHA-256 before
@@ -43,21 +44,22 @@ a read-only check of the displayed result. A filename alone does not verify deli
 
 ## Delegate from the advisor
 
-Sign in and open **模型与委派**. Choosing **使用 ChatGPT 订阅** for the advisor allows
-read-only queries and delegation proposals. Text inference uses the local CLI and sends
+Sign in and open the advisor. With no saved advisor key or prior choice, the client
+detects an available local ChatGPT login. The advisor menu shows the active subscription
+and lets you enable or disable it. This mode supports read-only queries and proposals. Text inference uses the local CLI and sends
 the relevant conversation and retrieved information to OpenAI. The server coordinates
 the advisor's tools. It never receives the CLI login or screen images. A supported
 personal advisor key also enables proposals. Ordinary site-funded chat cannot start
 desktop work.
 
 Describe the goal in natural language. If the advisor proposes a task, review its
-instruction and choose a vision model, scope and window. Only **启动 MiniSkydive**
+instruction. Only **启动 MiniSkydive**
 on the original Mac accepts that proposal. Switching conversations or leaving the
 advisor pauses it. Select the original entry from the menu and explicitly continue.
 A clarification stays on this Mac unless you ask to forward that question. Check any
 answer before using it. If a final report fails to arrive, retry delivery from the
 panel or card. Delivery does not replay an action. The Web shows status and a brief
-result without the target window, task instructions or control buttons.
+result without the desktop image, task instructions or control buttons.
 
 ## Build and install
 
@@ -91,11 +93,14 @@ The release uses an ad hoc signature. 本版 Mac 客户端未使用 Developer ID
 
 These checks use real subscription quota. Run only with the account holder's permission.
 Build with `make mac-build`, run `bash macos/LeapAshore/Tools/prepare-form.sh` and open
-the printed application. This standalone AppKit form has two editable fields and a
-submission counter. Closing it discards the data. It is excluded from the shipped client.
-Keep the form visible and use its numeric WindowServer id below. Both checks require
-permission to capture the selected window and use Accessibility. They check the id and
-bundle identifier before making a model request.
+the printed application. This separate AppKit form has two fields and in-memory save and
+submit counters. The backgrounds cover ordinary windows on each display. Escape closes
+the form and removes the backgrounds. Keep the form visible and use its WindowServer
+id below. The checks require Screen Recording and Accessibility. They validate the QA
+window and check the desktop covering before and after each capture. A live-test
+filter preserves the full display coordinates and includes only the synthetic process
+to keep private floating utilities out of the model request. Both the filter and the
+fixture are excluded from the shipped client.
 
 ```sh
 assets="$PWD/.build/mac/LeapAshore.app/Contents/Resources"
@@ -110,7 +115,8 @@ The second check uses a disposable API, PostgreSQL, Redis, synthetic account and
 inbox. It exercises real advisor inference, a user-directed question, a conversation
 switch, explicit resume and final delivery. The test invokes the native handlers. Also
 check the released application's actual sidebar, permissions and exit separately.
-Observe both fields and the submission counter on the form itself.
+Observe both fields and both counters on the form itself. To exercise one authorized
+draft save as part of the second check, also set `LEAP_LIVE_SAVE=1`.
 
 ## Continuous integration
 

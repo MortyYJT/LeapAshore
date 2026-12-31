@@ -87,17 +87,16 @@ def _item(row: Delegation, *, native: bool = True) -> dict:
     return data
 
 
-def items(subject: str, device: str | None = None) -> dict:
+def items(session: Session, subject: str, device: str | None = None) -> dict:
     """A browser sees only registered handoffs and their receipts. Never expose launch data to it."""
-    with SessionLocal() as session:
-        account = account_id(session, subject)
-        query = select(Delegation).join(DesktopDevice).where(DesktopDevice.client_id == subject)
-        if device is not None:
-            query = query.where(Delegation.device_id == device, Delegation.status != DECLINED)
-        else:
-            query = query.where(Delegation.status.in_((WAITING, RECEIVED)))
-        rows = session.scalars(query.order_by(Delegation.updated_at.desc(), Delegation.id))
-        return {"accountId": account, "items": [_item(row, native=device is not None) for row in rows]}
+    account = account_id(session, subject)
+    query = select(Delegation).join(DesktopDevice).where(DesktopDevice.client_id == subject)
+    if device is not None:
+        query = query.where(Delegation.device_id == device, Delegation.status != DECLINED)
+    else:
+        query = query.where(Delegation.status.in_((WAITING, RECEIVED)))
+    rows = session.scalars(query.order_by(Delegation.updated_at.desc(), Delegation.id))
+    return {"accountId": account, "items": [_item(row, native=device is not None) for row in rows]}
 
 
 def _locked(session: Session, device: str, thread: str, delegation: str) -> Delegation:

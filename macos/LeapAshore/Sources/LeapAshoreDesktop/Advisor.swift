@@ -166,7 +166,7 @@ struct AdvisorScreen: View {
                         Text("顾问的能力和权限").type(14, .semibold)
                         Text("可以查看你的申请进度，按已收录的官方页面查要求。").bodyText(13)
                         Text(chat.desktop.subscription
-                             ? "通过本机订阅可查询资料、解答问题或提议委派。只有在此 Mac 确认启动后，MiniSkydive 才会操作所选窗口。"
+                             ? "本机通过 ChatGPT 订阅向 OpenAI 发送相关对话和资料，可查询、解答或提议委派。你点击启动后，MiniSkydive 才会查看桌面并操作。"
                              : "修改申请、勾选材料和调整选校组合前，会先请你确认。告诉顾问的成绩和学校会直接记入申请背景。").bodyText(13)
                         if m.signedIn {
                             Button("复查申请材料") {

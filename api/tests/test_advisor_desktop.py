@@ -467,3 +467,113 @@ def test_a_native_chat_never_sends_the_request_credentials_to_its_model(mac, mod
         error = chat(client, token, message="请避免输出 " + secret)
         assert error.status_code == 422 and secret not in error.text
     assert not model.chats
+
+
+def test_restore_only_confirms_losses_in_the_signed_in_macs_supplied_conversations(mac, login_mode):
+    client, account, token, subject = mac
+    other_token = register(client, account["id"])
+    path = "/api/advisor/conversations"
+    for name in ["removed-a", "removed-b", "not-requested"]:
+        proposal(client, token, name)
+        removed = client.delete(f"{path}/{name}", params={"accountId": account["id"]})
+        assert removed.json() == {"deleted": 1}
+    # No visible receipt for either of these does not mean the conversation was deleted.
+    _, declined = proposal(client, token, "declined")
+    assert write(client, "decline", declined).status_code == 200
+    proposal(client, other_token, "other-device")
+    put_thread(subject, "ordinary")
+    _, complete = proposal(client, token, "completed")
+    assert write(client, "start", complete).json()["started"]
+    assert write(client, "result", complete, result="本人已核对。", outcome="completed").status_code == 200
+
+    # A second account still owns a thread with the same local id.
+    stranger = new_client()
+    foreign_account = login(stranger, login_mode)["account"]
+    foreign = register(stranger, foreign_account["id"])
+    proposal(stranger, foreign, "removed-a")
+    known = ["ordinary", "other-device", "removed-b", "declined", "removed-a", "completed", "removed-b"]
+    body = {"desktopToken": token, "knownConversations": known}
+    restored = write(client, "restore", body)
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["removedConversations"] == ["removed-b", "removed-a"]
+    assert [i["conversationId"] for i in restored.json()["items"]] == ["completed"]
+    assert "removedConversations" not in client.get(BASE).json()
+    assert write(stranger, "restore", body).status_code == 403
+    assert write(stranger, "restore", {"desktopToken": foreign}, knownConversations=["removed-a"]).json()[
+        "removedConversations"] == []
+
+
+def test_restore_known_conversations_are_optional_bounded_and_cannot_escape_the_subject(mac):
+    client, account, token, subject = mac
+    body = {"desktopToken": token}
+    legacy = write(client, "restore", body)
+    assert legacy.status_code == 200 and legacy.json() == {"accountId": account["id"], "items": []}
+    for ids in [[], [f"gone-{i}" for i in range(100)]]:
+        response = write(client, "restore", body, knownConversations=ids)
+        assert response.status_code == 200, response.text
+        assert response.json()["removedConversations"] == ids
+    for invalid in [[subject + ":one"], ["a" * 41], [""], ["x\n"], [42], ["x"] * 101, "one"]:
+        response = write(client, "restore", body, knownConversations=invalid)
+        assert response.status_code == 422 and token not in response.text and subject not in response.text
+
+
+def test_a_waiting_result_alone_protects_the_thread_across_devices_and_bulk_delete(mac):
+    from app.services.conversations import THREAD_TABLES
+
+    client, account, token, subject = mac
+    other = register(client, account["id"])
+    _, pending = proposal(client, other, "detached")
+    assert write(client, "start", pending).json()["started"]
+    kept = put_thread(subject, "keep-as-well")
+    # Model a service interruption where the separate graph store lost its rows.
+    with SessionLocal.begin() as session:
+        for table in THREAD_TABLES:
+            session.execute(text(f"DELETE FROM {table} WHERE thread_id = :id"), {"id": subject + ":detached"})
+    for route in ["/api/advisor/conversations/detached", "/api/advisor/conversations"]:
+        response = client.delete(route, params={"accountId": account["id"]})
+        assert response.status_code == 409 and response.json()["detail"]["code"] == "desktop_result_pending"
+    body = {"desktopToken": token, "knownConversations": ["detached", "keep-as-well", "gone"]}
+    state = write(client, "restore", body)
+    assert state.status_code == 200, state.text
+    assert state.json()["removedConversations"] == ["gone"] and state.json()["items"] == []
+    with SessionLocal() as session:
+        assert kept in threads_of(session, subject)
+    assert restore(client, other)[0]["status"] == "awaiting_result"
+
+
+def test_explicit_account_deletion_cleans_all_its_handoffs_questions_and_checkpoints(mac, login_mode):
+    from app.models.desktop import DesktopDelegation, DesktopDevice, DesktopQuestion
+
+    client, account, token, subject = mac
+    other = register(client, account["id"])
+    _, pending = proposal(client, token, "same-id")
+    assert write(client, "start", pending).json()["started"]
+    question = write(client, "ask", pending, question="还需哪些信息？", messageId="ask-1",
+                     userDirected=True, desktopModel="codex").json()
+    answer = write(client, "model", {"desktopToken": token}, conversationId="same-id", requestId=question["requestId"],
+                   reply='{"content":"请由本人确认。"}')
+    assert answer.status_code == 200
+    _, proposed = proposal(client, other, "not-started")
+    _, done = proposal(client, other, "done")
+    assert write(client, "start", done).json()["started"]
+    assert write(client, "result", done, outcome="failed", result="缺少输入。").status_code == 200
+    stranger = new_client()
+    foreign_account = login(stranger, login_mode)["account"]
+    foreign = register(stranger, foreign_account["id"])
+    _, untouched = proposal(stranger, foreign, "same-id")
+    ids = [item["delegationId"] for item in (pending, proposed, done)]
+    key = (pending["delegationId"], "ask-1")
+    wrong = client.request("DELETE", "/api/auth/account", json={"email": foreign_account["email"]})
+    assert wrong.status_code == 422
+    with SessionLocal() as session:
+        assert session.get(DesktopQuestion, key).answer == "请由本人确认。"
+        assert len(threads_of(session, subject)) == 3
+    deleted = client.request("DELETE", "/api/auth/account", json={"email": account["email"]})
+    assert deleted.status_code == 200 and deleted.json()["deleted"]
+    with SessionLocal() as session:
+        assert not threads_of(session, subject)
+        assert session.scalar(select(DesktopDevice.id).where(DesktopDevice.client_id == subject)) is None
+        assert not session.scalars(select(DesktopDelegation.id).where(DesktopDelegation.id.in_(ids))).all()
+        assert session.get(DesktopQuestion, key) is None
+    assert write(client, "restore", {"desktopToken": token}).status_code == 401
+    assert write(stranger, "start", untouched).json()["started"]

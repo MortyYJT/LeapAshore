@@ -29,17 +29,24 @@ enum SkydiveModel: String, CaseIterable {
         return "vision:openai:\(address):account:\(accountID)"
     }
 
+    /// The signed CLI owns the user's local subscription login. No API key is
+    /// discovered from the environment, and a saved API choice is never replaced.
+    static func preferredModel(stored: String?, hasKey: Bool, useLocalLogin: Bool) -> SkydiveModel? {
+        if let stored {
+            guard let model = SkydiveModel(rawValue: stored), model == .codex || hasKey else { return nil }
+            return model
+        }
+        return !hasKey && useLocalLogin ? .codex : nil
+    }
+
     func load(_ m: Workspace) {
         guard session != m.sessionID else { return }
         reset()
         session = m.sessionID
-        guard let slot = Self.keySlot(accountID: m.account.id.s) else { return }
-        savedAPI = m.prefs.bool(forKey: slot + ".configured")
-        if let value = m.prefs.string(forKey: slot + ".model"),
-            let stored = SkydiveModel(rawValue: value), stored == .codex || savedAPI
-        {
-            model = stored
-        }
+        let slot = Self.keySlot(accountID: m.account.id.s)
+        let stored = slot.flatMap { m.prefs.string(forKey: $0 + ".model") }
+        savedAPI = slot.map { m.prefs.bool(forKey: $0 + ".configured") } ?? false
+        model = Self.preferredModel(stored: stored, hasKey: savedAPI, useLocalLogin: !m.testing)
     }
 
     func save(_ m: Workspace, selection: SkydiveModel, key: String) throws {
@@ -87,7 +94,7 @@ enum SkydiveModel: String, CaseIterable {
     func remove(_ m: Workspace) throws {
         guard session == m.sessionID else { throw Problem("账号已切换。") }
         if let slot = Self.keySlot(accountID: m.account.id.s) {
-            if model != .codex { m.prefs.removeObject(forKey: slot + ".model") }
+            if model != .codex { m.prefs.set("removed", forKey: slot + ".model") }
             guard KeyStore.remove(slot) else {
                 if model != .codex { model = nil }
                 throw Problem("未能删除钥匙串中的视觉密钥。请解锁钥匙串并重试。")
@@ -133,7 +140,7 @@ struct SkydiveSettingsView: View {
                 }
             }.disabled(checking != nil)
             if selection == .codex {
-                Text("本机已登录的 Codex CLI 会将所选窗口画面和必要任务文字发往 OpenAI，使用你的 ChatGPT 订阅额度。")
+                Text("本机已登录的 Codex CLI 会将整个可见桌面的画面和必要任务文字发往 OpenAI，使用你的 ChatGPT 订阅额度。")
                     .bodyText(13)
                 HStack(spacing: 9) {
                     Button("检查 Codex 登录") { check(use: false) }
@@ -142,7 +149,7 @@ struct SkydiveSettingsView: View {
                     if verified { Text("本机已登录").type(12, .regular, .sub) }
                 }
             } else {
-                Text("所选窗口画面和必要任务文字会由本机直发 api.openai.com，费用由个人 API 账号承担。")
+                Text("整个可见桌面的画面和必要任务文字会由本机直发 api.openai.com，费用由个人 API 账号承担。")
                     .bodyText(13)
                 SecureField(settings.savedAPI ? "留空使用已保存的 API 密钥" : "OpenAI API 密钥", text: $secret)
                     .field(35).accessibilityLabel("OpenAI 视觉 API 密钥")
@@ -164,7 +171,7 @@ struct SkydiveSettingsView: View {
                 }
                 Spacer(minLength: 4)
                 Button("取消") { dismiss() }.buttonStyle(Tap(.secondary)).keyboardShortcut(.cancelAction)
-                Button(selection == .codex ? "确认使用订阅" : "保存并选用") {
+                Button("保存") {
                     if selection == .codex { check(use: true) } else { save() }
                 }.buttonStyle(Tap(.primary)).disabled(
                     checking != nil || (selection != .codex && !settings.savedAPI && secret.trim.isEmpty))

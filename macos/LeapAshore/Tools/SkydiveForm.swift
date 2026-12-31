@@ -1,10 +1,47 @@
 // Standalone manual QA window. Never linked into LeapAshore. No network or persistent data.
 import AppKit
 
-@MainActor final class DraftForm: NSObject, NSApplicationDelegate {
-    private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 710, height: 440),
-                                  styleMask: [.titled, .closable, .miniaturizable],
-                                  backing: .buffered, defer: false)
+private final class DraftWindow: NSWindow {
+    // Handle Escape in this window only, including while a text field is editing.
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, event.keyCode == 53,
+           event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty {
+            performClose(nil)
+            return
+        }
+        super.sendEvent(event)
+    }
+}
+
+private final class Backdrop: NSWindow {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+
+    init(_ screen: NSScreen) {
+        super.init(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        title = "LeapAshore QA · Background"
+        level = .normal
+        isReleasedWhenClosed = false
+        isRestorable = false
+        isOpaque = true
+        hasShadow = false
+        isMovable = false
+        collectionBehavior = [.ignoresCycle]
+        backgroundColor = NSColor(srgbRed: 0.91, green: 0.94, blue: 0.97, alpha: 1)
+        setFrame(screen.frame, display: false)
+        let notice = NSTextField(labelWithString: "LeapAshore 本机验收中   ·   按 Esc 或关闭表单退出")
+        notice.font = .systemFont(ofSize: 15, weight: .medium)
+        notice.textColor = NSColor(srgbRed: 0.22, green: 0.28, blue: 0.36, alpha: 1)
+        notice.alignment = .center
+        notice.frame = NSRect(x: 0, y: screen.visibleFrame.maxY - screen.frame.minY - 62,
+                              width: screen.frame.width, height: 24)
+        contentView?.addSubview(notice)
+    }
+}
+
+@MainActor final class DraftForm: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    private let window = DraftWindow(contentRect: NSRect(x: 0, y: 0, width: 710, height: 440),
+                                     styleMask: [.titled, .closable], backing: .buffered, defer: false)
+    private var backdrops = [Backdrop]()
     private let reference = NSTextField()
     private let notes = NSTextField()
     private let status = NSTextField(labelWithString: "Nothing saved")
@@ -13,6 +50,7 @@ import AppKit
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         window.title = "LeapAshore QA · Local draft"
+        window.delegate = self
         window.isReleasedWhenClosed = false
         window.isRestorable = false
         let host = window.contentView!
@@ -34,6 +72,7 @@ import AppKit
             host.addSubview(field)
         }
         let save = NSButton(title: "Save draft", target: self, action: #selector(saveTouched))
+        save.setAccessibilityLabel("Save draft")
         save.frame = NSRect(x: 388, y: 48, width: 136, height: 36)
         host.addSubview(save)
         let submit = NSButton(title: "Submit", target: self, action: #selector(submitTouched))
@@ -49,6 +88,25 @@ import AppKit
             window.setFrameTopLeftPoint(NSPoint(x: frame.minX + 76, y: frame.maxY - 115))
         }
         window.makeKeyAndOrderFront(nil)
+        coverDisplays()
+    }
+    private func coverDisplays() {
+        let previous = backdrops
+        backdrops = NSScreen.screens.map(Backdrop.init)
+        for backdrop in backdrops { backdrop.order(.below, relativeTo: window.windowNumber) }
+        for backdrop in previous { backdrop.close() }
+    }
+    func applicationDidChangeScreenParameters(_ notification: Notification) {
+        if window.isVisible { coverDisplays() }
+    }
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if window.isVisible {
+            for backdrop in backdrops { backdrop.order(.below, relativeTo: window.windowNumber) }
+        }
+    }
+    func windowWillClose(_ notification: Notification) {
+        for backdrop in backdrops { backdrop.close() }
+        backdrops.removeAll()
     }
     @objc private func submitTouched() {
         submits += 1

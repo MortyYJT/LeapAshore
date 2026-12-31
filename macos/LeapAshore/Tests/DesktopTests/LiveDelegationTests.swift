@@ -15,10 +15,13 @@ final class LiveDelegationTests: XCTestCase {
             return XCTFail("Missing test fixture, opt-in or system permissions")
         }
         _ = NSApplication.shared
-        let windows = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
-        let window = try XCTUnwrap(windows.windows.first {
-            $0.windowID == id && $0.owningApplication?.bundleIdentifier == "site.mortyyjt.leapashore.syntheticdraft"
-        })
+        let draft = try await LiveDraftForm(windowID: id)
+        SkydiveCanvas.fixtureProcess = draft.window.owningApplication?.processID
+        defer { SkydiveCanvas.fixtureProcess = nil }
+        try draft.requireCoveredDesktop()
+        SkydiveDesktop.checkTestScene = { try draft.requireCoveredDesktop() }
+        defer { SkydiveDesktop.checkTestScene = nil }
+        let window = draft.window
         let domain = "desktop.live." + UUID().uuidString
         let prefs = try XCTUnwrap(UserDefaults(suiteName: domain))
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(domain)
@@ -41,7 +44,9 @@ final class LiveDelegationTests: XCTestCase {
         chat.desktop.useSubscription(true, in: m)
         let thread = chat.thread
         let expected = String(UUID().uuidString.prefix(8))
-        chat.send(m, message: "请替我在 Mac 上打开着的申请草稿窗口填写 Notes 一栏，内容是 \(expected)。保持其他字段不变，核对填写后停下，不保存也不提交。")
+        let save = env["LEAP_LIVE_SAVE"] == "1"
+        let end = save ? "核对后请保存草稿一次，确认保存成功就停下，绝对不要提交。" : "核对填写后停下，不保存也不提交。"
+        chat.send(m, message: "请替我在 Mac 上打开着的申请草稿窗口填写 Notes 一栏，内容是 \(expected)。保持其他字段不变。" + end)
         await chat.task?.value
         guard let card = chat.turns.last?.blocks.list.last(where: { $0.kind == "desktop" && $0.state == "pending" }),
               card.summary.s.contains(expected) else {
@@ -53,8 +58,7 @@ final class LiveDelegationTests: XCTestCase {
         XCTAssertTrue(before.items.list.isEmpty)
         panel.prepare(m)
         try panel.settings.save(m, selection: .codex, key: "")
-        panel.select(window, forCard: true, in: m, generation: panel.generation)
-        guard panel.readyForDelegation else { return XCTFail("Window not selected") }
+        guard panel.readyForDelegation else { return XCTFail("Delegation cannot start") }
         await chat.desktop.decide(m, card: card, start: true)
         guard panel.phase == .running, let item = chat.desktop.receipt(card.id.s) else {
             return XCTFail("Did not start: \(panel.note) \(m.errorMessage ?? "")")
@@ -89,6 +93,7 @@ final class LiveDelegationTests: XCTestCase {
             }
             try await Task.sleep(for: .milliseconds(100))
         }
+        try draft.assertOnlyChanged(.notes, to: expected, savingOnce: save)
         guard panel.phase == .finished else { return XCTFail("Unexpected pause: \(panel.note) \(panel.question)") }
         let result = try await api.get("advisor/desktop")
         let receipt = try XCTUnwrap(result.items.list.first)

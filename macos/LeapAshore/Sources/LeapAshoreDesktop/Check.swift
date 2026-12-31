@@ -107,13 +107,26 @@ extension View {
             "launcher is aligned to account row at bottom right")
         try await press("launch-miniskydive")
         try check(model.skydive.visible && !model.skydive.busy && model.skydive.draft.isEmpty
-            && model.skydive.target == nil && model.modal == nil, "independent panel starts blank")
+            && !model.skydive.speech.active && !model.skydive.showingSettings && model.modal == nil,
+            "offline independent panel starts blank without opening settings or microphone")
         guard let panel = NSApp.windows.compactMap({ $0 as? SkydivePanelWindow }).first(where: \.isVisible),
             let content = panel.contentView
         else { throw Problem("MiniSkydive did not open") }
         try render(content, "miniskydive")
+        let initialFrame = panel.frame
+        try check((420...490).contains(initialFrame.width) && (60...90).contains(initialFrame.height)
+            && panel.styleMask.contains(.nonactivatingPanel) && !panel.styleMask.contains(.titled)
+            && !panel.isOpaque && panel.level == .floating, "compact borderless floating input")
+        if let screen = NSApp.mainWindow?.screen ?? NSScreen.main ?? NSScreen.screens.first {
+            let ceiling = min(screen.visibleFrame.maxY, screen.frame.maxY - screen.safeAreaInsets.top)
+            try check(abs(initialFrame.midX + 12000 - screen.frame.midX) <= 1
+                && (8...14).contains(ceiling - initialFrame.maxY), "panel is centered below the menu bar and notch")
+        }
         try check(find("skydive-input", in: content) != nil && find("skydive-mic", in: content) != nil
             && find("skydive-send", in: content) != nil, "panel has text, voice and explicit start")
+        try check(find("skydive-more", in: content) != nil && find("skydive-close", in: content) != nil
+            && find("skydive-scope", in: content) == nil && find("skydive-select-window", in: content) == nil
+            && find("skydive-settings", in: content) == nil, "no up-front model, scope or window selection")
         try click("skydive-input", in: content, window: panel)
         let focusLimit = ContinuousClock.now + .seconds(2)
         while model.skydive.editor == nil && ContinuousClock.now < focusLimit { await Task.yield() }
@@ -123,11 +136,35 @@ extension View {
         while model.skydive.draft.isEmpty && ContinuousClock.now < draftLimit { await Task.yield() }
         try check(model.skydive.draft == "independent unsent text" && model.advisor.composer.isEmpty,
             "typing in MiniSkydive changes only the independent draft")
+        try render(content, "miniskydive-typing")
         try await press("launch-miniskydive")
         try check(panel.isVisible && model.skydive.draft == "independent unsent text" && !model.skydive.busy,
             "second press locates the same idle panel")
-        panel.close()
+        model.skydive.draft = "First line\nSecond line\nThird line"
+        let expansionLimit = ContinuousClock.now + .seconds(2)
+        while panel.frame.height <= initialFrame.height && ContinuousClock.now < expansionLimit { await Task.yield() }
+        try check(panel.frame.height > initialFrame.height && panel.frame.maxY == initialFrame.maxY,
+            "a multiline draft expands downward without moving the panel's top edge")
+        try click("skydive-close", in: content, window: panel)
+        let closingLimit = ContinuousClock.now + .seconds(2)
+        while model.skydive.visible && ContinuousClock.now < closingLimit { await Task.yield() }
         try check(!model.skydive.visible && model.skydive.draft.isEmpty, "close clears idle task")
+        let proposal: V = ["id": "local-check", "state": "pending", "kind": "desktop",
+            "summary": "核对草稿中的两项信息，完成后告诉我结果。"]
+        let card = NSHostingView(rootView: AdvisorDesktopCard(m: model, card: proposal, last: true)
+            .padding(12).frame(width: 450, height: 145))
+        let fixture = NSWindow(contentRect: NSRect(x: -12000, y: 0, width: 450, height: 145),
+            styleMask: [.borderless], backing: .buffered, defer: false)
+        fixture.isReleasedWhenClosed = false
+        fixture.contentView = card
+        fixture.orderBack(nil)
+        let cardLimit = ContinuousClock.now + .seconds(2)
+        while find("advisor-start-desktop", in: card) == nil && ContinuousClock.now < cardLimit { await Task.yield() }
+        try render(card, "miniskydive-proposal")
+        try check(find("advisor-start-desktop", in: card) != nil && find("skydive-settings", in: card) == nil
+            && find("advisor-skydive-scope", in: card) == nil && find("skydive-select-window", in: card) == nil,
+            "advisor proposal exposes a single direct start without setup controls")
+        fixture.close()
         try await press("start-schools")
         try check(model.route == .schools, "browse before login")
         model.back()

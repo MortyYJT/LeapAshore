@@ -10,6 +10,8 @@ struct SkydiveFrame {
     let bounds: CGRect
     let at: ContinuousClock.Instant
     let layout: [UInt8]
+    var surfaces = [SkydiveSurface]()
+    var priorSurfaces: [SkydiveSurface]?
 
     /// Reject changed text, scrolling and navigation while a remote decision was in flight.
     /// A blinking insertion point can affect a few samples without changing the field.
@@ -38,8 +40,7 @@ struct SkydiveFrame {
     }
 }
 
-/// A selected WindowServer window and its corresponding foreground Accessibility window.
-/// Only direct accessibility operations are used. There is no global click, key or paste fallback.
+/// The application under one model-selected desktop point. The user need not activate it first.
 @MainActor final class SkydiveTarget {
     let windowID: CGWindowID
     let pid: pid_t
@@ -49,16 +50,17 @@ struct SkydiveFrame {
     private var bound: AXUIElement?
     private var selected: AXUIElement?
     private var originalValue: String?
+    private var edits: [(field: AXUIElement, value: Data)] = []
     private var boundPage: [String]?
     private let ephemeral = UUID().uuidString
     private var stopped = false
-    private let changed = Problem("目标窗口、位置或焦点已变化，已暂停。请检查并重新选择窗口。")
+    private let changed = Problem("目标内容或位置有变化，已暂停。")
     private let restricted = Problem("只能自动填写普通可编辑文本框。这一步请由本人操作。")
 
     init(_ window: SCWindow) throws {
         guard window.windowLayer == 0, window.isOnScreen, let pid = window.owningApplication?.processID,
             pid > 0, pid != getpid(), let process = NSRunningApplication(processIdentifier: pid)
-        else { throw Problem("请选择一个可见的外部应用窗口。") }
+        else { throw Problem("这里暂时无法操作。") }
         self.window = window
         self.windowID = window.windowID
         self.pid = pid
@@ -71,6 +73,7 @@ struct SkydiveFrame {
         stopped = true
         selected = nil
         originalValue = nil
+        edits.removeAll()
         bound = nil
     }
 
@@ -111,7 +114,7 @@ struct SkydiveFrame {
             throw Problem("请在系统设置中允许鱼跃彼岸使用屏幕录制和辅助功能。")
         }
         guard !app.isTerminated, !app.isHidden, app.isActive else {
-            throw Problem("请先将所选窗口切到前台，再点浮窗中的“确认继续”。")
+            throw Problem("目标应用已经切换。")
         }
         if let focused = try focusedElement(),
            try checked(focused, kAXSubroleAttribute) as? String == kAXSecureTextFieldSubrole ||
@@ -156,43 +159,18 @@ struct SkydiveFrame {
             try Task.checkCancellation()
             try await Task.sleep(for: .milliseconds(30))
         }
+        // A visible window may be behind another window of the same application.
+        if let front = element(ax, kAXFocusedWindowAttribute), axBounds(front) != window.frame,
+           let all = attribute(ax, kAXWindowsAttribute) as? [AXUIElement] {
+            let matches = all.filter { axBounds($0) == window.frame }
+            if matches.count == 1 {
+                AXUIElementPerformAction(matches[0], kAXRaiseAction as CFString)
+            }
+        }
         _ = try bounds()
     }
 
-    func capture() async throws -> SkydiveFrame {
-        let box = try bounds()
-        let filter = SCContentFilter(desktopIndependentWindow: window)
-        let config = SCStreamConfiguration()
-        let scale = min(CGFloat(filter.pointPixelScale), 1600 / max(box.width, box.height))
-        config.width = max(1, Int((box.width * scale).rounded()))
-        config.height = max(1, Int((box.height * scale).rounded()))
-        config.showsCursor = false
-        config.capturesAudio = false
-        config.ignoreShadowsSingleWindow = true
-        config.scalesToFit = true
-        if #available(macOS 14.2, *) { config.includeChildWindows = false }
-        let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
-        try Task.checkCancellation()
-        guard try bounds() == box,
-              abs(CGFloat(image.width) / CGFloat(image.height) - box.width / box.height) < 0.03,
-              let data = NSBitmapImageRep(cgImage: image).representation(using: .jpeg, properties: [.compressionFactor: 0.86]),
-              data.count <= 5_000_000, let layout = SkydiveFrame.sample(image) else { throw changed }
-        return SkydiveFrame(jpeg: data, width: image.width, height: image.height, bounds: box, at: .now, layout: layout)
-    }
-
-    func validate(_ frame: SkydiveFrame) throws {
-        guard frame.at.duration(to: .now) < .seconds(100), try bounds() == frame.bounds else { throw changed }
-    }
-    func verifyCurrentView(_ frame: SkydiveFrame) async throws {
-        try validate(frame)
-        let current = try await capture()
-        guard current.width == frame.width, current.height == frame.height,
-              SkydiveFrame.matches(frame.layout, current.layout) else {
-            throw Problem("等待模型时窗口内容已变化，未使用旧坐标。请核实目标后继续。")
-        }
-    }
-
-    /// Do not press the target. Resolve the visible point to a text control in the selected AX window.
+    /// No generic click. Only set focus on an actual editable field.
     func focus(at point: CGPoint) throws {
         let box = try bounds()
         var item: AXUIElement?
@@ -217,10 +195,15 @@ struct SkydiveFrame {
         var owner: pid_t = 0
         let role = attribute(field, kAXRoleAttribute) as? String
         let subrole = try checked(field, kAXSubroleAttribute) as? String
+        let inputType = (try checked(field, "AXDOMInputType") as? String)?.lowercased()
+        let contentType = try checked(field, "AXTextContentType") as? String
         guard let bound, let parent = element(field, kAXWindowAttribute), CFEqual(parent, bound),
               AXUIElementGetPid(field, &owner) == .success, owner == pid,
               role == kAXTextFieldRole || role == kAXTextAreaRole,
               subrole == nil || subrole == kAXUnknownSubrole || subrole == "AXTextEntryArea",
+              !["password", "file", "hidden", "submit", "button", "image", "reset"].contains(inputType ?? ""),
+              !["password", "newPassword", "oneTimeCode", "creditCardNumber", "creditCardSecurityCode"]
+                  .contains(contentType ?? ""),
               try checked(field, "AXProtectedContent") as? Bool != true,
               attribute(field, kAXEnabledAttribute) as? Bool == true,
               AXUIElementIsAttributeSettable(field, kAXValueAttribute as CFString, &writable) == .success,
@@ -263,12 +246,28 @@ struct SkydiveFrame {
         let parts = [scope, role, NSStringFromRect(rect)] + boundPage + control
         return Data(SHA256.hash(data: try JSONEncoder().encode(parts)))
     }
+    var selectionCenter: CGPoint? {
+        guard let selected, let rect = axBounds(selected) else { return nil }
+        return CGPoint(x: rect.midX, y: rect.midY)
+    }
     func prepareFill() throws -> AXUIElement {
         _ = try bounds()
         guard let selected, isFocused(selected), let originalValue else { throw changed }
         try requireField(selected)
-        guard try value(of: selected) == originalValue else { throw changed }
+        guard try value(of: selected) == originalValue,
+              !edits.contains(where: { CFEqual($0.field, selected) }) else { throw changed }
         return selected
+    }
+    /// A thumbnail check cannot detect a single changed character. Re-read every live
+    /// control before reporting completion, even when the model judged the screenshot OK.
+    func verifyChanges() throws {
+        for edit in edits {
+            try requireField(edit.field)
+            let value = try value(of: edit.field)
+            guard Data(SHA256.hash(data: Data(value.utf8))) == edit.value else {
+                throw Problem("刚才填写的内容已有变化，请核实后继续。未覆盖你的修改。")
+            }
+        }
     }
     func fill(_ text: String, in field: AXUIElement) throws -> String {
         guard CFEqual(try prepareFill(), field) else { throw changed }
@@ -279,14 +278,45 @@ struct SkydiveFrame {
         }
         _ = try bounds()
         guard isFocused(field) else { throw changed }
-        return try value(of: field)
+        let readback = try value(of: field)
+        if readback == text { edits.append((field, Data(SHA256.hash(data: Data(text.utf8))))) }
+        return readback
     }
-    func scroll(_ pixels: Int) throws {
+    /// Only used after the independent save-only decision. Resolve the exact named
+    /// non-default button again immediately before dispatch. No coordinate click or Return.
+    func draftButton(at point: CGPoint, label: String) throws -> AXUIElement {
+        let box = try bounds()
+        let denied = Problem("无法确认这是单独保存草稿的按钮。请本人操作。")
+        var item: AXUIElement?
+        guard let bound, box.contains(point),
+              AXUIElementCopyElementAtPosition(ax, Float(point.x), Float(point.y), &item) == .success,
+              let button = item, axBounds(button)?.contains(point) == true,
+              attribute(button, kAXRoleAttribute) as? String == kAXButtonRole,
+              attribute(button, kAXEnabledAttribute) as? Bool == true,
+              let parent = element(button, kAXWindowAttribute), CFEqual(parent, bound),
+              (try checked(button, "AXDOMInputType") as? String)?.lowercased() != "submit" else { throw denied }
+        let title = (attribute(button, kAXTitleAttribute) as? String)?.trim ?? ""
+        let description = (attribute(button, kAXDescriptionAttribute) as? String)?.trim ?? ""
+        guard !label.trim.isEmpty, label.trim == (title.isEmpty ? description : title) else { throw denied }
+        for attribute in [kAXDefaultButtonAttribute, kAXCancelButtonAttribute] {
+            if let disallowed = element(bound, attribute), CFEqual(disallowed, button) { throw denied }
+        }
+        return button
+    }
+
+    func saveDraft(_ button: AXUIElement, at point: CGPoint, label: String) throws {
+        guard CFEqual(try draftButton(at: point, label: label), button),
+              AXUIElementPerformAction(button, kAXPressAction as CFString) == .success else {
+            throw Problem("保存结果仍待核实。")
+        }
+    }
+
+    func scroll(_ pixels: Int, at point: CGPoint) throws {
         let box = try bounds()
         selected = nil
         originalValue = nil
         var item: AXUIElement?
-        guard AXUIElementCopyElementAtPosition(ax, Float(box.midX), Float(box.midY), &item) == .success else {
+        guard box.contains(point), AXUIElementCopyElementAtPosition(ax, Float(point.x), Float(point.y), &item) == .success else {
             throw changed
         }
         for _ in 0..<12 {

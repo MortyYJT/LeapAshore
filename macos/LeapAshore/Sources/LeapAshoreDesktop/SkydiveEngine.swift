@@ -1,8 +1,42 @@
 import Foundation
-import ScreenCaptureKit
+import AppKit
 
 enum SkydiveEvent: Equatable {
-    case progress(String), question(String), paused(String), failed(String), completed(String, report: String)
+    case progress(String), configure(String), question(String), paused(String), failed(String), completed(String, report: String)
+}
+
+/// Optional, separate summary from the review pass. The local narrative and the
+/// transcription never become an advisor receipt. Drop structured values and links.
+enum SkydiveFinding {
+    static func summary(_ text: String) -> String {
+        let line = text.trim
+        guard (2...60).contains(line.unicodeScalars.count),
+              line.unicodeScalars.allSatisfy({ (0x4E00...0x9FFF).contains($0.value) ||
+                  "，。、“”（）".unicodeScalars.contains($0) }) else { return "" }
+        return line
+    }
+}
+
+/// This in-process witness survives a pause even if the journal file disappears.
+struct SkydivePendingWrite {
+    let owner: String
+    let taskID: String
+    let actionID: String
+
+    init?(_ item: SkydiveRecord) {
+        guard item.pending, let action = item.actionID else { return nil }
+        owner = item.owner
+        taskID = item.id
+        actionID = action
+    }
+
+    func requireRecord(_ record: SkydiveRecord?, task: String, owner: String) throws {
+        guard task == taskID && owner == self.owner else { return }
+        guard let record, record.pending, record.owner == owner,
+              record.id == task, record.actionID == actionID else {
+            throw Problem("上一步操作的本机记录已变化，请本人核实。不会重新填写。")
+        }
+    }
 }
 
 @MainActor final class SkydiveEngine {
@@ -21,8 +55,26 @@ enum SkydiveEvent: Equatable {
     private var live: SkydiveRun?
     private var work: Task<Void, Never>?
     private var recovering: (String, String)?
-    private var outstanding = false
-    var uncertain: Bool { (live?.record.pending ?? outstanding) || recovering != nil }
+    private var outstanding: SkydivePendingWrite?
+    private(set) var recoveredInstructions = [String]()
+    private(set) var recoveredUnstarted = false
+    var isolatedJournal: Bool { dataFolder != nil }
+
+    func reserve(taskID: String, owner: String, instruction: String, observeOnly: Bool) throws {
+        let db = try SkydiveJournal(folder: dataFolder)
+        try db.acquireControl()
+        if let old = try db.load(id: taskID, owner: owner) {
+            guard old.delegated, old.awaitingLaunch == true, old.instruction == instruction,
+                  old.observeOnly == observeOnly else { throw Problem("请回到原任务核对进度。") }
+            return
+        }
+        var record = SkydiveRecord(id: taskID, owner: owner, delegated: true, instruction: instruction,
+                                   observeOnly: observeOnly)
+        record.awaitingLaunch = true
+        record.authorizedInstructions = [instruction]
+        try db.save(record)
+    }
+    var uncertain: Bool { (live?.record.pending ?? (outstanding != nil)) || recovering != nil }
 
     func recovery(owner: String) throws -> (taskID: String, instruction: String, uncertain: Bool)? {
         guard let item = try SkydiveJournal(folder: dataFolder).latest(owner: owner) else { return nil }
@@ -41,18 +93,20 @@ enum SkydiveEvent: Equatable {
               item.owner == owner, item.id == taskID, item.delegated == delegated else {
             throw Problem("未找到原机执行记录。请本人核实，不能根据摘要重做。")
         }
-        recovering = (item.id, item.owner)
-        outstanding = item.pending
+        recoveredInstructions = item.authorizedInstructions ?? []
+        recoveredUnstarted = item.awaitingLaunch == true && !item.pending && item.actionID == nil
+        recovering = recoveredUnstarted ? nil : (item.id, item.owner)
+        outstanding = SkydivePendingWrite(item)
         return item.instruction
     }
     func discardRecovery(taskID: String, owner: String) throws {
         try SkydiveJournal(folder: dataFolder).remove(id: taskID, owner: owner)
         if recovering?.0 == taskID, recovering?.1 == owner { recovering = nil }
-        if live == nil { outstanding = false }
+        if outstanding?.owner == owner && outstanding?.taskID == taskID { outstanding = nil }
     }
     func stop() {
         if let live {
-            outstanding = live.record.pending
+            outstanding = SkydivePendingWrite(live.record)
             live.stop()
         }
         live = nil
@@ -60,8 +114,8 @@ enum SkydiveEvent: Equatable {
         work = nil
     }
     func start(
-        taskID: String, owner: String, delegated: Bool = false, window: SCWindow, model: String, apiKey: String,
-        instruction: String, observeOnly: Bool = false, reviewHandoff: Bool = false,
+        taskID: String, owner: String, delegated: Bool = false, model: String, apiKey: String,
+        instruction: String, authorizedInstructions: [String] = [], observeOnly: Bool = false, reviewHandoff: Bool = false, verifyFirst: Bool = false,
         authorized: @escaping @MainActor () -> Bool,
         receive: @escaping @MainActor (SkydiveEvent) -> Void
     ) throws {
@@ -73,20 +127,23 @@ enum SkydiveEvent: Equatable {
         let journal = try SkydiveJournal(folder: dataFolder)
         try journal.acquireControl()
         let old = try journal.load(id: taskID, owner: owner)
-        let recoveringHere = recovering?.0 == taskID && recovering?.1 == owner
+        try outstanding?.requireRecord(old, task: taskID, owner: owner)
+        let recoveringHere = verifyFirst || (recovering?.0 == taskID && recovering?.1 == owner)
         if recoveringHere && old == nil { throw Problem("原机记录已丢失，不能自动重做。") }
         var item = old ?? SkydiveRecord(id: taskID, owner: owner, delegated: delegated, instruction: instruction,
                                         observeOnly: observeOnly)
         guard item.id == taskID, item.owner == owner, item.delegated == delegated, item.observeOnly == observeOnly else {
             throw Problem("任务来源或权限已经改变，请重新核实。")
         }
+        item.awaitingLaunch = false
         item.instruction = instruction
-        let run = try SkydiveRun(item: item, window: window, journal: journal, resources: resources,
+        item.authorizedInstructions = authorizedInstructions
+        let run = try SkydiveRun(item: item, journal: journal, resources: resources,
                                  recovering: recoveringHere || item.pending, reviewHandoff: reviewHandoff,
                                  authorized: authorized, notify: receive)
         try journal.save(item)
-        if !recoveringHere { recovering = nil }
-        outstanding = item.pending
+        recovering = recoveringHere ? (taskID, owner) : nil
+        outstanding = SkydivePendingWrite(item)
         live = run
         work = Task { [weak self] in
             let end: SkydiveEvent
@@ -94,11 +151,11 @@ enum SkydiveEvent: Equatable {
                 end = try await run.execute(model: model, key: apiKey)
             } catch {
                 end = run.record.pending
-                    ? .paused("已发出填写请求，结果待核实。不会重做。")
-                    : .paused((error as? Problem)?.message ?? "本机执行中断，请检查窗口和系统权限。")
+                    ? .paused("上一步结果待核实，不会重复操作。")
+                    : .paused((error as? Problem)?.message ?? "本机执行中断，请检查系统权限。")
             }
             guard let self, self.live === run, !Task.isCancelled else { return }
-            self.outstanding = run.record.pending
+            self.outstanding = SkydivePendingWrite(run.record)
             if run.reviewed { self.recovering = nil }
             self.live = nil
             self.work = nil
@@ -110,11 +167,11 @@ enum SkydiveEvent: Equatable {
 
 @MainActor private final class SkydiveRun {
     private let id = UUID().uuidString
-    private let target: SkydiveTarget
+    private let desktop = SkydiveDesktop()
     private let journal: SkydiveJournal
     private let recovering: Bool
     private let reviewHandoff: Bool
-    private var readOnly: Bool { recovering || record.observeOnly || reviewHandoff }
+    private var readOnly: Bool { recovering || record.observeOnly || reviewHandoff || record.draftSave != nil }
     private let resources: URL?
     private(set) var reviewed = false
     private let authorized: @MainActor () -> Bool
@@ -124,11 +181,10 @@ enum SkydiveEvent: Equatable {
     private var cancelled = false
     private(set) var record: SkydiveRecord
 
-    init(item: SkydiveRecord, window: SCWindow, journal: SkydiveJournal, resources: URL?, recovering: Bool,
+    init(item: SkydiveRecord, journal: SkydiveJournal, resources: URL?, recovering: Bool,
          reviewHandoff: Bool,
          authorized: @escaping @MainActor () -> Bool, notify: @escaping @MainActor (SkydiveEvent) -> Void) throws {
         self.record = item
-        self.target = try SkydiveTarget(window)
         self.journal = journal
         self.resources = resources
         self.recovering = recovering
@@ -140,7 +196,7 @@ enum SkydiveEvent: Equatable {
         cancelled = true
         vision?.stop()
         runtime?.stop()
-        target.release()
+        desktop.release()
         journal.releaseControl()
     }
     private func validate() throws {
@@ -149,17 +205,9 @@ enum SkydiveEvent: Equatable {
     }
     func execute(model: String, key: String) async throws -> SkydiveEvent {
         try validate()
-        if record.pending && (record.windowID != target.windowID || record.processID != target.pid) {
-            return .paused("请重选上次填写的原窗口，未重复操作。")
-        }
-        if model == "codex" {
-            notify(.progress("正在检查本机 ChatGPT 订阅…"))
-            try await SkydiveCodex.check()
-        }
-        try validate()
-        try await target.activate()
-        try validate()
-        if record.pending {
+        if record.pending && record.draftSave != .requested {
+            let target = try await desktop.recover(windowID: record.windowID, pid: record.processID)
+            try validate()
             let observed = try target.inspectFocused()
             guard try record.verify(window: target.windowID, pid: target.pid, field: observed.id, value: observed.value) else {
                 return .paused("现场与上次写入记录不一致。请本人核实，未重复填写。")
@@ -168,12 +216,18 @@ enum SkydiveEvent: Equatable {
             reviewed = true
             return .paused("已回读上次填写的值，未重复操作。请确认后续任务。")
         }
+        if model == "codex" {
+            do { try await SkydiveCodex.check() }
+            catch is CancellationError { throw CancellationError() }
+            catch { return .configure(error.localizedDescription) }
+        }
+        try validate()
         guard let base = resources?.appendingPathComponent("SkydiveRuntime") else {
             throw Problem("缺少随包运行时，请重新安装。")
         }
         let pipe = try SkydiveProcess()
         runtime = pipe
-        notify(.progress(readOnly ? "正在只读核实当前窗口…" : "正在启动 MiniSkydive…"))
+        notify(.progress(readOnly ? "正在核对桌面…" : "正在启动 MiniSkydive…"))
         try pipe.start(base.appendingPathComponent("bin/python3"),
                        arguments: ["-I", "-B", "-u", base.appendingPathComponent("bridge.py").path])
         pipe.deadline(25)
@@ -183,7 +237,16 @@ enum SkydiveEvent: Equatable {
             try validate()
             if !wire.ready {
                 try wire.handshake(event)
-                try await pipe.send(["type": "start", "protocol": 1, "run_id": V(id), "goal": V(record.instruction),
+                var goal = record.instruction
+                if record.draftSave == .requested {
+                    _ = try await desktop.recover(windowID: record.windowID, pid: record.processID)
+                    try validate()
+                    goal += "\n请只核实此前的草稿保存请求。看到明确的草稿保存反馈才能判断完成。不要再次保存。"
+                }
+                let sources = (record.authorizedInstructions ?? []).map { V($0) }
+                try await pipe.send(["type": "start", "protocol": 1, "run_id": V(id), "goal": V(goal),
+                                     "authorized_instructions": .array(sources),
+                                     "verify_saved_draft": V(record.draftSave == .requested),
                                      "model": V(model), "api_key": V(key), "read_only": V(readOnly)])
                 pipe.deadline(115)
                 continue
@@ -193,22 +256,35 @@ enum SkydiveEvent: Equatable {
                 let message = String(event.message.s.trim.prefix(1000))
                 switch event.status.s {
                 case "completed":
-                    guard wire.canFinish, let frame, !record.pending, !message.isEmpty else {
+                    guard wire.canFinish, let frame, (!record.pending || record.draftSave == .requested), !message.isEmpty else {
                         return .paused("尚无操作后的新画面，结果待核实。")
                     }
-                    try await target.verifyCurrentView(frame)
+                    try await desktop.verifyCurrentView(frame)
                     try validate()
-                    if recovering {
+                    try desktop.verifyChanges()
+                    if record.draftSave == .requested {
+                        guard event.draft_saved.flag else { return .paused("尚未核实保存结果，不会重新保存。") }
+                        var confirmed = record
+                        try confirmed.verifySave()
+                        try journal.save(confirmed)
+                        record = confirmed
                         reviewed = true
+                    }
+                    if recovering { reviewed = true }
+                    if recovering && record.draftSave != .verified {
                         return .paused("现场核对 · \(message)\n未进行写入。请确认是否继续。")
                     }
+                    let finding = SkydiveFinding.summary(event.brief.s)
                     if reviewHandoff {
-                        return .completed(message, report: "本人接管后，视觉模型已在原 Mac 核对窗口显示的结果。未代为提交、签署或付款。")
+                        return .completed(message, report: "本人接管后，已核对桌面显示的结果。" + finding)
+                    }
+                    if record.draftSave == .verified {
+                        return .completed(message, report: "已核实草稿保存反馈，没有提交。" + finding)
                     }
                     let report = record.verifiedCount > 0
                         ? "原 Mac 已回读 \(record.verifiedCount) 次文本填写，视觉模型已复查。未代为提交、签署或付款。"
-                        : "视觉模型已在原 Mac 核对目标。没有自动填写，具体内容保留在本机。"
-                    return .completed(message, report: report)
+                        : "已核对桌面，未自动填写。"
+                    return .completed(message, report: report + finding)
                 case "question":
                     if recovering && wire.canFinish { reviewed = true }
                     return .question(message)
@@ -222,28 +298,28 @@ enum SkydiveEvent: Equatable {
             pipe.deadline(115)
             switch event.type.s {
             case "capture":
-                notify(.progress("正在观察所选窗口…"))
-                let fresh = try await target.capture()
+                notify(.progress("正在看桌面…"))
+                let fresh = try await desktop.capture()
                 try validate()
-                try target.validate(fresh)
+                try desktop.validate(fresh)
                 guard pipe.running else { throw Problem("本机运行时已退出。") }
                 frame = fresh
                 reply.type = "frame"
                 reply.jpeg = V(fresh.jpeg.base64EncodedString())
                 reply.width = V(fresh.width)
                 reply.height = V(fresh.height)
-                notify(.progress("正在分析所选窗口…"))
+                notify(.progress("正在判断下一步…"))
             case "vision":
                 guard model == "codex", let frame, !event.prompt.s.trim.isEmpty else {
                     throw Problem("视觉请求与当前配置不符。")
                 }
-                try target.validate(frame)
+                try desktop.validate(frame)
                 let cli = try SkydiveProcess()
                 vision = cli
                 defer { cli.stop(); vision = nil }
                 let text = try await SkydiveCodex.predict(cli, jpeg: frame.jpeg, prompt: event.prompt.s)
                 try validate()
-                try target.validate(frame)
+                try desktop.validate(frame)
                 reply.type = "prediction"
                 reply["text"] = V(text)
             case "action":
@@ -251,23 +327,45 @@ enum SkydiveEvent: Equatable {
                     return .paused("核对时没有执行新动作。请本人查看现场并确认后续操作。")
                 }
                 let action = try SkydiveAction(event, in: current.bounds)
-                try await target.verifyCurrentView(current)
+                let point: CGPoint?
+                switch action {
+                case .focus(let at), .scroll(_, let at), .saveDraft(let at, _, _): point = at
+                case .fill: point = desktop.selection?.selectionCenter
+                }
+                try await desktop.verifyCurrentView(current, around: point)
                 try validate()
                 guard pipe.running else { throw Problem("运行时已断开，未继续操作。") }
                 switch action {
                 case .focus(let point):
-                    try target.focus(at: point)
+                    try await desktop.focus(point, in: current)
                     notify(.progress("已定位到普通文本框。"))
-                case .scroll(let pixels):
-                    try target.scroll(pixels)
+                case .scroll(let pixels, let at):
+                    try await desktop.scroll(pixels, at: at, in: current)
+                case .saveDraft(let at, let label, let authorization):
+                    let target = try await desktop.draftTarget(at: at, in: current)
+                    try validate()
+                    let button = try target.draftButton(at: at, label: label)
+                    try desktop.verifyChanges()
+                    try record.prepareSave(run: id, action: request, window: target.windowID, pid: target.pid,
+                                           authorization: authorization)
+                    try journal.save(record)
+                    try validate()
+                    try desktop.validate(current)
+                    guard pipe.running else { throw Problem("运行时已断开。") }
+                    try target.saveDraft(button, at: at, label: label)
+                    notify(.progress("已请求保存草稿，正在核实。"))
                 case .fill(let value):
+                    guard let target = desktop.selection else { throw Problem("尚未定位输入框。") }
                     let field = try target.prepareFill()
+                    if try target.readFocused() == value {
+                        return .paused("该栏已经是指定内容，未重新填写。请先核实结果。")
+                    }
                     let identity = try target.identity(of: field)
                     record.prepare(run: id, action: request, window: target.windowID, pid: target.pid,
                                    field: identity, value: value)
                     try journal.save(record)
                     try validate()
-                    try target.validate(current)
+                    try desktop.validate(current)
                     guard pipe.running else { throw Problem("运行时已断开。") }
                     let observed = try target.fill(value, in: field)
                     guard try record.verify(window: target.windowID, pid: target.pid,

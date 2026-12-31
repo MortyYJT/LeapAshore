@@ -3,14 +3,27 @@
 ### Requirement: Native control needs local authority
 
 The native Mac client SHALL start an independent task only from explicit user input or
-an authorized proposal for the current Mac. It SHALL keep the selected window, scope,
+an authorized proposal for the current Mac. It SHALL keep the action scope, device,
 person and current task bound throughout execution.
 
 #### Scenario: Independent launch
 
 - **WHEN** the user opens a new sidebar task
 - **THEN** the panel starts with an empty goal and no prior advisor context
-- **AND** dictation produces an editable draft without dispatching it
+- **AND** a top-center bar starts listening and accepts typing without a selection screen
+- **AND** a final utterance after a pause can start a task while a partial result remains editable
+
+#### Scenario: Run across the desktop
+
+- **WHEN** a user gives a task with the required system permissions and a configured model
+- **THEN** the Mac sends the visible desktop directly to that model without a window picker
+- **AND** a point on a secondary display resolves to the correct visible control
+
+#### Scenario: Explicit draft save
+
+- **WHEN** a user authorizes a separate draft save and the visible button has only that effect
+- **THEN** the host records one attempt and checks fresh evidence before reporting success
+- **AND** a missing receipt cannot cause a repeated press
 
 #### Scenario: Local review
 

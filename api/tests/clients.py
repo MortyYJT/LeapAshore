@@ -239,6 +239,7 @@ def run(mode):
     live = mode == "live-mac"
     mac = mode == "mac" or live
     form = os.environ.get("LEAP_LIVE_FORM", "")
+    save_draft = live and os.environ.get("LEAP_LIVE_SAVE") == "1"
     if live and (os.environ.get("LEAP_LIVE_CODEX") != "1" or not form.isdecimal()):
         raise SystemExit("Live acceptance requires permission to use Codex and a synthetic form window ID")
     assets = os.environ.get("LEAP_TEST_BUNDLE")
@@ -252,7 +253,8 @@ def run(mode):
             if mac:
                 env.update(LEAP_TEST_PORT=port, LEAP_TEST_MAIL=env["MAIL_LOG_PATH"], LEAP_TEST_ASSETS=assets)
                 if live:
-                    env.update(LEAP_LIVE_CODEX="1", LEAP_LIVE_FORM=form)
+                    env.update(LEAP_LIVE_CODEX="1", LEAP_LIVE_FORM=form,
+                               LEAP_LIVE_SAVE="1" if save_draft else "0")
                 run_client(["swift", "test", "--package-path", ROOT / "macos/LeapAshore",
                             "--scratch-path", ROOT / ".build/mac/build", "-j", "6"] +
                            (["-Xswiftc", "-DLEAP_LIVE_CHECKS", "--filter", "LiveDelegationTests"] if live else []),

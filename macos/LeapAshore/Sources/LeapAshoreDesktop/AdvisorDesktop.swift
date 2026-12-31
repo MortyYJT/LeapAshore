@@ -15,6 +15,7 @@ import Observation
     private(set) var returnThread = ""
     private var generation = UUID()
     private var sending = Set<String>()
+    private var registering = false
     private var questionIDs = [String: (String, V)]()
     #if DEBUG
         private var testDevice: V?
@@ -34,12 +35,29 @@ import Observation
         deciding = ""
         generation = UUID()
         sending.removeAll()
+        registering = false
     }
     func restore(_ m: Workspace) {
         clear()
         guard m.signedIn, !m.account.id.s.isEmpty else { return }
         owner = m.account.id.s
-        subscription = m.prefs.bool(forKey: stateKey + ".subscription")
+        let preference = m.prefs.object(forKey: stateKey + ".subscription") as? Bool
+        subscription = preference ?? false
+        // Detect an owned, signed-in local subscription only for a new configuration.
+        // A saved personal advisor key or explicit opt-out always wins.
+        if !m.testing, preference == nil, !m.prefs.bool(forKey: "key." + m.owner) {
+            m.skydive.settings.load(m)
+            if m.skydive.settings.model == .codex {
+                let session = m.sessionID
+                Task { @MainActor [weak self, weak m] in
+                    guard let self, let m, (try? await SkydiveCodex.check()) != nil,
+                          valid(m, session), !m.advisor.running, !m.hasModelKey,
+                          m.skydive.settings.model == .codex,
+                          m.prefs.object(forKey: stateKey + ".subscription") == nil else { return }
+                    subscription = true
+                }
+            }
+        }
         if let data = m.prefs.data(forKey: stateKey), let store = try? V.data(data), store.owner == V(owner) {
             items = store.items.list
             outbox = store.outbox.list
@@ -60,7 +78,6 @@ import Observation
             _ = KeyStore.remove(keySlot)
             try? SkydiveJournal().removeAll(owner: owner)
         }
-        m.prefs.removeObject(forKey: keySlot)
         clear()
     }
 
@@ -88,33 +105,115 @@ import Observation
             }
         #endif
         guard !m.testing else { throw Problem("请先在原 Mac 登录。") }
-        if m.prefs.bool(forKey: keySlot) {
-            let entry = try KeyStore.read(keySlot)
-            guard entry.provider == "desktop-device", !entry.secret.isEmpty else { throw Problem("未能核实原机身份。") }
-            return V(entry.secret)
+        let slot = keySlot
+        if let proof = try storedDevice(slot) {
+            guard valid(m, session), slot == keySlot else { throw CancellationError() }
+            return proof
         }
-        guard register else { throw Problem("请在原 Mac 查看这项委派。") }
+        guard register, valid(m, session), slot == keySlot,
+              !items.contains(where: { $0.status == "awaiting_result" }), outbox.isEmpty
+        else { throw Problem("未找到原机身份。请先在原 Mac 核实尚未回传的任务。") }
+        guard !registering else { throw Problem("正在登记本机，请稍后再试。") }
+        registering = true
+        defer { if m.sessionID == session { registering = false } }
         let device = try await m.api.send("advisor/desktop/device", "POST", ["accountId": V(owner)])
-        guard valid(m, session), device.desktopToken.s.count >= 32 else { throw Problem("未能登记本机身份。") }
-        try KeyStore.save(ModelKey(provider: "desktop-device", secret: device.desktopToken.s), owner: keySlot)
-        m.prefs.set(true, forKey: keySlot)
-        return device.desktopToken
+        guard valid(m, session), slot == keySlot else { throw CancellationError() }
+        let entry = try KeyStore.addDevice(device.desktopToken.s, owner: slot)
+        guard valid(m, session), slot == keySlot else { throw CancellationError() }
+        return try Self.proof(entry)
+    }
+    private func storedDevice(_ slot: String) throws -> V? {
+        guard let entry = try KeyStore.readIfPresent(slot) else { return nil }
+        return try Self.proof(entry)
+    }
+    private static func proof(_ entry: ModelKey) throws -> V {
+        guard entry.provider == "desktop-device", (32...128).contains(entry.secret.utf8.count) else {
+            throw Problem("无法核实原机身份，未覆盖现有设备记录。")
+        }
+        return V(entry.secret)
     }
     func refresh(_ m: Workspace) async throws {
-        guard !m.testing, !owner.isEmpty, m.prefs.bool(forKey: keySlot) else { return }
+        guard !m.testing, !owner.isEmpty else { return }
         let session = m.sessionID
         let version = generation
-        let proof = try await token(m, register: false)
-        let response = try await m.api.send("advisor/desktop/restore", "POST", ["desktopToken": proof])
-        guard valid(m, session), response.accountId == V(owner), version == generation,
-              response.items.isList else { return }
+        guard valid(m, session), let proof = try storedDevice(keySlot), valid(m, session) else { return }
+        var tracked = Set<String>()
+        let known = (items + outbox).compactMap { item -> V? in
+            guard !item.conversationId.s.isEmpty, tracked.insert(item.conversationId.s).inserted else { return nil }
+            return item.conversationId
+        }
+        var response = V.null
+        var removed = [V]()
+        for start in stride(from: 0, to: max(1, known.count), by: 100) {
+            let batch = Array(known.dropFirst(start).prefix(100))
+            response = try await m.api.send("advisor/desktop/restore", "POST",
+                                            ["desktopToken": proof, "knownConversations": .array(batch)])
+            guard valid(m, session), response.accountId == V(owner), version == generation,
+                  response.items.isList else { return }
+            removed += response.removedConversations.list.filter { batch.contains($0) }
+        }
+        response.removedConversations = .array(removed)
+        applyRefresh(m, response: response, known: tracked)
+    }
+
+    func applyRefresh(_ m: Workspace, response: V, known: Set<String>) {
+        guard !owner.isEmpty, owner == m.account.id.s, response.accountId == V(owner), response.items.isList else { return }
+        let chat = m.advisor
+        let previous = items
         items = response.items.list
+        let removed = Set(response.removedConversations.list.map(\.s)).intersection(known)
+        for thread in removed where !hasCard(thread) {
+            forget(m, thread: thread, prior: previous)
+        }
+        if !chat.running, previous.contains(where: { $0.conversationId.s == chat.thread && $0.status == "proposed" &&
+            receipt($0.delegationId.s) == nil }) {
+            chat.turns = chat.turns.map { turn in
+                guard turn.blocks.list.contains(where: { $0.kind == "desktop" && $0.state == "pending" }) else { return turn }
+                return m.rules("voidPending", turn)
+            }
+            chat.save(m)
+        }
         let keep = Set(items.map { $0.conversationId.s } + [returnThread])
         saved = saved.filter { keep.contains($0.key) }
         for item in items where item.status == "result_received" {
             outbox.removeAll { $0.delegationId == item.delegationId && $0.conversationId == item.conversationId }
         }
         store(m)
+    }
+    /// Called only after a confirmed server deletion. The server cannot remove a
+    /// conversation while a result is due, even if its HTTP receipt was lost.
+    private func forget(_ m: Workspace, thread: String, prior: [V] = []) {
+        guard !thread.isEmpty, !waiting(thread), owner == m.account.id.s else { return }
+        let tasks = (items + prior + outbox).filter { $0.conversationId == V(thread) }
+        m.skydive.conversationDeleted(m, thread: thread, tasks: Set(tasks.map { $0.delegationId.s }))
+        outbox.removeAll { $0.conversationId == V(thread) }
+        items.removeAll { $0.conversationId == V(thread) }
+        saved.removeValue(forKey: thread)
+        if returnThread == thread { returnThread = "" }
+        if m.advisor.thread == thread {
+            m.advisor.discard(m)
+            m.advisor.reset(keepDesktop: true)
+            m.skydive.threadChanged(m)
+        }
+        generation = UUID()
+        store(m)
+    }
+    func canDelete(_ m: Workspace, thread: String) -> Bool {
+        !thread.isEmpty && owner == m.account.id.s && m.signedIn && m.advisor.thread == thread
+            && !m.advisor.running && deciding.isEmpty && hasCard(thread) && !waiting(thread)
+            && !outbox.contains(where: { $0.conversationId == V(thread) })
+            && !(m.skydive.busy && m.skydive.job?.thread == thread)
+    }
+    func deleteConversation(_ m: Workspace, thread: String) async throws {
+        guard canDelete(m, thread: thread) else { throw Problem("请先核实原会话和所有待回传的委派。") }
+        let session = m.sessionID
+        deciding = thread
+        defer { if session == m.sessionID { deciding = "" } }
+        let result = try await m.api.send("advisor/conversations/" + thread, "DELETE", query: ["accountId": owner])
+        guard valid(m, session), m.advisor.thread == thread, result.deleted == 1 || result.deleted == 0 else {
+            throw Problem("未能核实原对话的删除结果，请刷新。")
+        }
+        forget(m, thread: thread)
     }
     func receipt(_ id: String) -> V? { items.first { $0.delegationId.s == id } }
     func waiting(_ thread: String) -> Bool {
@@ -211,7 +310,7 @@ import Observation
               !start || m.route == .advisor,
               !start || m.skydive.readyForDelegation else { return }
         deciding = card.id.s
-        let window = m.skydive.cardTarget?.windowID
+        if start { m.skydive.prepare(m) }
         let model = m.skydive.settings.model
         let observeOnly = m.skydive.cardObserveOnly
         defer { if m.sessionID == session { deciding = "" } }
@@ -219,6 +318,11 @@ import Observation
             let proof = try await token(m, register: false)
             let body: V = ["desktopToken": proof, "conversationId": V(thread), "delegationId": card.id]
             guard valid(m, session), chat.thread == thread, !chat.running else { return }
+            if start {
+                guard m.route == .advisor, model == m.skydive.settings.model,
+                      observeOnly == m.skydive.cardObserveOnly else { return }
+                try m.skydive.reserve(m, id: card.id.s, instruction: card.summary.s)
+            }
             let item = try await m.api.send("advisor/desktop/" + (start ? "start" : "decline"), "POST", body)
             guard valid(m, session), item.delegationId == card.id, item.conversationId == V(thread),
                   item.summary == card.summary, item.stepId == card.stepId,
@@ -237,7 +341,7 @@ import Observation
             chat.save(m)
             if start && item.status == "awaiting_result" {
                 snapshot(m)
-                guard item.started.flag, m.route == .advisor, m.skydive.readyForDelegation, window == m.skydive.cardTarget?.windowID,
+                guard item.started.flag, m.route == .advisor, m.skydive.readyForDelegation,
                       model == m.skydive.settings.model, observeOnly == m.skydive.cardObserveOnly else {
                     m.toast("委派已登记，未重复启动。请在原 Mac 核对。")
                     return

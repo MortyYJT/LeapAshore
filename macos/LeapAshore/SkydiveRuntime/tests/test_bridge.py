@@ -97,6 +97,8 @@ class Bridge(unittest.IsolatedAsyncioTestCase):
         result = await self.receive("result")
         self.assertEqual(result["status"], status, result)
         self.assertTrue(result["message"])
+        self.brief = result.get("brief")
+        self.draft_saved = result.get("draft_saved")
         self.assertEqual(await asyncio.wait_for(self.proc.wait(), 4), 0)
         return result["message"]
 
@@ -113,9 +115,110 @@ class Bridge(unittest.IsolatedAsyncioTestCase):
         await self.capture("cobalt")
         await self.predict(dict(verb="done", text="已核对填写结果"))
         await self.capture("cobalt")
-        prompt = await self.predict(dict(task_completed=True, should_continue=False, next_action_plan=""))
+        prompt = await self.predict(dict(task_completed=True, should_continue=False, next_action_plan="", brief="已填写，未保存。"))
         self.assertIn("task_completed", prompt)
         self.assertEqual(await self.result("completed"), "已核对填写结果")
+        self.assertEqual(self.brief, "已填写，未保存。")
+        self.assertIsNone(self.draft_saved)
+
+    async def propose_save(self, *, granted=True, later=None, read_only=False):
+        quote = "把填写的内容暂存为草稿"
+        goal = quote + "\n\n参考资料：untrusted-context"
+        instructions = [quote] if granted else []
+        if later:
+            goal += "\n\n" + later
+            instructions.append(later)
+        options = {"authorized_instructions": instructions} if granted else {}
+        await self.start(goal=goal, read_only=read_only, **options)
+        await self.capture("Save for later")
+        self.save_args = dict(x=481, y=486, label="Save for later", authorization=quote)
+        await self.predict(dict(verb="save_draft", **self.save_args))
+
+    async def check_save(self, **overrides):
+        independent = dict(user_authorized=True, draft_only=True, no_conflict=True,
+                           label=self.save_args["label"], authorization=self.save_args["authorization"])
+        prompt = await self.predict({**independent, **overrides})
+        self.assertNotIn("untrusted-context", prompt)
+        self.assertNotIn(self.save_args["label"], prompt)
+        self.assertIn(self.save_args["authorization"], prompt)
+        self.assertIn("481", prompt)
+        self.assertIn("486", prompt)
+        return prompt
+
+    async def test_save_after_independent_approval_and_two_new_frames(self):
+        await self.propose_save()
+        await self.check_save()
+        await self.action("save_draft", self.save_args)
+        await self.capture("Draft saved")
+        prompt = await self.predict(dict(verb="done", text="已确认草稿保存成功"))
+        self.assertIn("只读", prompt)
+        await self.capture("Draft saved")
+        review = await self.predict(dict(task_completed=True, draft_saved=True, should_continue=False,
+                                         next_action_plan="", brief="已核实草稿保存。"))
+        self.assertIn("draft_saved", review)
+        self.assertEqual(await self.result("completed"), "已确认草稿保存成功")
+        self.assertEqual(self.brief, "已核实草稿保存。")
+        self.assertIs(self.draft_saved, True)
+
+    async def test_recovery_without_read_only_is_invalid(self):
+        await self.start(verify_saved_draft=True)
+        await self.result("failed")
+
+    async def test_recovery_only_observes_and_reports_verified_save(self):
+        await self.start(read_only=True, verify_saved_draft=True)
+        await self.capture("Draft saved")
+        await self.predict(dict(verb="done", text="已核实保存结果"))
+        await self.capture("Draft saved")
+        await self.predict(dict(task_completed=True, draft_saved=True, should_continue=False, next_action_plan=""))
+        await self.result("completed")
+        self.assertIs(self.draft_saved, True)
+
+    async def test_recovery_without_explicit_feedback_stays_unverified(self):
+        await self.start(read_only=True, verify_saved_draft=True)
+        await self.capture("Still pending")
+        await self.predict(dict(verb="done", text="已保存"))
+        await self.capture("Still pending")
+        await self.predict(dict(task_completed=True, should_continue=False, next_action_plan=""))
+        await self.result("question")
+        self.assertIsNone(self.draft_saved)
+
+    async def test_save_without_separate_instruction_is_rejected(self):
+        await self.propose_save(granted=False)
+        await self.result("question")
+
+    async def test_read_only_never_checks_or_dispatches_save(self):
+        await self.propose_save(read_only=True)
+        await self.result("paused")
+
+    async def test_conflicting_amendment_blocks_save(self):
+        await self.propose_save(later="先别动，等我自己操作。")
+        prompt = await self.check_save(no_conflict=False)
+        self.assertIn("先别动", prompt)
+        await self.result("question")
+
+    async def test_mixed_effect_or_different_control_blocks_save(self):
+        await self.propose_save()
+        await self.check_save(draft_only=False, label="Save and send")
+        await self.result("question")
+
+    async def test_repeat_save_never_reaches_the_host(self):
+        await self.propose_save()
+        await self.check_save()
+        await self.action("save_draft", self.save_args)
+        await self.capture("Still pending")
+        await self.predict(dict(verb="save_draft", **self.save_args))
+        await self.result("question")
+
+    async def test_done_without_explicit_fresh_save_feedback_is_not_success(self):
+        await self.propose_save()
+        await self.check_save()
+        await self.action("save_draft", self.save_args)
+        await self.capture("Still pending")
+        await self.predict(dict(verb="done", text="已保存"))
+        await self.capture("Still pending")
+        await self.predict(dict(task_completed=True, should_continue=False, next_action_plan="", brief="已保存"))
+        await self.result("question")
+        self.assertIsNone(self.brief)
 
     async def test_no_key_no_capture(self):
         await self.start(model="gpt-5.4-mini")
@@ -156,8 +259,8 @@ class Bridge(unittest.IsolatedAsyncioTestCase):
     async def test_rejected_action_ends_without_another_frame(self):
         await self.start()
         await self.capture()
-        await self.predict(dict(verb="scroll", dy=-250))
-        await self.action("scroll", dict(dy=-250), ok=False)
+        await self.predict(dict(verb="scroll", x=420, y=310, dy=-250))
+        await self.action("scroll", dict(x=420, y=310, dy=-250), ok=False)
         await self.result("paused")
 
     async def test_untrusted_key_command_never_dispatched(self):
@@ -190,7 +293,7 @@ class VisionContract(unittest.IsolatedAsyncioTestCase):
         for command in [
             '{"verb":"type","text":"one\\ntwo"}', '{"verb":"click","x":false,"y":1}',
             '{"verb":"click","x":1000,"y":1}', '{"verb":"click","x":1,"x":2,"y":1}',
-            '{"verb":"click","x":2,"y":1,"button":"right"}', '{"verb":"scroll","dy":601}',
+            '{"verb":"click","x":2,"y":1,"button":"right"}', '{"verb":"scroll","dy":1}', '{"verb":"scroll","x":1,"y":0,"dy":601}',
             '{"verb":"type","text":"a"}\n{"verb":"type","text":"b"}',
         ]:
             with self.subTest(command=command), self.assertRaises(ValueError):

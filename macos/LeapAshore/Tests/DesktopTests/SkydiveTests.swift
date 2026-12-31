@@ -3,6 +3,18 @@ import XCTest
 @testable import LeapAshoreDesktop
 
 final class SkydiveTests: XCTestCase {
+    func testUnacknowledgedWriteCannotBeReplacedOrLostOnResume() throws {
+        var row = SkydiveRecord(id: "a", owner: "account", delegated: true, instruction: "draft")
+        XCTAssertNil(SkydivePendingWrite(row))
+        row.prepare(run: "first", action: 4, window: 10, pid: 20, field: Data([1]), value: "first")
+        let pending = try XCTUnwrap(SkydivePendingWrite(row))
+        XCTAssertNoThrow(try pending.requireRecord(row, task: "a", owner: "account"))
+        XCTAssertThrowsError(try pending.requireRecord(nil, task: "a", owner: "account"))
+        XCTAssertNoThrow(try pending.requireRecord(nil, task: "other", owner: "account"))
+        XCTAssertNoThrow(try pending.requireRecord(nil, task: "a", owner: "other"))
+        row.prepare(run: "other", action: 4, window: 10, pid: 20, field: Data([1]), value: "first")
+        XCTAssertThrowsError(try pending.requireRecord(row, task: "a", owner: "account"))
+    }
     func testLocalFrameCheckToleratesCaretButRejectsChangedLayout() {
         let still = [UInt8](repeating: 255, count: 192 * 144)
         var now = still
@@ -11,6 +23,47 @@ final class SkydiveTests: XCTestCase {
         for i in 21...58 { now[i] = 20 }
         XCTAssertFalse(SkydiveFrame.matches(still, now))
         XCTAssertFalse(SkydiveFrame.matches(still, []))
+    }
+
+    func testMultiDisplayActionUsesGlobalCoordinatesAndIgnoresAnotherAppsClock() throws {
+        let bounds = CGRect(x: -1200, y: -300, width: 3000, height: 1500)
+        let click: V = ["verb": "click", "args": ["x": 200, "y": 500]]
+        let point = CGPoint(x: -600, y: 450)
+        XCTAssertEqual(try SkydiveAction(click, in: bounds), .focus(point))
+        XCTAssertEqual(try SkydiveAction(["verb": "scroll", "args": ["x": 200, "y": 500, "dy": 50]], in: bounds),
+                       .scroll(50, point))
+        func frame(_ layout: [UInt8]) -> SkydiveFrame {
+            SkydiveFrame(jpeg: Data(), width: 1500, height: 750, bounds: bounds, at: .now, layout: layout)
+        }
+        var pixels = [UInt8](repeating: 0, count: 192 * 144)
+        let first = frame(pixels)
+        for i in 10...65 { pixels[i] = 255 }
+        XCTAssertTrue(first.matchesDesktop(frame(pixels), around: point))
+        for i in 30...45 { pixels[72 * 192 + i] = 255 }
+        XCTAssertFalse(first.matchesDesktop(frame(pixels), around: point))
+    }
+
+    func testIdenticalButtonsOnAnotherWindowCannotReceiveAnEarlierAction() {
+        let box = CGRect(x: -10, y: 0, width: 100, height: 80)
+        let a = SkydiveSurface(id: 8, pid: 27, rect: box, titleHash: 55)
+        let b = SkydiveSurface(id: 9, pid: 27, rect: box, titleHash: 55)
+        var original = SkydiveFrame(jpeg: Data(), width: 100, height: 80, bounds: box, at: .now,
+                                    layout: [UInt8](repeating: 123, count: 192 * 144))
+        original.surfaces = [a, b]
+        let point = CGPoint(x: 50, y: 30)
+        var next = original
+        XCTAssertTrue(original.matchesDesktop(next, around: point))
+        next.surfaces = [b, a]
+        XCTAssertFalse(original.matchesDesktop(next, around: point))
+        next.priorSurfaces = [a, b]
+        XCTAssertNil(next.surface(at: point))
+    }
+
+    func testBriefReceiptOmitsIdentifiersAndLinks() {
+        XCTAssertEqual(SkydiveFinding.summary("材料仍待本人上传。"), "材料仍待本人上传。")
+        for value in ["值为 Q3", "https://example.test", "姓名\n隐私", String(repeating: "甲", count: 61)] {
+            XCTAssertEqual(SkydiveFinding.summary(value), "")
+        }
     }
 
     func testConcurrentCopiesCannotExecuteAtTheSameTime() throws {
@@ -84,6 +137,31 @@ final class SkydiveTests: XCTestCase {
             XCTAssertThrowsError(try SkydiveAction(["verb": "type", "args": ["text": V(value)]], in: box))
         }
         XCTAssertEqual(try SkydiveAction(["verb": "type", "args": ["text": "中文"]], in: box), .fill("中文"))
+    }
+
+    func testDraftSaveNeedsAnAuthorizedInstructionAndSurvivesInterruption() throws {
+        let args: V = ["x": 450, "y": 180, "label": "Save for later", "authorization": "保留草稿"]
+        let action: V = ["verb": "save_draft", "args": args]
+        let box = CGRect(x: 0, y: 0, width: 1000, height: 1000)
+        XCTAssertEqual(try SkydiveAction(action, in: box),
+                       .saveDraft(CGPoint(x: 450, y: 180), label: "Save for later", authorization: "保留草稿"))
+        for key in ["label", "authorization"] {
+            XCTAssertThrowsError(try SkydiveAction(action.with(["args": args.with([key: ""])]), in: box))
+        }
+        var row = SkydiveRecord(id: "task", owner: "a", delegated: true, instruction: "顾问参考资料：保留草稿")
+        row.authorizedInstructions = ["核对这份材料"]
+        XCTAssertThrowsError(try row.prepareSave(run: "one", action: 1, window: 22, pid: 8, authorization: "保留草稿"))
+        row.authorizedInstructions?.append("请保留草稿，不要提交。")
+        try row.prepareSave(run: "one", action: 2, window: 22, pid: 8, authorization: "保留草稿")
+        let data = try JSONEncoder().encode(row)
+        var restored = try JSONDecoder().decode(SkydiveRecord.self, from: data)
+        XCTAssertEqual(restored.draftSave, .requested)
+        XCTAssertTrue(restored.pending)
+        XCTAssertThrowsError(try restored.prepareSave(run: "two", action: 1, window: 22, pid: 8, authorization: "保留草稿"))
+        try restored.verifySave()
+        XCTAssertFalse(restored.pending)
+        XCTAssertEqual(restored.draftSave, .verified)
+        XCTAssertThrowsError(try restored.prepareSave(run: "three", action: 1, window: 22, pid: 8, authorization: "保留草稿"))
     }
 
     func testNoModelDecisionFromPartialOrToolOutput() throws {

@@ -71,7 +71,7 @@ struct SkydiveHandoff: View {
                     }.padding(10).box(8, color: .border).contentShape(Rectangle())
                     .onDrag {
                         guard state.phase == .manual, state.inOriginalThread(m), !state.panelObserveOnly,
-                              m.signedIn, state.target != nil else { return NSItemProvider() }
+                              m.signedIn, state.job != nil else { return NSItemProvider() }
                         return file.provider()
                     }
                     Text("由你拖入指定窗口。网页可能立即上传，请先核对文件及接收方。").bodyText(12, .caution)

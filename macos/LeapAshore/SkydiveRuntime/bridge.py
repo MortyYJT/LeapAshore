@@ -23,6 +23,8 @@ class Channel:
         self.reader = reader
         self.writer = writer
         self.run_id = None
+        self.brief = ""
+        self.draft_saved = False
         self.sequence = 0
         self.pending = None
         self.closed = False
@@ -80,14 +82,23 @@ class Channel:
             raise ValueError("missing run identifier")
         self.run_id = run_id
         read_only = start.get("read_only", False)
+        verify_saved_draft = start.get("verify_saved_draft", False)
         if (start.get("type") != "start" or type(start.get("protocol")) is not int
                 or start["protocol"] != PROTOCOL or type(read_only) is not bool
-                or set(start) - {"type", "protocol", "run_id", "goal", "model", "api_key", "read_only"}):
+                or type(verify_saved_draft) is not bool or (verify_saved_draft and not read_only)
+                or set(start) - {"type", "protocol", "run_id", "goal", "model", "api_key", "read_only",
+                                 "authorized_instructions", "verify_saved_draft"}):
             self.send("result", status="failed", message="MiniSkydive 协议版本不兼容。")
             return
         goal, model, key = start.get("goal"), start.get("model"), start.pop("api_key", "")
         if not isinstance(goal, str) or not goal.strip() or len(goal) > 20000:
             self.send("result", status="failed", message="请提供有效的任务说明。")
+            return
+        instructions = start.get("authorized_instructions", [])
+        if (not isinstance(instructions, list)
+                or any(not isinstance(s, str) or not s.strip() for s in instructions)
+                or sum(map(len, instructions)) > 20000 or any(s not in goal for s in instructions)):
+            self.send("result", status="failed", message="任务授权与说明不一致，请重新核对。")
             return
         if not (model == "codex" and key == "" or
                 model in API_MODELS and isinstance(key, str) and 1 <= len(key) <= 4096 and
@@ -102,13 +113,16 @@ class Channel:
 
         sys.addaudithook(prevent_side_effects)
         monitor = asyncio.create_task(self.listen())
-        task = asyncio.create_task(run_task(self, goal, model, key, read_only))
+        task = asyncio.create_task(run_task(self, goal, model, key, read_only, instructions, verify_saved_draft))
         try:
             done, _ = await asyncio.wait([task, monitor], return_when=asyncio.FIRST_COMPLETED)
             if monitor in done:
                 return
             status, message = task.result()
-            self.send("result", status=status, message=message)
+            extras = {"brief": self.brief} if status == "completed" and self.brief else {}
+            if status == "completed" and self.draft_saved:
+                extras["draft_saved"] = True
+            self.send("result", status=status, message=message, **extras)
         finally:
             monitor.cancel()
             task.cancel()

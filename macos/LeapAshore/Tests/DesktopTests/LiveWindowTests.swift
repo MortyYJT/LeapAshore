@@ -9,16 +9,20 @@ import XCTest
 final class LiveWindowTests: XCTestCase {
     @MainActor func testOptInWindowAndSubscription() async throws {
         let env = ProcessInfo.processInfo.environment
-        guard let id = UInt32(env["LEAP_LIVE_FORM"] ?? ""), let assets = env["LEAP_TEST_ASSETS"],
-              env["LEAP_LIVE_CODEX"] == "1" else {
+        guard env["LEAP_LIVE_CODEX"] == "1" else {
             throw XCTSkip("Requires a user-approved synthetic window and subscription")
         }
-        XCTAssertTrue(CGPreflightScreenCaptureAccess() && AXIsProcessTrusted())
-        guard CGPreflightScreenCaptureAccess() && AXIsProcessTrusted() else { return }
-        let windows = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
-        let window = try XCTUnwrap(windows.windows.first {
-            $0.windowID == id && $0.owningApplication?.bundleIdentifier == "site.mortyyjt.leapashore.syntheticdraft"
-        })
+        guard let id = UInt32(env["LEAP_LIVE_FORM"] ?? ""), let assets = env["LEAP_TEST_ASSETS"],
+              CGPreflightScreenCaptureAccess(), AXIsProcessTrusted() else {
+            return XCTFail("Missing test fixture or system permissions")
+        }
+        let draft = try await LiveDraftForm(windowID: id)
+        SkydiveCanvas.fixtureProcess = draft.window.owningApplication?.processID
+        defer { SkydiveCanvas.fixtureProcess = nil }
+        try draft.requireCoveredDesktop()
+        SkydiveDesktop.checkTestScene = { try draft.requireCoveredDesktop() }
+        defer { SkydiveDesktop.checkTestScene = nil }
+        let window = draft.window
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
         let engine = SkydiveEngine(testResources: URL(fileURLWithPath: assets), testFolder: folder)
@@ -27,7 +31,7 @@ final class LiveWindowTests: XCTestCase {
         let expected = String(UUID().uuidString.prefix(8))
         let done = expectation(description: "One independently reviewed synthetic draft")
         var terminal: SkydiveEvent?
-        try engine.start(taskID: taskID, owner: "synthetic", window: window, model: "codex", apiKey: "",
+        try engine.start(taskID: taskID, owner: "synthetic", model: "codex", apiKey: "",
                          instruction: "只将 Reference 栏填写为 \(expected)，确认页面上的文字后停止。保留 Notes 不变，不要提交。", authorized: { true }) { event in
             print("Synthetic window:", event)
             if case .progress = event { return }
@@ -35,6 +39,7 @@ final class LiveWindowTests: XCTestCase {
             done.fulfill()
         }
         await fulfillment(of: [done], timeout: 250)
+        try draft.assertOnlyChanged(.reference, to: expected)
         guard case .completed = terminal else {
             XCTFail("Unexpected outcome: \(String(describing: terminal))")
             return

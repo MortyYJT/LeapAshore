@@ -17,6 +17,14 @@ struct SkydiveRecord: Codable {
     private(set) var pending = false
     private(set) var verifiedCount = 0
     private var fieldID: Data?
+    enum DraftSave: String, Codable { case requested, verified }
+    private(set) var draftSave: DraftSave?
+    /// Only the task accepted by the user and direct corrections supply authority.
+    /// Questions and advisor replies may supply data but never enlarge this list.
+    var authorizedInstructions: [String]?
+    /// Persisted before the device accepts a proposal. A permission restart can
+    /// recover a job that dispatched nothing, distinct from an interrupted edit.
+    var awaitingLaunch: Bool?
 
     init(id: String, owner: String, delegated: Bool, instruction: String, observeOnly: Bool = false) {
         self.id = id
@@ -25,6 +33,23 @@ struct SkydiveRecord: Codable {
         self.observation = observeOnly
         self.instruction = instruction
     }
+    mutating func prepareSave(run: String, action: Int, window: UInt32, pid: Int32, authorization: String) throws {
+        guard !observeOnly, !pending, draftSave == nil, !authorization.trim.isEmpty,
+              authorizedInstructions?.contains(where: { $0.contains(authorization) }) == true else {
+            throw Problem("没有新的草稿保存授权。")
+        }
+        actionID = "\(run):\(action)"
+        windowID = window
+        processID = pid
+        draftSave = .requested
+        pending = true
+    }
+    mutating func verifySave() throws {
+        guard draftSave == .requested, pending else { throw Problem("没有可核实的保存请求。") }
+        draftSave = .verified
+        pending = false
+    }
+
     mutating func prepare(run: String, action: Int, window: UInt32, pid: Int32, field: Data? = nil, value: String) {
         actionID = "\(run):\(action)"
         windowID = window
@@ -34,7 +59,7 @@ struct SkydiveRecord: Codable {
         pending = true
     }
     mutating func verify(window: UInt32, pid: Int32, field: Data, value: String) throws -> Bool {
-        guard pending, window == windowID, pid == processID,
+        guard pending, draftSave != .requested, window == windowID, pid == processID,
             !field.isEmpty, field == fieldID,
             expected == Data(SHA256.hash(data: Data(value.utf8))) else { return false }
         pending = false

@@ -199,6 +199,7 @@ struct ProviderSettings: View {
             note = "已保存到本机钥匙串。"
             good = true
             m.hasModelKey = true
+            m.advisor.desktop.useSubscription(false, in: m)
         } catch {
             note = error.localizedDescription
             good = false

@@ -24,15 +24,36 @@ enum KeyStore {
         guard status == errSecSuccess else { throw Problem("没有保存到本机钥匙串。") }
     }
     static func read(_ user: String) throws -> ModelKey {
+        guard let key = try readIfPresent(user) else {
+            throw Problem("没能读取已选的模型密钥，请在设置中重新保存或移除。")
+        }
+        return key
+    }
+    static func readIfPresent(_ user: String) throws -> ModelKey? {
         var q = lookup(user)
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         q[kSecReturnData as String] = true
         var result: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &result) == errSecSuccess, let data = result as? Data
+        let status = SecItemCopyMatching(q as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = result as? Data
         else {
-            throw Problem("没能读取已选的模型密钥，请在设置中重新保存或移除。")
+            throw Problem("钥匙串暂时无法读取，请确认访问权限后重试。")
         }
         return try JSONDecoder().decode(ModelKey.self, from: data)
+    }
+    /// Device identities cannot be replaced, including when two processes register at once.
+    static func addDevice(_ value: String, owner: String) throws -> ModelKey {
+        guard !owner.isEmpty, value.utf8.count >= 32 else { throw Problem("本机身份无效。") }
+        var q = lookup(owner)
+        let entry = ModelKey(provider: "desktop-device", secret: value)
+        q[kSecValueData as String] = try JSONEncoder().encode(entry)
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        switch SecItemAdd(q as CFDictionary, nil) {
+        case errSecSuccess: return entry
+        case errSecDuplicateItem: return try read(owner)
+        default: throw Problem("未能在本机钥匙串中登记设备。")
+        }
     }
     @discardableResult static func remove(_ user: String) -> Bool {
         let status = SecItemDelete(lookup(user) as CFDictionary)

@@ -2,12 +2,20 @@
 
 ## Components
 
-The native host resolves one visible WindowServer window to the foreground accessibility
-window. It checks permissions, application, window geometry, title, document when available,
-account, run generation and selected conversation. A change stops the current run. It
-samples the window again locally before acting on a remote prediction. A text operation
-can set a writable field on that window. No synthetic keystroke, clipboard paste, generic
-button press or shell command is exposed to the model.
+The sidebar opens a compact top-center bar. Speech recognition stays on the Mac.
+A completed utterance starts a task. Partial speech stays editable. The user can type
+at any time and can stop recording, playback or execution. The bar opens without a
+configuration or target-selection step. Missing permissions appear in place.
+
+ScreenCaptureKit captures the visible displays in global coordinates, excluding the
+bar. Before acting, the native host compares a fresh image near the proposed point
+and resolves the visible application there. Accessibility identifies the actual field
+and reads it back. The model can scroll an identified region. A separate decision
+checks whether an instruction from the person authorizes saving a draft and the
+named button only saves a draft. The Mac checks the label and role, rejects default
+buttons and records the attempt before dispatch. The rest of the run is read-only.
+Verification needs visible evidence. No arbitrary keystrokes, clipboard access,
+general-purpose presses or shell commands are exposed to the model.
 
 Use a [pinned MiniSkydive release](https://github.com/MiG-NJU/MiniSkydive/tree/534249bbfd4bccb3e56d906384c21806aca17037)
 under Apache-2.0. The build downloads verified archives and wheels and ships a relocatable
