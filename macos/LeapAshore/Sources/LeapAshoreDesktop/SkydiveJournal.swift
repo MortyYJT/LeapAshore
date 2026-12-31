@@ -17,6 +17,9 @@ struct SkydiveRecord: Codable {
     private(set) var pending = false
     private(set) var verifiedCount = 0
     private var fieldID: Data?
+    // A direct edit can affect a canvas with no Accessibility text value. Track
+    // the pending dispatch, never the typed characters, until a new picture is read.
+    private(set) var pendingGUI: Bool?
     enum DraftSave: String, Codable { case requested, verified }
     private(set) var draftSave: DraftSave?
     // A single request remains consumed across pauses and relaunches.
@@ -36,6 +39,22 @@ struct SkydiveRecord: Codable {
         self.observation = observeOnly
         self.instruction = instruction
     }
+    mutating func prepareGUI(run: String, action: Int) throws {
+        guard !delegated, !observeOnly, !pending, draftSave == nil,
+              authorizedInstructions?.contains(where: { !$0.trim.isEmpty }) == true else {
+            throw Problem("请先核对上次操作。")
+        }
+        actionID = "\(run):\(action)"
+        pendingGUI = true
+        pending = true
+    }
+
+    mutating func observedGUI() {
+        guard pendingGUI == true else { return }
+        pendingGUI = nil
+        pending = false
+    }
+
     mutating func prepareBrowser(run: String, action: Int) throws {
         guard !observeOnly, !pending, draftSave == nil, browserLaunch == nil,
               authorizedInstructions?.contains(where: { !$0.trim.isEmpty }) == true else {

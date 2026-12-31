@@ -24,7 +24,8 @@ struct SkydivePanel: View {
             }.frame(maxWidth: .infinity, alignment: .leading)
             if voice.stage == .listening {
                 SkydiveWave(voice: voice)
-            } else if state.phase.executing || state.phase == .reporting || voice.stage == .finishing {
+            }
+            if state.phase.executing || state.phase == .reporting {
                 ProgressView().controlSize(.small).padding(.horizontal, 5).accessibilityLabel("处理中")
             }
             microphone
@@ -56,6 +57,8 @@ struct SkydivePanel: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didHideNotification)) { _ in
             state.panelHidden()
         }
+        .onChange(of: state.phase.executing) { _, running in if running { editing = false } }
+        .onChange(of: state.settings.model) { _, _ in state.modelChanged(m) }
         .onExitCommand {
             if voice.active { state.startTyping(m) }
             else if state.phase.executing { state.pause() }
@@ -89,7 +92,9 @@ struct SkydivePanel: View {
         return TextField(hint, text: input, axis: .vertical)
             .textFieldStyle(.plain).lineLimit(1...3).type(15).focused($editing)
             .frame(minWidth: 90, maxWidth: .infinity, minHeight: 26, alignment: .leading)
-            .simultaneousGesture(TapGesture().onEnded { if voice.active { state.startTyping(m) } })
+            .simultaneousGesture(TapGesture().onEnded {
+                if voice.active || state.phase.executing { state.startTyping(m) }
+            })
             .onSubmit { sendText() }
             .onKeyPress(keys: [.return], phases: .down) { key in
                 guard !key.modifiers.contains(.shift), state.editor?.hasMarkedText() != true else { return .ignored }

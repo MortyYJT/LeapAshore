@@ -52,6 +52,10 @@ struct SkydivePendingWrite {
         resources = testResources
     }
     #endif
+    private let subscription = SkydiveSubscription()
+    func prewarm() { subscription.prewarm() }
+    func disconnect() { subscription.disconnect() }
+
     private var live: SkydiveRun?
     private var work: Task<Void, Never>?
     private var recovering: (String, String)?
@@ -138,7 +142,7 @@ struct SkydivePendingWrite {
         item.awaitingLaunch = false
         item.instruction = instruction
         item.authorizedInstructions = authorizedInstructions
-        let run = try SkydiveRun(item: item, journal: journal, resources: resources,
+        let run = try SkydiveRun(item: item, journal: journal, resources: resources, subscription: subscription,
                                  recovering: recoveringHere || item.pending, reviewHandoff: reviewHandoff,
                                  authorized: authorized, notify: receive)
         try journal.save(item)
@@ -178,13 +182,16 @@ struct SkydivePendingWrite {
     private let authorized: @MainActor () -> Bool
     private let notify: @MainActor (SkydiveEvent) -> Void
     private var runtime: SkydiveProcess?
-    private var vision: SkydiveProcess?
+    private let subscription: SkydiveSubscription
+    private var direct: Bool { !record.delegated && record.authorizedInstructions?.isEmpty == false }
     private var cancelled = false
     private(set) var record: SkydiveRecord
 
-    init(item: SkydiveRecord, journal: SkydiveJournal, resources: URL?, recovering: Bool,
+    init(item: SkydiveRecord, journal: SkydiveJournal, resources: URL?, subscription: SkydiveSubscription,
+         recovering: Bool,
          reviewHandoff: Bool,
          authorized: @escaping @MainActor () -> Bool, notify: @escaping @MainActor (SkydiveEvent) -> Void) throws {
+        self.subscription = subscription
         self.record = item
         self.journal = journal
         self.resources = resources
@@ -195,7 +202,7 @@ struct SkydivePendingWrite {
     }
     func stop() {
         cancelled = true
-        vision?.stop()
+        subscription.release(run: id)
         runtime?.stop()
         desktop.release()
         journal.releaseControl()
@@ -203,6 +210,12 @@ struct SkydivePendingWrite {
     private func validate() throws {
         try Task.checkCancellation()
         guard !cancelled, authorized() else { throw Problem("本次授权已暂停，请回到原任务确认。") }
+    }
+    private func observedGUI() throws {
+        var updated = record
+        updated.observedGUI()
+        try journal.save(updated)
+        record = updated
     }
     private func confirmBrowser(observedOnly: Bool = false) throws {
         var completed = record
@@ -222,7 +235,7 @@ struct SkydivePendingWrite {
             reviewed = true
             return .paused("已看到浏览器中的空白输入栏。")
         }
-        if record.pending && record.draftSave != .requested {
+        if record.pending && record.draftSave != .requested && record.pendingGUI != true {
             let target = try await desktop.recover(windowID: record.windowID, pid: record.processID)
             try validate()
             let observed = try target.inspectFocused()
@@ -234,7 +247,7 @@ struct SkydivePendingWrite {
             return .paused("已回读上次填写的值，未重复操作。请确认后续任务。")
         }
         if model == "codex" {
-            do { try await SkydiveCodex.check() }
+            do { try await subscription.prepare(run: id) }
             catch is CancellationError { throw CancellationError() }
             catch { return .configure(error.localizedDescription) }
         }
@@ -265,9 +278,12 @@ struct SkydivePendingWrite {
                     try validate()
                     goal += "\n请只核实此前的草稿保存请求。看到明确的草稿保存反馈才能判断完成。不要再次保存。"
                 }
+                if record.pendingGUI == true {
+                    goal += "\n上次编辑时用户已打断。只核对当前画面，不能重做。"
+                }
                 let sources = (record.authorizedInstructions ?? []).map { V($0) }
                 try await pipe.send(["type": "start", "protocol": 1, "run_id": V(id), "goal": V(goal),
-                                     "authorized_instructions": .array(sources),
+                                     "authorized_instructions": .array(sources), "desktop": V(direct),
                                      "verify_saved_draft": V(record.draftSave == .requested),
                                      "model": V(model), "api_key": V(key), "read_only": V(readOnly)])
                 pipe.deadline(115)
@@ -278,13 +294,20 @@ struct SkydivePendingWrite {
                 let message = String(event.message.s.trim.prefix(1000))
                 switch event.status.s {
                 case "completed":
-                    guard wire.canFinish, let frame, (!record.pending || record.draftSave == .requested), !message.isEmpty else {
+                    guard wire.canFinish, let frame, (!record.pending || record.draftSave == .requested || record.pendingGUI == true), !message.isEmpty else {
                         return .paused("尚无操作后的新画面，结果待核实。")
                     }
-                    let fieldPoint = record.draftSave == nil ? lastEditCenter : nil
-                    try await desktop.verifyCurrentView(frame, around: fieldPoint)
+                    // Direct replies already follow the model's post-action frame.
+                    // Unrelated activity on another display must not erase the answer.
+                    if !direct || record.draftSave != nil || reviewHandoff {
+                        let fieldPoint = record.draftSave == nil ? lastEditCenter : nil
+                        try await desktop.verifyCurrentView(frame, around: fieldPoint)
+                    } else {
+                        try desktop.validate(frame)
+                    }
                     try validate()
                     try desktop.verifyChanges()
+                    if record.pendingGUI == true { try observedGUI() }
                     if record.draftSave == .requested {
                         guard event.draft_saved.flag else { return .paused("尚未核实保存结果，不会重新保存。") }
                         var confirmed = record
@@ -304,12 +327,13 @@ struct SkydivePendingWrite {
                     if record.draftSave == .verified {
                         return .completed(message, report: "已核实草稿保存反馈，没有提交。" + finding)
                     }
+                    if direct { return .completed(message, report: "") }
                     let report = record.verifiedCount > 0
                         ? "原 Mac 已回读 \(record.verifiedCount) 次文本填写，视觉模型已复查。未代为提交、签署或付款。"
                         : "已核对桌面，未自动填写。"
                     return .completed(message, report: report + finding)
                 case "question":
-                    if recovering && wire.canFinish { reviewed = true }
+                    if recovering && wire.canFinish && record.pendingGUI != true { reviewed = true }
                     return .question(message)
                 case "failed": return .failed(message)
                 default: return .paused(message.isEmpty ? "已暂停，等待核实。" : message)
@@ -337,10 +361,7 @@ struct SkydivePendingWrite {
                     throw Problem("视觉请求与当前配置不符。")
                 }
                 try desktop.validate(frame)
-                let cli = try SkydiveProcess()
-                vision = cli
-                defer { cli.stop(); vision = nil }
-                let text = try await SkydiveCodex.predict(cli, jpeg: frame.jpeg, prompt: event.prompt.s)
+                let text = try await subscription.predict(run: id, jpeg: frame.jpeg, prompt: event.prompt.s)
                 try validate()
                 try desktop.validate(frame)
                 reply.type = "prediction"
@@ -349,8 +370,11 @@ struct SkydivePendingWrite {
                 guard !readOnly, let current = frame else {
                     return .paused("核对时没有执行新动作。请本人查看现场并确认后续操作。")
                 }
-                let action = try SkydiveAction(event, in: current.bounds)
+                let action = try SkydiveAction(event, in: current.bounds, desktop: direct)
+                var planned: SkydiveNative.Action?
                 switch action {
+                case .gui(let line, let effect):
+                    planned = try await desktop.plan(line, effect: effect, in: current)
                 case .openBrowser, .movePointer:
                     // Neither action presses a control from a previous image.
                     try desktop.validate(current)
@@ -364,7 +388,20 @@ struct SkydivePendingWrite {
                 }
                 try validate()
                 guard pipe.running else { throw Problem("运行时已断开，未继续操作。") }
+                if record.pendingGUI == true {
+                    guard event.observed.flag else { throw Problem("上次编辑仍待核实。") }
+                    try observedGUI()
+                }
                 switch action {
+                case .gui(_, let effect):
+                    guard let planned else { throw Problem("未定位到可操作的目标。") }
+                    if effect == .edit {
+                        try record.prepareGUI(run: id, action: request)
+                        try journal.save(record)
+                    }
+                    try validate()
+                    try await SkydiveNative.perform(planned)
+                    try validate()
                 case .openBrowser:
                     try record.prepareBrowser(run: id, action: request)
                     try journal.save(record)

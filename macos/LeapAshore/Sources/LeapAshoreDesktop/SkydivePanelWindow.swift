@@ -1,4 +1,5 @@
 import AppKit
+import MiniSkydiveKit
 import SwiftUI
 
 /// Typing can make the panel key without activating LeapAshore over another app.
@@ -6,6 +7,7 @@ import SwiftUI
     static let width: CGFloat = 468
     private weak var workspace: Workspace?
     private var wantedHeight: CGFloat = 50
+    private var escapeMonitors = [Any]()
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
@@ -67,21 +69,51 @@ import SwiftUI
             }
         #endif
         setFrame(placement, display: true)
-        if NSApp.isActive {
-            makeKeyAndOrderFront(nil)
-            makeFirstResponder(nil)
-        } else {
+        orderFrontRegardless()
+    }
+
+    static func isPauseKey(_ event: NSEvent) -> Bool {
+        guard event.type == .keyDown, event.keyCode == 53, let cg = event.cgEvent else { return false }
+        return cg.getIntegerValueField(.eventSourceUserData) != MiniSkydiveConstants.syntheticEventTag
+    }
+
+    func executing(_ running: Bool) {
+        for monitor in escapeMonitors { NSEvent.removeMonitor(monitor) }
+        escapeMonitors.removeAll()
+        guard running, let m = workspace, !m.testing else { return }
+        // A nonactivating panel can own the keyboard even with another app in front.
+        // Relinquish that focus without activating a particular app or window.
+        makeFirstResponder(nil)
+        if isKeyWindow {
+            orderOut(nil)
             orderFrontRegardless()
+        }
+        let pause: (NSEvent) -> Bool = { [weak self] event in
+            guard Self.isPauseKey(event), let state = self?.workspace?.skydive,
+                  state.phase.executing else { return false }
+            state.pause()
+            return true
+        }
+        if let local = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { pause($0) ? nil : $0 }) {
+            escapeMonitors.append(local)
+        }
+        if m.skydive.accessibilityAllowed,
+           let global = NSEvent.addGlobalMonitorForEvents(matching: .keyDown, handler: { _ = pause($0) }) {
+            escapeMonitors.append(global)
         }
     }
 
     // NSTextView normally consumes secondary clicks for its editing menu. Route
     // them here as well so the whole bar offers the same task controls.
     override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown,
+           event.cgEvent?.getIntegerValueField(.eventSourceUserData) == MiniSkydiveConstants.syntheticEventTag {
+            return
+        }
         if event.type == .rightMouseDown || (event.type == .leftMouseDown && event.modifierFlags.contains(.control)),
             let m = workspace, let contentView, attachedSheet == nil
         {
-            if m.skydive.speech.active { m.skydive.startTyping(m) }
+            if m.skydive.speech.active && !m.skydive.phase.executing { m.skydive.startTyping(m) }
             NSMenu.popUpContextMenu(actions(m), with: event, for: contentView)
             return
         }
@@ -180,6 +212,7 @@ import SwiftUI
     }
 
     func windowWillClose(_ notification: Notification) {
+        executing(false)
         workspace?.skydive.panelClosed()
         contentView = nil
     }

@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// A single, short-lived ChatGPT subscription invocation. The CLI owns sign-in.
+/// The signed CLI owns subscription sign-in. Advisor-only calls are single-shot.
 enum SkydiveCodex {
     // The ChatGPT bundle's bin/codex shell launcher execs this signed Mach-O.
     // An executable name, an app's location or a shell wrapper is not proof.
@@ -43,7 +43,7 @@ enum SkydiveCodex {
 
     /// Resolve once per invocation. Recheck the same file after login status,
     /// before sending any prompt or picture, including for advisor-only calls.
-    @MainActor private static func subscription() async throws -> URL {
+    @MainActor static func subscription() async throws -> URL {
         try Task.checkCancellation()
         let cli = try await Task.detached(priority: .userInitiated) { try executable() }.value
         try Task.checkCancellation()

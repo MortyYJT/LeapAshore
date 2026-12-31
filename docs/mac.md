@@ -13,6 +13,9 @@ installation or a background desktop service.
    use. Speak a request. After roughly 0.8 seconds of silence, the bar sends the words
    recognized so far without waiting for a final transcript or a click. Use
    the microphone button or **⌘D** to switch to typing and press Return to send.
+   The microphone stays open during execution. Start speaking to interrupt the
+   current action sequence. A correction takes effect at the next pause. Machine
+   noise can also interrupt a task. Press **Esc** to pause from another application.
    The other button closes the bar. Replies and questions appear as text only.
    Mandarin is the default. Right-click the bar to switch to English.
 2. Allow Screen Recording and Accessibility for the installed app. macOS can request a
@@ -21,8 +24,10 @@ installation or a background desktop service.
    across visible windows. There is no window picker.
 3. A stored vision model is used directly. With no prior configuration, an official
    [Codex CLI signed in with ChatGPT](https://developers.openai.com/codex/auth/) can use
-   [headless execution](https://developers.openai.com/codex/noninteractive/). The Mac
-   checks the CLI signature and login. Right-click the bar and choose **视觉服务**
+   the [Codex app server](https://developers.openai.com/codex/app-server/). The Mac
+   checks the CLI signature and login, then opens a private connection when the bar appears.
+   The voice input stays on the Mac. The subscription receives text and desktop images.
+   Visual decisions still depend on the model and network. Right-click the bar and choose **视觉服务**
    to configure an OpenAI API key if needed. A signed-in user's key is stored in Keychain under that account and
    endpoint. A guest's key lasts for the app session. A failed provider call never
    switches the task to a different provider.
@@ -30,12 +35,14 @@ installation or a background desktop service.
    If an action is interrupted, the next step checks the result without repeating it.
    Use **恢复上次中断的任务** for an independent task or return to the original delegation.
 
-When explicitly asked, the Mac opens a new tab in the default browser and moves
-the system pointer. Opening a tab uses the browser's standard New Tab command.
-The model receives no general shortcut or URL launcher. The host checks the
-pointer position after moving it. Typing in a browser field does not press Return.
+Direct tasks can open installed apps and web addresses, search, select controls, type,
+scroll, double-click, right-click, drag within a display and use keyboard shortcuts.
+The model decides which step serves your instruction. The Mac uses Accessibility
+where supported and MiniSkydiveKit for keyboard and pointer events. Some actions
+move the actual pointer. A new image lets the model check each step.
 
-The Mac can scroll, replace ordinary text and read it back. A website may automatically
+Advisor delegations keep narrower controls. The Mac can open a blank browser tab,
+move the pointer, scroll, replace ordinary text and read it back. A website may automatically
 save changes while typing. If explicitly requested, the Mac can press one identified
 draft-save button after checking its effect. It then looks for visible confirmation.
 An unclear result is left for review. Handle login, verification codes, file transfer,
@@ -72,7 +79,9 @@ result without the desktop image, task instructions or control buttons.
 Run from the repository root after unsetting `NODE_ENV` and `NODE_DEBUG`. Building uses
 the full Xcode toolchain, Node 24 with npm and Python 3. A normal build requires network
 access to GitHub and PyPI on a cold cache. The [runtime builder](../macos/LeapAshore/SkydiveRuntime/build.sh)
-pins the source archive and interpreter digests. Wheels have a [hash lock](../macos/LeapAshore/SkydiveRuntime/requirements.lock).
+pins the source archive and interpreter digests. The build extracts the matching Swift types and
+Quartz executor into the ignored build cache before running SwiftPM. For an initial standalone
+SwiftPM build, run `bash macos/LeapAshore/SkydiveRuntime/build.sh --prepare-kit` first. Wheels have a [hash lock](../macos/LeapAshore/SkydiveRuntime/requirements.lock).
 Included licenses and the upstream commit are listed in `Contents/Resources/SkydiveRuntime/Sources.txt`.
 No local Web server or database is needed for a normal build.
 

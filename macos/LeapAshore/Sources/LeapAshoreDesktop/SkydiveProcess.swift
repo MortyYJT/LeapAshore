@@ -45,9 +45,13 @@ import Foundation
         return folder.appendingPathComponent("window.jpg")
     }
 
-    func start(_ executable: URL, arguments: [String], codex: Bool = false, status: Bool = false) throws {
+    func start(_ executable: URL, arguments: [String], codex: Bool = false, status: Bool = false,
+               appServer: Bool = false) throws {
         guard !active, !stopped else { throw CancellationError() }
-        supervised = codex && !status
+        // The app-server consumes JSON lines directly until EOF and owns no execution tools.
+        // Only the single-shot advisor invocation needs an extra stdin supervisor.
+        supervised = codex && !status && !appServer
+        let maxLine = appServer ? 8 * 1024 * 1024 : 131072
         guard image == nil || supervised else { throw Problem("画面与本次请求不匹配。") }
         let (stream, continuation) = AsyncThrowingStream<V, Error>.makeStream(bufferingPolicy: .bufferingOldest(codex ? 32 : 2))
         lines = stream
@@ -59,7 +63,7 @@ import Foundation
             child.arguments = ["-IBSu", watch.path, executable.path] + arguments
         } else {
             child.executableURL = executable
-            child.arguments = arguments
+            child.arguments = appServer ? arguments + ["--log-dir", folder.path] : arguments
         }
         child.currentDirectoryURL = folder
         var env = Self.systemProxy()
@@ -93,11 +97,11 @@ import Foundation
                         let line = Data(buffer[..<end])
                         buffer.removeSubrange(...end)
                         if line.isEmpty { continue }
-                        guard line.count <= 131072 else { throw Problem("模型返回的内容过长，已暂停。") }
+                        guard line.count <= maxLine else { throw Problem("模型返回的内容过长，已暂停。") }
                         let event = status ? V(String(decoding: line, as: UTF8.self)) : try V.data(line)
                         guard case .enqueued = continuation.yield(event) else { throw Problem("运行时响应积压，已暂停。") }
                     }
-                    guard buffer.count <= 131072 else { throw Problem("运行时数据异常，已暂停。") }
+                    guard buffer.count <= maxLine else { throw Problem("运行时数据异常，已暂停。") }
                 }
                 child.waitUntilExit()
                 guard buffer.isEmpty, child.terminationStatus == 0 else { throw Problem("运行时中断，请核实结果后再继续。") }
@@ -108,6 +112,7 @@ import Foundation
         }
     }
     var running: Bool { active && child.isRunning }
+    func clearDeadline() { timer?.cancel(); timer = nil }
     func deadline(_ seconds: Int) {
         timer?.cancel()
         timer = Task { [weak self] in

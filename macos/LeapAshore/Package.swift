@@ -5,7 +5,9 @@ let package = Package(
     name: "LeapAshore",
     platforms: [.macOS(.v14)],
     targets: [
-        .executableTarget(name: "LeapAshoreDesktop"),
+        .target(name: "MiniSkydiveKit", path: "SkydiveRuntime/.build/MiniSkydiveKit",
+                sources: ["MiniSkydiveTypes.swift", "QuartzActionExecutor.swift"]),
+        .executableTarget(name: "LeapAshoreDesktop", dependencies: ["MiniSkydiveKit"]),
         .testTarget(name: "DesktopTests", dependencies: ["LeapAshoreDesktop"]),
     ]
 )

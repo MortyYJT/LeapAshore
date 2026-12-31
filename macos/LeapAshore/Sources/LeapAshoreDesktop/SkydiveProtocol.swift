@@ -36,7 +36,25 @@ struct SkydiveProtocol {
     }
 }
 
+enum SkydiveEffect: String {
+    case navigation, selection, edit, pointer, scroll
+
+    func allows(_ line: String) -> Bool {
+        let parts = line.split(separator: " ", maxSplits: 1)
+        guard parts.count == 2, !line.contains(where: \.isNewline), line.utf8.count <= 16_000 else { return false }
+        switch parts[0] {
+        case "open_app", "open_url": return self == .navigation
+        case "scroll": return self == .scroll
+        case "move": return self == .pointer
+        case "type": return self == .edit
+        case "press", "click", "double", "drag": return self == .navigation || self == .selection || self == .edit
+        default: return false
+        }
+    }
+}
+
 enum SkydiveAction: Equatable {
+    case gui(String, SkydiveEffect)
     case openBrowser
     case movePointer(CGPoint)
     case focus(CGPoint)
@@ -44,11 +62,15 @@ enum SkydiveAction: Equatable {
     case scroll(Int, CGPoint)
     case saveDraft(CGPoint, label: String, authorization: String)
 
-    init(_ event: V, in window: CGRect) throws {
+    init(_ event: V, in window: CGRect, desktop: Bool = false) throws {
         let invalid = Problem("这一步超出可自动操作的范围，请接管核对。")
         let args = event.args
         guard window.width > 0, window.height > 0 else { throw invalid }
         switch event.verb.s {
+        case "gui":
+            guard desktop, args.obj.count == 2, case let .text(line) = args.line,
+                  let effect = SkydiveEffect(rawValue: args.effect.s), effect.allows(line) else { throw invalid }
+            self = .gui(line, effect)
         case "open_browser":
             guard args == .object([:]) else { throw invalid }
             self = .openBrowser

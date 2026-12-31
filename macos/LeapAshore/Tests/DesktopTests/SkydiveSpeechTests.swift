@@ -2,6 +2,41 @@ import XCTest
 @testable import LeapAshoreDesktop
 
 final class SkydiveSpeechTests: XCTestCase {
+    func testVoiceOnsetInterruptsOnceBeforeWordsAndIgnoresSeparatedClicks() {
+        var turn = SkydiveUtterance()
+        for tick in 0...3 {
+            XCTAssertFalse(turn.meter(rms: 0.08, duration: 0.04, at: Double(tick)))
+            XCTAssertFalse(turn.meter(rms: 0, duration: 0.2, at: Double(tick) + 0.2))
+        }
+        for tick in 1...3 {
+            XCTAssertFalse(turn.meter(rms: 0.03, duration: 0.04, at: 4 + Double(tick) * 0.04))
+        }
+        XCTAssertTrue(turn.meter(rms: 0.03, duration: 0.04, at: 4.16))
+        XCTAssertTrue(turn.preview.isEmpty)
+        XCTAssertFalse(turn.meter(rms: 0.03, duration: 0.06, at: 4.22))
+        XCTAssertEqual(turn.transcript("改成只看", at: 4.4), .wait)
+        XCTAssertEqual(silence(&turn, after: 4.4), .send("改成只看"))
+    }
+
+    func testRoomNoiseAfterSendingDoesNotInterruptTheNewTask() {
+        var turn = spoken()
+        for t in 1...65 { turn.meter(rms: 0.003, duration: 0.04, at: 0.6 + Double(t) * 0.04) }
+        XCTAssertEqual(turn.tick(at: 3.2), .send("查看这一页"))
+        turn = turn.nextSegment()
+        for t in 1...10 { XCTAssertFalse(turn.meter(rms: 0.003, duration: 0.04, at: Double(t) * 0.04)) }
+        for t in 1...3 { XCTAssertFalse(turn.meter(rms: 0.03, duration: 0.04, at: 0.4 + Double(t) * 0.04)) }
+        XCTAssertTrue(turn.meter(rms: 0.03, duration: 0.04, at: 0.56))
+    }
+
+    func testSpeechResumingWhileWaitingForTextPreventsPrematureSubmission() {
+        var turn = spoken("")
+        XCTAssertEqual(silence(&turn), .finish)
+        XCTAssertFalse(turn.meter(rms: 0.03, duration: 0.06, at: 1.46))
+        XCTAssertEqual(turn.transcript("只看", at: 1.47), .wait)
+        XCTAssertEqual(turn.transcript("只看，不要填写", at: 1.52), .wait)
+        XCTAssertEqual(silence(&turn, after: 1.52), .send("只看，不要填写"))
+    }
+
     private func spoken(_ partial: String = "查看这一页") -> SkydiveUtterance {
         var turn = SkydiveUtterance()
         for tick in 1...6 {

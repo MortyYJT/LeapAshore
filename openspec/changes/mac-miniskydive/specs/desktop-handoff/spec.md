@@ -15,12 +15,19 @@ person and current task bound throughout execution.
 - **AND** switching to typing before the pause keeps the words editable and cancels voice submission
 - **AND** only the microphone and close buttons appear by default and replies are text only
 
-#### Scenario: Open the browser and point to a field
+#### Scenario: Interrupt a desktop action by voice
 
-- **WHEN** a person asks for the default browser to open
-- **THEN** the Mac may use the standard New Tab command once and cannot launch an arbitrary URL
+- **WHEN** the user begins speaking during active execution
+- **THEN** the Mac stops dispatching actions before the new transcript is ready
+- **AND** late answers to the cancelled instruction cannot issue another input
+- **AND** a pause in speech sends the correction while the microphone stays open
+
+#### Scenario: Work in the requested application
+
+- **WHEN** the person asks the bar to use an application or search a website
+- **THEN** the Mac may open the application or web address and navigate using keyboard and pointer events
 - **AND** a requested pointer move uses display coordinates and checks the physical pointer position
-- **AND** filling a field never presses Return or submits a form
+- **AND** filling a field alone does not authorize a search or final application submission
 
 #### Scenario: Run across the desktop
 

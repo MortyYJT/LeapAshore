@@ -4,7 +4,7 @@
 set -euo pipefail
 umask 022
 dest=${1:?Expected a new runtime directory inside the staged bundle}
-if [[ -e "$dest" || -L "$dest" ]]; then
+if [[ "$dest" != --prepare-kit && ( -e "$dest" || -L "$dest" ) ]]; then
     echo 'Refusing to overwrite an existing runtime' >&2
     exit 2
 fi
@@ -52,9 +52,20 @@ fetch_checked() {
     fi
     mv "$stage/$name" "$cache/$name"
 }
+fetch_checked "$archive" "$source_sha" "https://codeload.github.com/MiG-NJU/MiniSkydive/tar.gz/$revision"
+if [[ "$dest" == --prepare-kit ]]; then
+    # Build the native executor from exactly the same verified source as the brain.
+    kit="MiniSkydive-$revision/app/Sources/MiniSkydiveKit"
+    tar -xzf "$cache/$archive" -C "$stage" "$kit/Core/MiniSkydiveTypes.swift" "$kit/Input/QuartzActionExecutor.swift"
+    mkdir -p "$cache/MiniSkydiveKit"
+    for file in "$stage/$kit"/{Core/MiniSkydiveTypes,Input/QuartzActionExecutor}.swift; do
+        target="$cache/MiniSkydiveKit/${file##*/}"
+        cmp -s "$file" "$target" || mv -f "$file" "$target"
+    done
+    exit
+fi
 fetch_checked "$python_archive" "$python_sha" \
     "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/$python_archive"
-fetch_checked "$archive" "$source_sha" "https://codeload.github.com/MiG-NJU/MiniSkydive/tar.gz/$revision"
 
 # The interpreter is statically linked. Exclude headers, Tk, and host CLI wrappers.
 tar -xzf "$cache/$python_archive" -C "$stage" python/bin/python3.12 python/lib/python3.12
@@ -99,7 +110,7 @@ https://github.com/astral-sh/python-build-standalone/releases/tag/20261215
 $python_sha  $python_archive
 https://pypi.org/ (wheel licenses in lib/python3.12/site-packages)
 $(digest "$lock")  requirements.lock
-MiniSkydive 0.2.1: MiniSkydive-LICENSE (unmodified package modules)
+MiniSkydive 0.2.1: MiniSkydive-LICENSE (unmodified Python modules and Swift MiniSkydiveKit types + QuartzActionExecutor)
 CPython 3.12.16: lib/python3.12/LICENSE.txt
 EOF
 

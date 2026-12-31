@@ -1,4 +1,4 @@
-import AVFoundation
+@preconcurrency import AVFoundation
 import AppKit
 import Observation
 import Speech
@@ -18,19 +18,34 @@ struct SkydiveUtterance {
     private var finishing: TimeInterval?
     private var closed = false
 
-    mutating func meter(rms: Float, duration: TimeInterval, at time: TimeInterval) {
-        guard !closed, finishing == nil, rms.isFinite, duration.isFinite, duration > 0 else { return }
+    private var heardSpeech: Bool { voiceDuration >= 0.16 }
+
+    /// Keep the ambient level while the same microphone stays open.
+    func nextSegment() -> Self {
+        var next = Self()
+        next.noise = noise
+        return next
+    }
+
+    /// True exactly once, before recognition, so ongoing desktop work can stop immediately.
+    @discardableResult
+    mutating func meter(rms: Float, duration: TimeInterval, at time: TimeInterval) -> Bool {
+        guard !closed, rms.isFinite, duration.isFinite, duration > 0 else { return false }
+        let started = heardSpeech
         lastAudio = time
         // Track the quiet floor slowly upward, quickly downward. One loud
         // transient must not turn silence into an accepted command.
         noise = min(rms, min(0.01, noise * 1.04 + 0.00001))
         if rms > max(0.0015, noise * 2) {
+            finishing = nil
             voiceDuration += min(duration, 0.1)
             quietDuration = 0
         } else {
             // Main-actor delivery may be delayed. Count only actual quiet samples.
             quietDuration += duration
+            if !started && quietDuration >= 0.1 { voiceDuration = 0 }
         }
+        return !started && heardSpeech
     }
 
     mutating func transcript(_ text: String, at time: TimeInterval) -> Step {
@@ -57,13 +72,13 @@ struct SkydiveUtterance {
             guard !preview.isEmpty else { return .wait }
         } else {
             if time > 2, time - lastAudio > 1.2 { return failed() }
-            if time >= 50 || (time >= 15 && preview.isEmpty) {
+            if time >= 50 || (time >= 15 && preview.isEmpty && voiceDuration == 0) {
                 closed = true
                 return preview.isEmpty ? .empty : .edit
             }
-            guard voiceDuration >= 0.16, quietDuration >= 0.78 else { return .wait }
+            guard heardSpeech, quietDuration >= 0.78 else { return .wait }
             if preview.isEmpty {
-                // Flush only when the recognizer has not yet produced any words.
+                // Continue capturing in case the speaker resumes before text arrives.
                 finishing = time
                 return .finish
             }
@@ -80,7 +95,7 @@ struct SkydiveUtterance {
 }
 
 @MainActor @Observable final class SkydiveSpeech {
-    enum Stage { case idle, requesting, listening, finishing }
+    enum Stage { case idle, requesting, listening }
     private(set) var stage = Stage.idle
     private(set) var preview = ""
     private(set) var error = ""
@@ -88,7 +103,9 @@ struct SkydiveUtterance {
     var active: Bool { stage != .idle }
 
     @ObservationIgnored private var token = UUID()
-    @ObservationIgnored private var recognizer: SFSpeechRecognizer?
+    @ObservationIgnored private var segment = UUID()
+    @ObservationIgnored private var lead = [AVAudioPCMBuffer]()
+    @ObservationIgnored private var onset: (() -> Void)?
     @ObservationIgnored private var recognition: SFSpeechRecognitionTask?
     @ObservationIgnored private var request: SFSpeechAudioBufferRecognitionRequest?
     @ObservationIgnored private var engine: AVAudioEngine?
@@ -120,11 +137,13 @@ struct SkydiveUtterance {
     }
 
     func begin(
-        language: String = "zh-CN", onDraft: ((String) -> Void)? = nil, accept: @escaping (String) -> Void
+        language: String = "zh-CN", onStart: (() -> Void)? = nil,
+        onDraft: ((String) -> Void)? = nil, accept: @escaping (String) -> Void
     ) {
         guard !active, !Self.testing else { return }
         cancel()
         stage = .requesting
+        onset = onStart
         self.accept = accept
         self.onDraft = onDraft
         guard Self.hasInput else { return fail("麦克风不可用，请直接打字。") }
@@ -171,21 +190,27 @@ struct SkydiveUtterance {
                 return fail("麦克风不可用，请直接打字。")
             }
         }
-        let request = SFSpeechAudioBufferRecognitionRequest()
-        request.requiresOnDeviceRecognition = true
-        request.shouldReportPartialResults = true
-        request.taskHint = .dictation
-        request.addsPunctuation = true
-        self.recognizer = recognizer
-        self.request = request
+        recognizer.queue = .main
         self.engine = engine
         input.installTap(
             onBus: 0, bufferSize: 2048, format: nil,
-            block: Self.tap(request) { [weak self] rms, duration in
+            block: Self.tap { [weak self] buffer, rms, duration in
                 guard let self, token == stamp, stage == .listening else { return }
                 level = min(rms * 18, 1)
                 let now = elapsed
-                turn.meter(rms: rms, duration: duration, at: now)
+                let started = turn.meter(rms: rms, duration: duration, at: now)
+                if started {
+                    onset?()
+                    guard token == stamp, stage == .listening else { return }
+                    startSegment(recognizer)
+                }
+                if let request {
+                    request.append(buffer)
+                } else {
+                    // Keep a short pre-roll so recognition includes the beginning of a word.
+                    lead.append(buffer)
+                    while Double(lead.count - 1) * duration >= 0.4 { lead.removeFirst() }
+                }
                 receive(turn.tick(at: now))
             })
         engine.prepare()
@@ -202,23 +227,11 @@ struct SkydiveUtterance {
                 self.fail("音频设备已变化，请重新说一次。")
             }
         }
-        recognizer.queue = .main
-        recognition = recognizer.recognitionTask(with: request) { [weak self] result, error in
-            let text = result?.bestTranscription.formattedString ?? ""
-            let failed = error != nil
-            Task { @MainActor in
-                guard let self, stamp == self.token, self.stage == .listening || self.stage == .finishing else {
-                    return
-                }
-                if failed { self.receive(self.turn.failed()) }
-                else { self.receive(self.turn.transcript(text, at: self.elapsed)) }
-            }
-        }
         timer = Task { [weak self] in
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
                 guard let self, token == stamp else { return }
-                guard permitted, stage != .listening || self.engine?.isRunning == true else {
+                guard permitted, engine.isRunning else {
                     return fail("请检查麦克风后重试。")
                 }
                 receive(turn.tick(at: elapsed))
@@ -226,20 +239,40 @@ struct SkydiveUtterance {
         }
     }
 
-    // Only a scalar level and duration cross to the main actor. Audio stays in Apple Speech.
+    private func startSegment(_ recognizer: SFSpeechRecognizer) {
+        let stamp = segment
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.requiresOnDeviceRecognition = true
+        request.shouldReportPartialResults = true
+        request.taskHint = .dictation
+        request.addsPunctuation = true
+        self.request = request
+        recognition = recognizer.recognitionTask(with: request) { [weak self] result, error in
+            let text = result?.bestTranscription.formattedString ?? ""
+            let failed = error != nil
+            Task { @MainActor in
+                guard let self, stamp == self.segment, self.stage == .listening else { return }
+                if failed { self.receive(self.turn.failed()) }
+                else { self.receive(self.turn.transcript(text, at: self.elapsed)) }
+            }
+        }
+        for frame in lead { request.append(frame) }
+        lead.removeAll()
+    }
+
+    // The tap's memory is reused by Core Audio. Keep only a local copy for Apple Speech.
     private nonisolated static func tap(
-        _ request: SFSpeechAudioBufferRecognitionRequest, meter: @escaping @MainActor (Float, TimeInterval) -> Void
+        meter: @escaping @MainActor (AVAudioPCMBuffer, Float, TimeInterval) -> Void
     ) -> AVAudioNodeTapBlock {
         { buffer, _ in
-            request.append(buffer)
             guard let samples = buffer.floatChannelData?.pointee, buffer.frameLength > 0,
-                  buffer.format.sampleRate > 0 else { return }
+                  buffer.format.sampleRate > 0, let frame = buffer.copy() as? AVAudioPCMBuffer else { return }
             var energy: Float = 0
             let count = Int(buffer.frameLength)
             for i in stride(from: 0, to: count, by: 8) { energy += samples[i] * samples[i] }
             let rms = sqrt(energy / Float((count + 7) / 8))
             let duration = Double(count) / buffer.format.sampleRate
-            Task { @MainActor in meter(rms, duration) }
+            DispatchQueue.main.async { meter(frame, rms, duration) }
         }
     }
 
@@ -250,27 +283,22 @@ struct SkydiveUtterance {
         self.engine = nil
         engine.stop()
         engine.inputNode.removeTap(onBus: 0)
-        request?.endAudio()
         level = 0
     }
 
     private func receive(_ step: SkydiveUtterance.Step) {
         if preview != turn.preview { preview = turn.preview }
         switch step {
-        case .wait: break
-        case .finish:
-            stage = .finishing
-            stopAudio()
-        case .empty: fail("")
+        case .wait, .finish: break
+        case .empty: resetSegment()
         case .interrupted: fail("语音未发送，请重试。")
         case .edit: fail("请补充未说完的内容。")
         case .send(let text):
-            guard permitted, Self.hasInput, stage == .finishing || engine?.isRunning == true else {
+            guard permitted, Self.hasInput, engine?.isRunning == true else {
                 return fail("语音未发送，请检查麦克风。")
             }
-            let callback = accept
-            cancel()
-            callback?(text)
+            resetSegment()
+            accept?(text)
         }
     }
 
@@ -279,7 +307,19 @@ struct SkydiveUtterance {
         let edit = onDraft
         cancel()
         error = note
-        if let edit, !text.isEmpty { edit(text) } else { preview = text }
+        if let edit { edit(text) } else { preview = text }
+    }
+
+    private func resetSegment() {
+        segment = UUID()
+        request?.endAudio()
+        recognition?.cancel()
+        recognition = nil
+        request = nil
+        lead.removeAll()
+        origin = ProcessInfo.processInfo.systemUptime
+        turn = engine == nil ? SkydiveUtterance() : turn.nextSegment()
+        preview = ""
     }
 
     func cancel() {
@@ -287,15 +327,11 @@ struct SkydiveUtterance {
         timer?.cancel()
         timer = nil
         stopAudio()
-        recognition?.cancel()
-        recognition = nil
-        recognizer = nil
-        request = nil
+        resetSegment()
+        onset = nil
         accept = nil
         onDraft = nil
         stage = .idle
-        turn = SkydiveUtterance()
-        preview = ""
         error = ""
     }
 }

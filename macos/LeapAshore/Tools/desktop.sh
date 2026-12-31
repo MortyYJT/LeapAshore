@@ -26,6 +26,7 @@ fi
 plutil -insert LeapSourceRevision -string "$revision" "$info"
 swift "$pkg/Tools/icon.swift" "$stage/LeapAshore.iconset"
 iconutil -c icns -o "$res/AppIcon.icns" "$stage/LeapAshore.iconset"
+bash "$pkg/SkydiveRuntime/build.sh" --prepare-kit
 args=(--package-path "$pkg" --scratch-path "$work/build" -c release)
 if [[ "$action" == test ]]; then args+=(-Xswiftc -DLEAP_UI_TEST); fi
 swift build "${args[@]}" --product LeapAshoreDesktop -j 6
