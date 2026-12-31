@@ -1,6 +1,6 @@
 # LeapAshore 任务清单
 
-2026-12-31 整理。先看[交接](note/handoff.md)和[协作规则](CLAUDE.md)。勾选表示该行描述的工作已完成，部署和验收单独记录。原 P0–P2 的完成项、当次授权和当时的数据范围保留在[原清单](https://github.com/MortyYJT/LeapAshore/blob/8edde3a8749094fdd57ab226812325ce48a54347/TASKS.md)。
+2026-12-31 整理。先看[交接](note/handoff.md)和[协作规则](AGENTS.md)。勾选表示该行描述的工作已完成，部署和验收单独记录。原 P0–P2 的完成项、当次授权和当时的数据范围保留在[原清单](https://github.com/MortyYJT/LeapAshore/blob/8edde3a8749094fdd57ab226812325ce48a54347/TASKS.md)。
 
 ## 先保护数据，再核对验收
 
