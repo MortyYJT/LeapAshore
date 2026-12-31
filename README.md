@@ -223,7 +223,7 @@ For the [evaluation tools](api/evals/), change to `api/` and activate its virtua
 - A personal date check does not verify the catalogue. Missing materials can indicate unread pages, blocked collection, requirements on linked pages or an incomplete extraction. Always review the source for the intended intake.
 - Reminders are limited to one message per account per day with a two-day catch-up window. Tests with local mail logs do not establish real delivery.
 - Advisor availability depends on the selected provider. Some published evaluations use model-written labels without human review. Check each record for the actual sample, exclusions and failure cases.
-- Neither client delegates control of the desktop. The [CUP experiments](https://github.com/MortyYJT/computer-use-pro) use synthetic data in a separate repository.
+- Neither client currently controls the desktop. Direct MiniSkydive integration is planned for the native Mac app only.
 
 ## Repository layout
 
