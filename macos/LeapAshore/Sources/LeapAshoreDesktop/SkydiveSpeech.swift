@@ -3,8 +3,8 @@ import AppKit
 import Observation
 import Speech
 
-/// One turn. Meter events and recognizer results are independent. A pause
-/// requests the final transcription, but a partial can never authorize sending.
+/// A turn ends on measured silence, independently of when Speech emits text.
+/// The first usable transcript after that pause wins, at most once.
 struct SkydiveUtterance {
     enum Step: Equatable {
         case wait, finish, empty, interrupted, edit, send(String)
@@ -12,8 +12,7 @@ struct SkydiveUtterance {
 
     private(set) var preview = ""
     private var lastAudio: TimeInterval = 0
-    private var lastVoice: TimeInterval = 0
-    private var lastChange: TimeInterval = 0
+    private var quietDuration: TimeInterval = 0
     private var voiceDuration: TimeInterval = 0
     private var noise: Float = 0.0005
     private var finishing: TimeInterval?
@@ -27,56 +26,56 @@ struct SkydiveUtterance {
         noise = min(rms, min(0.01, noise * 1.04 + 0.00001))
         if rms > max(0.0015, noise * 2) {
             voiceDuration += min(duration, 0.1)
-            lastVoice = time
+            quietDuration = 0
+        } else {
+            // Main-actor delivery may be delayed. Count only actual quiet samples.
+            quietDuration += duration
         }
     }
 
-    mutating func partial(_ text: String, at time: TimeInterval) {
-        guard !closed, !text.trim.isEmpty, text.trim != preview else { return }
-        preview = text.trim
-        lastChange = time
+    mutating func transcript(_ text: String, at time: TimeInterval) -> Step {
+        guard !closed else { return .wait }
+        let value = text.trim
+        let words = value.filter { $0.isLetter || $0.isNumber }
+        let previous = preview.filter { $0.isLetter || $0.isNumber }
+        // Protect a clipped beginning or ending. A different, shorter revision
+        // is still the latest hypothesis and must replace the previous one.
+        let clipped = previous.count > words.count && (previous.hasPrefix(words) || previous.hasSuffix(words))
+        if voiceDuration > 0, !words.isEmpty, !clipped {
+            preview = value
+        }
+        return tick(at: time)
     }
 
     mutating func tick(at time: TimeInterval) -> Step {
         guard !closed else { return .wait }
         if let finishing {
-            guard time - finishing >= 6 else { return .wait }
-            closed = true
-            return preview.isEmpty ? .empty : .edit
+            if time - finishing >= 6 {
+                closed = true
+                return .empty
+            }
+            guard !preview.isEmpty else { return .wait }
+        } else {
+            if time > 2, time - lastAudio > 1.2 { return failed() }
+            if time >= 50 || (time >= 15 && preview.isEmpty) {
+                closed = true
+                return preview.isEmpty ? .empty : .edit
+            }
+            guard voiceDuration >= 0.16, quietDuration >= 0.78 else { return .wait }
+            if preview.isEmpty {
+                // Flush only when the recognizer has not yet produced any words.
+                finishing = time
+                return .finish
+            }
         }
-        if time > 2, time - lastAudio > 1.2 { return failed() }
-        if time >= 50 || (time >= 15 && preview.isEmpty) {
-            closed = true
-            return preview.isEmpty ? .empty : .edit
-        }
-        let quiet = lastAudio - max(lastVoice, lastChange)
-        guard voiceDuration >= 0.16, quiet >= (preview.isEmpty ? 2.5 : 1.5) else { return .wait }
-        finishing = time
-        return .finish
+        closed = true
+        return .send(preview)
     }
 
     mutating func failed() -> Step {
         guard !closed else { return .wait }
         closed = true
         return .interrupted
-    }
-
-    mutating func final(_ text: String, confidence: Float, at time: TimeInterval) -> Step {
-        guard !closed else { return .wait }
-        closed = true
-        let value = text.trim
-        let letters = value.filter { $0.isLetter || $0.isNumber }
-        let prior = preview.filter { $0.isLetter || $0.isNumber }
-        // A dropped word anywhere can change the request. Keep the fuller draft for editing.
-        let shortened = prior.count > letters.count
-        if voiceDuration >= 0.16, !shortened, !letters.isEmpty { preview = value }
-        let paused = finishing.map { time - $0 < 6 }
-            ?? (time < 50 && time - lastAudio <= 1.2 && lastAudio - lastVoice >= 0.6)
-        guard paused, voiceDuration >= 0.16, (0.35...1).contains(confidence),
-              !shortened, !letters.isEmpty, let last = value.last,
-              !"，,、：:…—-".contains(last), !value.hasSuffix("...")
-        else { return .edit }
-        return .send(value)
     }
 }
 
@@ -195,7 +194,9 @@ struct SkydiveUtterance {
             block: Self.tap(request) { [weak self] rms, duration in
                 guard let self, token == stamp, stage == .listening else { return }
                 level = min(rms * 18, 1)
-                turn.meter(rms: rms, duration: duration, at: elapsed)
+                let now = elapsed
+                turn.meter(rms: rms, duration: duration, at: now)
+                receive(turn.tick(at: now))
             })
         engine.prepare()
         do { try engine.start() } catch {
@@ -215,24 +216,13 @@ struct SkydiveUtterance {
         recognizer.queue = .main
         recognition = recognizer.recognitionTask(with: request) { [weak self] result, error in
             let text = result?.bestTranscription.formattedString ?? ""
-            let final = result?.isFinal == true
             let failed = error != nil
-            let confidence = result?.bestTranscription.segments.last {
-                $0.substring.contains { $0.isLetter || $0.isNumber }
-            }?.confidence ?? 0
             Task { @MainActor in
                 guard let self, stamp == self.token, self.stage == .listening || self.stage == .finishing else {
                     return
                 }
-                if failed {
-                    if self.preview.isEmpty { self.turn.partial(text, at: self.elapsed) }
-                    self.receive(self.turn.failed())
-                } else if final {
-                    self.receive(self.turn.final(text, confidence: confidence, at: self.elapsed))
-                } else {
-                    self.turn.partial(text, at: self.elapsed)
-                    self.preview = self.turn.preview
-                }
+                if failed { self.receive(self.turn.failed()) }
+                else { self.receive(self.turn.transcript(text, at: self.elapsed)) }
             }
         }
         timer = Task { [weak self] in
@@ -276,7 +266,7 @@ struct SkydiveUtterance {
     }
 
     private func receive(_ step: SkydiveUtterance.Step) {
-        preview = turn.preview
+        if preview != turn.preview { preview = turn.preview }
         switch step {
         case .wait: break
         case .finish:
@@ -286,7 +276,9 @@ struct SkydiveUtterance {
         case .interrupted: fail("本机听写已中断，请检查文字。没有发送。")
         case .edit: fail("没听完整，请补充或直接打字。没有发送。")
         case .send(let text):
-            guard permitted else { return fail("语音权限已变化，没有发送。") }
+            guard permitted, Self.hasInput, stage == .finishing || engine?.isRunning == true else {
+                return fail("麦克风或语音识别已中断，没有发送。")
+            }
             let callback = accept
             cancel()
             callback?(text)

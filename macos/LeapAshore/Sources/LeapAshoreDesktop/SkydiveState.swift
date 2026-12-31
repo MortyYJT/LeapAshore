@@ -116,8 +116,8 @@ struct SkydiveJob {
 
     func closePanel() { panel?.close() }
 
-    /// A click on the flower starts one listening turn. A clear final utterance is
-    /// the command. A partial hypothesis may become a draft but cannot start work.
+    /// The voice turn sends the live transcript once the speaker pauses. An explicit
+    /// switch to typing cancels that turn and keeps any words for editing.
     private func listen(_ m: Workspace) {
         guard !m.testing, visible, !showingSettings, !phase.executing, !phase.ended,
               !speech.active, !speech.speaking, inOriginalThread(m), !recoveryBlocked else { return }
@@ -126,12 +126,12 @@ struct SkydiveJob {
         let original = draft
         let caret = editor?.string == original ? (editor?.selectedRange().location ?? original.utf16.count)
             : original.utf16.count
-        let apply: (String, Bool) -> Void = { [weak self, weak m] words, final in
+        let apply: (String, Bool) -> Void = { [weak self, weak m] words, send in
             guard let self, let m, self.generation == stamp, session == m.sessionID,
                   self.voiceConversation, self.visible, self.inOriginalThread(m), self.draft == original,
                   !words.trim.isEmpty, !self.phase.ended, !self.showingSettings else { return }
             self.draft = SkydiveSpeech.inserting(words, into: original, at: caret)
-            if final { self.submit(m) }
+            if send { self.submit(m) }
         }
         speech.begin(language: speechLanguage, onDraft: { apply($0, false) }) { apply($0, true) }
     }

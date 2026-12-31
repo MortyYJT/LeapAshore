@@ -7,85 +7,118 @@ final class SkydiveSpeechTests: XCTestCase {
         for tick in 1...6 {
             turn.meter(rms: 0.04, duration: 0.1, at: Double(tick) / 10)
         }
-        turn.partial(partial, at: 0.7)
+        XCTAssertEqual(turn.transcript(partial, at: 0.6), .wait)
         return turn
     }
 
-    private func paused(_ partial: String = "查看这一页") -> SkydiveUtterance {
-        var turn = spoken(partial)
-        turn.meter(rms: 0.0001, duration: 0.1, at: 2.4)
-        XCTAssertEqual(turn.tick(at: 2.4), .finish)
-        return turn
+    private func silence(_ turn: inout SkydiveUtterance, frames: Int = 16, after start: TimeInterval = 0.6)
+        -> SkydiveUtterance.Step
+    {
+        for frame in 1...frames {
+            let time = start + Double(frame) * 0.05
+            turn.meter(rms: 0.0001, duration: 0.05, at: time)
+            let step = turn.tick(at: time)
+            if step != .wait { return step }
+        }
+        return .wait
     }
 
-    func testPauseRequestsFinalAndSendsItOnlyOnce() {
-        var turn = paused()
-        XCTAssertEqual(turn.tick(at: 2.8), .wait)
-        XCTAssertEqual(turn.final("查看这一页。", confidence: 0.91, at: 3), .send("查看这一页。"))
-        XCTAssertEqual(turn.final("另一条", confidence: 0.99, at: 3.1), .wait)
-        XCTAssertEqual(turn.tick(at: 12), .wait)
+    func testPauseSendsLatestPartialWithoutFinalExactlyOnce() {
+        var turn = spoken("查看")
+        XCTAssertEqual(silence(&turn, frames: 12), .wait)
+        XCTAssertEqual(turn.transcript("查看这一页", at: 1.2), .wait)
+        XCTAssertEqual(silence(&turn, frames: 2, after: 1.2), .wait)
+        XCTAssertEqual(silence(&turn, frames: 2, after: 1.3), .send("查看这一页"))
+        XCTAssertEqual(turn.transcript("查看这一页。", at: 1.5), .wait)
+        XCTAssertEqual(turn.tick(at: 2.4), .wait)
+        XCTAssertEqual(turn.failed(), .wait)
     }
 
-    func testSpeakingAgainAndLatePartialPostponeEnd() {
+    func testEarlyCompleteTextStillWaitsForActualSilence() {
+        var turn = spoken("好。")
+        XCTAssertEqual(turn.tick(at: 1.5), .wait, "Wall-clock time alone is not silence")
+        turn.meter(rms: 0.05, duration: 0.1, at: 1.6)
+        XCTAssertEqual(silence(&turn, frames: 14, after: 1.6), .wait)
+        XCTAssertEqual(turn.transcript("好的，继续。", at: 2.35), .wait)
+        XCTAssertEqual(silence(&turn, frames: 2, after: 2.35), .send("好的，继续。"))
+    }
+
+    func testLateTextAfterPauseSendsImmediately() {
+        var turn = spoken("")
+        XCTAssertEqual(silence(&turn), .finish)
+        XCTAssertEqual(turn.transcript("……", at: 1.48), .wait)
+        XCTAssertEqual(turn.transcript("  下一步  ", at: 1.5), .send("下一步"))
+        XCTAssertEqual(turn.transcript("下一步。", at: 1.7), .wait)
+        XCTAssertEqual(turn.tick(at: 8), .wait)
+    }
+
+    func testRecognitionRollbackCannotDropLeadingOrTrailingWords() {
+        for (full, shortened) in [("不要保存草稿", "保存草稿。"), ("填写名字，不要保存", "填写名字。"),
+                                  ("Leave everything unchanged", "everything unchanged.")] {
+            var turn = spoken(full)
+            XCTAssertEqual(turn.transcript(shortened, at: 1.1), .wait)
+            XCTAssertEqual(turn.preview, full)
+            XCTAssertEqual(silence(&turn, after: 1.1), .send(full))
+        }
+    }
+
+    func testShorterRevisionReplacesPreviousHypothesis() {
+        var turn = spoken("帮我保存草稿")
+        XCTAssertEqual(turn.transcript("不要保存", at: 0.7), .wait)
+        XCTAssertEqual(turn.preview, "不要保存")
+        XCTAssertEqual(silence(&turn, after: 0.7), .send("不要保存"))
+    }
+
+    func testDelayedQuietBufferIsNotARealPauseAndMoreSpeechResetsSilence() {
         var turn = spoken()
-        turn.meter(rms: 0.05, duration: 0.1, at: 1.5)
-        XCTAssertEqual(turn.tick(at: 2.1), .wait)
-        turn.partial("查看这一页的下一栏", at: 2.6)
-        turn.meter(rms: 0.0001, duration: 0.1, at: 3.1)
-        XCTAssertEqual(turn.tick(at: 3.1), .wait)
-        turn.meter(rms: 0.0001, duration: 0.1, at: 4.4)
-        XCTAssertEqual(turn.tick(at: 4.4), .finish)
+        turn.meter(rms: 0.0001, duration: 0.04, at: 1.6)
+        XCTAssertEqual(turn.tick(at: 1.6), .wait)
+        XCTAssertEqual(silence(&turn, frames: 14, after: 1.6), .wait)
+        turn.meter(rms: 0.04, duration: 0.05, at: 2.35)
+        XCTAssertEqual(turn.transcript("查看这一页的下一栏", at: 2.4), .wait)
+        XCTAssertEqual(silence(&turn, frames: 15, after: 2.4), .wait)
+        XCTAssertEqual(silence(&turn, frames: 1, after: 3.15), .send("查看这一页的下一栏"))
     }
 
     func testShortSpokenAnswerAndHardStopAreDistinct() {
-        var answer = spoken("好")
-        answer.meter(rms: 0.0001, duration: 0.1, at: 1.6)
-        XCTAssertEqual(answer.final("好。", confidence: 0.88, at: 1.7), .send("好。"))
+        for text in ["好", "1", "请查看，"] {
+            var answer = spoken(text)
+            XCTAssertEqual(silence(&answer), .send(text))
+        }
         var long = spoken("未说完")
         long.meter(rms: 0.04, duration: 0.1, at: 50.1)
         XCTAssertEqual(long.tick(at: 50.1), .edit)
         XCTAssertEqual(long.preview, "未说完")
-        XCTAssertEqual(long.final("未说完", confidence: 0.99, at: 51), .wait)
+        XCTAssertEqual(long.transcript("未说完", at: 51), .wait)
     }
 
     func testSilenceAndDisconnectedDeviceCannotSend() {
         var silent = SkydiveUtterance()
         silent.meter(rms: 0, duration: 1, at: 2)
-        XCTAssertEqual(silent.final("意外结果", confidence: 1, at: 2), .edit)
+        XCTAssertEqual(silent.transcript("意外结果", at: 2), .wait)
+        XCTAssertTrue(silent.preview.isEmpty)
+        XCTAssertEqual(silence(&silent, frames: 1, after: 18), .empty)
         var lost = spoken()
         XCTAssertEqual(lost.tick(at: 4), .interrupted)
-        XCTAssertEqual(lost.final("查看这一页", confidence: 1, at: 4.1), .wait)
-        var idle = SkydiveUtterance()
-        idle.meter(rms: 0, duration: 0.1, at: 18)
-        XCTAssertEqual(idle.tick(at: 18), .empty)
+        XCTAssertEqual(lost.transcript("查看这一页", at: 4.1), .wait)
     }
 
-    func testTimeoutAndErrorsKeepPartialAsDraft() {
-        var waiting = paused("不要修改")
-        XCTAssertEqual(waiting.tick(at: 10), .edit)
-        XCTAssertEqual(waiting.preview, "不要修改")
-        XCTAssertEqual(waiting.final("修改", confidence: 1, at: 11), .wait)
-        var failed = paused("不填写")
+    func testNoUsableWordsOrInterruptionNeverSend() {
+        for text in ["", "  ", "……", "，、："] {
+            var turn = spoken(text)
+            XCTAssertEqual(silence(&turn), .finish)
+            XCTAssertEqual(turn.tick(at: 7.6), .empty)
+            XCTAssertEqual(turn.transcript("迟到的内容", at: 8), .wait)
+        }
+        var failed = spoken("不填写")
         XCTAssertEqual(failed.failed(), .interrupted)
         XCTAssertEqual(failed.preview, "不填写")
-        XCTAssertEqual(failed.final("填写", confidence: 1, at: 3), .wait)
-    }
-
-    func testBrokenAndLowConfidenceRecognitionNeverSent() {
-        for text in ["", "……", "1、", "请查看，", "请帮我...", "请查看：", "text—"] {
-            var turn = paused()
-            XCTAssertEqual(turn.final(text, confidence: 0.99, at: 3), .edit)
-        }
-        var low = paused()
-        XCTAssertEqual(low.final("内容", confidence: 0.03, at: 3), .edit)
-        var shortened = paused("填写名字，不要保存")
-        XCTAssertEqual(shortened.final("填写名字。", confidence: 0.99, at: 3), .edit)
-        XCTAssertEqual(shortened.preview, "填写名字，不要保存")
-        var omitted = paused("不要保存草稿")
-        XCTAssertEqual(omitted.final("保存草稿。", confidence: 0.99, at: 3), .edit)
-        XCTAssertEqual(omitted.preview, "不要保存草稿")
-        var cutOff = spoken()
-        XCTAssertEqual(cutOff.final("查看这一页", confidence: 0.99, at: 0.7), .edit)
+        XCTAssertEqual(silence(&failed), .wait)
+        XCTAssertEqual(failed.transcript("填写", at: 2), .wait)
+        var waiting = spoken("")
+        XCTAssertEqual(silence(&waiting), .finish)
+        XCTAssertEqual(waiting.failed(), .interrupted)
+        XCTAssertEqual(waiting.transcript("迟到的内容", at: 2), .wait)
     }
 
     @MainActor func testXCTestCannotActivateHardwareOrStartAnotherTurn() async {

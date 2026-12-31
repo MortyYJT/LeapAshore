@@ -11,7 +11,8 @@ person and current task bound throughout execution.
 - **WHEN** the user opens a new sidebar task
 - **THEN** the panel starts with an empty goal and no prior advisor context
 - **AND** a top-center bar starts listening and accepts typing without a selection screen
-- **AND** a final utterance after a pause can start a task while a partial result remains editable
+- **AND** a pause sends the current speech transcript once without waiting for a final result or a click
+- **AND** switching to typing before the pause keeps the words editable and cancels voice submission
 
 #### Scenario: Run across the desktop
 

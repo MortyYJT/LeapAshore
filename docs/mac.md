@@ -10,10 +10,12 @@ installation or a background desktop service.
 
 1. Click the gray flower and pointer beside the sidebar account. The small bar opens at
    the top center of the screen. Allow the microphone and speech recognition on first
-   use. Speak a request and pause. A complete utterance is sent automatically. Use
+   use. Speak a request. After roughly 0.8 seconds of silence, the bar sends the words
+   recognized so far without waiting for a final transcript or a click. Use
    **⌘D** or click the voice area to type instead, then press Return. Mandarin is the
-   default. The **…** menu also offers English. Uncertain speech can be edited. Short
-   questions and results can be spoken with the Mac's installed voices.
+   default. The **…** menu also offers English. Switching to typing before the pause
+   keeps the recognized text for editing. The Mac can speak short questions and results
+   using its installed voices.
 2. Allow Screen Recording and Accessibility for the installed app. macOS can request a
    restart or new permissions after an ad hoc update. Hide private content first. The
    model receives the visible desktop across displays, excluding the bar. It can work
@@ -88,6 +90,21 @@ LEAP_READ_PUBLIC=1 LEAP_TEST_ASSETS="$PWD/.build/mac/LeapAshore.app/Contents/Res
 The app uses a single bundle identifier. Its Info.plist records the marketing version, build
 number, LeapSourceRevision and LeapMiniSkydiveRevision. Dirty client sources are labelled.
 The release uses an ad hoc signature. 本版 Mac 客户端未使用 Developer ID 签名，未经 Apple 公证。macOS 可能阻止打开从互联网下载的应用。
+
+### When an update still shows missing permissions
+
+An ad hoc build can have the same name and bundle identifier as a previous version
+while macOS still checks the old code signature. If the app still reports missing
+access after a restart and the switches are on, quit it and remove the old entries
+in Privacy & Security. If necessary, clear only the affected decisions for this app.
+
+```sh
+tccutil reset ScreenCapture site.mortyyjt.leapashore.desktop
+tccutil reset Accessibility site.mortyyjt.leapashore.desktop
+```
+
+These commands clear the previous choices. Reopen the installed app and grant access
+when macOS asks. Keep using that copy of the app.
 
 ## Optional live acceptance
 

@@ -3,7 +3,8 @@
 ## Components
 
 The sidebar opens a compact top-center bar. Speech recognition stays on the Mac.
-A completed utterance starts a task. Partial speech stays editable. The user can type
+A pause in speech sends the current on-device transcript once, even if the recognizer
+has yet to mark it final. Switching to typing keeps the text editable. The user can type
 at any time and can stop recording, playback or execution. The bar opens without a
 configuration or target-selection step. Missing permissions appear in place.
 
