@@ -36,7 +36,7 @@ Web 和 Mac 以顾问为首页。首次打开可以查校、添加申请或看�
   - 不写中文名「鱼跃彼岸」，README 里没有一个汉字；只在开头说一次界面是中文。
   - 结构：一句话定位 → 徽章（CI、MIT、线上站）→ 首页截图 → 功能 → 架构（Mermaid：Caddy、Next.js、FastAPI、LangGraph、PostgreSQL+pgvector、Redis、Celery worker/beat）和顾问流程图（补上快照问答那条路）→ 工程亮点（每个数字照抄 `docs/measurements.md` 并链到对应一节）→ 数据与许可 → 技术栈 → 本机运行 → 评估 → 现状与局限 → 目录 → 文档索引 → 许可。
   - 顾问只讲做法，不写「去试试顾问」、不列示例问题；局限里写「顾问依赖付费模型账户，可能不可用，不可用时会直说」，不写余额细节。生产检索写明只跑全文，向量和混合没测过。
-  - 文档索引不链 `TASKS.md`、`CLAUDE.md`、`note/decisions.md`、`note/handoff.md`（内部流程）；保留 `note/design/`（标明中文）。
+  - 文档索引不链 `TASKS.md`、`AGENTS.md`、`note/decisions.md`、`note/handoff.md`（内部流程）；保留 `note/design/`（标明中文）。
   - 本机运行用 `python3.12 -m venv` + `pip install -e "api[test]"`（和 CI 一样），不写 `make install`：它要求 uv 放在被忽略的 `.runtime-tools/` 里，外人克隆下来没有。
   - 删掉旧 README 的「2 核 4 GB 服务器」：仓库文档里没有出处。QS 排名不加外链：topuniversities.com 对非浏览器请求回 403，链接检查过不了。
   - 旧 README 的「On a server」两条命令挪进 `docs/deploy.md` 新的「First-time setup」一节。
@@ -83,12 +83,6 @@ Web 和 Mac 以顾问为首页。首次打开可以查校、添加申请或看�
 - **谁定的**：MortyYJT（2026-10-30、10-31）。
 - **理由**：全局规则要求工程文档用英文；handoff 和 TASKS.md 太长，每次会话读起来浪费上下文；没归档的变更让现行规格只剩 5 份，跟不上代码。
 
-## 2026-10-30 规则收成一份 `CLAUDE.md`，任务清单为 `TASKS.md`
-
-- **决定**：删掉 `AGENTS.md`、`CONTRIBUTING.md`、`docs/engineering/agent-guidelines.md`、Codex 技能和 PR 模板，只留 `CLAUDE.md`。开发、合并 PR 和部署都由 Claude 做；只有大改动先写 OpenSpec；逻辑改动 TDD；合并前跑 `make verify`，再由新上下文子代理审查。guard hook 只拦两项：写密钥文件、推送到 main；不再拦强推、`reset --hard`、`rm -rf`。仍不装 `verify.sh`，因为 `make verify` 要起数据库、跑截图，挂在每个回合结束时跑太慢。
-- **理由**：MortyYJT 要求照搬另一个个人项目定下的精简规则；那边给的理由是流程对个人项目过重，拖慢开发进度。
-- **影响**：完成前的检查靠手动跑 `make verify` 和 CI。
-
 ## 2026-10-10 重新规划的成功标准：对标指南者铺广度
 
 - **决定**：以「对标指南者铺广度」为目标，不以「面试前演示一条完整闭环」为目标。
@@ -105,7 +99,7 @@ Web 和 Mac 以顾问为首页。首次打开可以查校、添加申请或看�
 
 - **决定**：新增「机器核对」一档。agent 抓取官方页面并存快照，抓到的值必须能在快照原文里逐字找到才算机器核对。`verified_at` 仍然只由人来写。界面和分档结论如实标明依据属于哪一档。
 - **理由**：MortyYJT 选了推荐项。推荐理由：只认人工核验，库的规模就被你每周能核的条数卡死，铺不开。
-- **影响**：动到红线「Never mark unverified data as verified」的口径。机器核对 ≠ 已核验，`CLAUDE.md` 的红线要在规格里同步改写措辞。
+- **影响**：机器核对与人工核验分开记录。只有人工核验可以设置 `verified_at`。
 
 ## 2026-10-10 数据进库：CRICOS 骨架 + 官方页采集（A+C）
 
