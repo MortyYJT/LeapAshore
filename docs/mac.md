@@ -12,10 +12,9 @@ installation or a background desktop service.
    the top center of the screen. Allow the microphone and speech recognition on first
    use. Speak a request. After roughly 0.8 seconds of silence, the bar sends the words
    recognized so far without waiting for a final transcript or a click. Use
-   **⌘D** or click the voice area to type instead, then press Return. Mandarin is the
-   default. The **…** menu also offers English. Switching to typing before the pause
-   keeps the recognized text for editing. The Mac can speak short questions and results
-   using its installed voices.
+   the microphone button or **⌘D** to switch to typing and press Return to send.
+   The other button closes the bar. Replies and questions appear as text only.
+   Mandarin is the default. Right-click the bar to switch to English.
 2. Allow Screen Recording and Accessibility for the installed app. macOS can request a
    restart or new permissions after an ad hoc update. Hide private content first. The
    model receives the visible desktop across displays, excluding the bar. It can work
@@ -23,13 +22,18 @@ installation or a background desktop service.
 3. A stored vision model is used directly. With no prior configuration, an official
    [Codex CLI signed in with ChatGPT](https://developers.openai.com/codex/auth/) can use
    [headless execution](https://developers.openai.com/codex/noninteractive/). The Mac
-   checks the CLI signature and login. Configure an OpenAI API key under **… → 视觉服务**
-   if needed. A signed-in user's key is stored in Keychain under that account and
+   checks the CLI signature and login. Right-click the bar and choose **视觉服务**
+   to configure an OpenAI API key if needed. A signed-in user's key is stored in Keychain under that account and
    endpoint. A guest's key lasts for the app session. A failed provider call never
    switches the task to a different provider.
-4. Pause, take over or end from the bar. **… → 仅查看** before starting prevents changes.
+4. Right-click the bar to pause, take over or end. Select **仅查看** before a task to prevent changes.
    If an action is interrupted, the next step checks the result without repeating it.
    Use **恢复上次中断的任务** for an independent task or return to the original delegation.
+
+When explicitly asked, the Mac opens a new tab in the default browser and moves
+the system pointer. Opening a tab uses the browser's standard New Tab command.
+The model receives no general shortcut or URL launcher. The host checks the
+pointer position after moving it. Typing in a browser field does not press Return.
 
 The Mac can scroll, replace ordinary text and read it back. A website may automatically
 save changes while typing. If explicitly requested, the Mac can press one identified
@@ -38,8 +42,8 @@ An unclear result is left for review. Handle login, verification codes, file tra
 declarations, signature, payment and final submission yourself. An on-screen result
 cannot establish receipt by a school.
 
-For a manual save or upload, choose **我来操作**. If signed in, select a specific
-material version in the panel. The Mac checks the byte count and SHA-256 before
+For a manual save or upload, right-click and choose **接管**, then **指定材料与操作核对**.
+If signed in, select a specific material version in the panel. The Mac checks the byte count and SHA-256 before
 offering a drag. Confirm the recipient and field, then drag the file yourself. A site
 may start uploading immediately. The model receives no file bytes. You can request
 a read-only check of the displayed result. A filename alone does not verify delivery.

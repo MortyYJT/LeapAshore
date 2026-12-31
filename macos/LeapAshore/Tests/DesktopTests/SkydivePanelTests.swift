@@ -135,6 +135,9 @@ final class SkydivePanelTests: XCTestCase {
         @MainActor func testUnansweredQuestionSurvivesPauseTakeoverAndLeavingAdvisor() async throws {
             try await withDelegation { m, state, _ in
                 XCTAssertTrue(state.prepareDelegation(m, id: "id", thread: "thread", instruction: "goal", recovering: false))
+                state.pause("本机执行中断，请检查系统权限。")
+                XCTAssertTrue(state.panelText(m).isEmpty)
+                XCTAssertFalse(state.note.isEmpty)
                 state.requestInput("Which date?")
                 for manual in [false, true] {
                     state.pause(manual: manual)
@@ -142,12 +145,15 @@ final class SkydivePanelTests: XCTestCase {
                     state.submit(m)
                     XCTAssertFalse(state.showingSettings)
                     XCTAssertEqual(state.question, "Which date?")
+                    XCTAssertEqual(state.panelText(m), "Which date?")
                     XCTAssertTrue(state.canAskAdvisor(m))
                     XCTAssertFalse(state.canSubmit(m))
                 }
                 m.advisor.thread = "another"
                 state.threadChanged(m)
                 XCTAssertFalse(state.inOriginalThread(m))
+                XCTAssertFalse(state.canEditInput(m))
+                XCTAssertFalse(state.panelText(m).contains("Which date?"))
                 XCTAssertFalse(state.canAskAdvisor(m))
                 m.advisor.thread = "thread"
                 m.route = .profile
@@ -179,6 +185,7 @@ final class SkydivePanelTests: XCTestCase {
                 await request.value
                 XCTAssertEqual(state.phase, .question)
                 XCTAssertEqual(state.advisorReply, reply)
+                XCTAssertTrue(state.panelText(m).contains(reply))
                 XCTAssertEqual(state.question, "Which date?")
                 XCTAssertFalse(state.showingSettings)
                 XCTAssertEqual(state.job?.prompt, "goal")

@@ -148,6 +148,8 @@ extension SkydiveFrame {
         selection = target
     }
 
+    func forgetSelection() { selection = nil }
+
     func draftTarget(at point: CGPoint, in frame: SkydiveFrame) async throws -> SkydiveTarget {
         selection = nil
         return try await resolve(at: point, in: frame)

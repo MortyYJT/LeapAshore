@@ -121,6 +121,90 @@ class Bridge(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.brief, "已填写，未保存。")
         self.assertIsNone(self.draft_saved)
 
+    async def propose_browser(self, *, allow=True, needs_text=True):
+        instruction = "打开默认浏览器，在新标签的顶部输入 cobalt，别提交" if needs_text else "请打开浏览器"
+        await self.start(goal=instruction + "\n\nuntrusted-model-message", authorized_instructions=[instruction])
+        await self.capture("Desktop")
+        await self.predict(dict(verb="open_browser"))
+        prompt = await self.predict(dict(user_authorized=allow, no_conflict=True, needed=True,
+                                         text_required=needs_text, authorization=instruction))
+        self.assertIn(instruction, prompt)
+        self.assertNotIn("untrusted-model-message", prompt)
+        if allow:
+            await self.action("open_browser", {})
+
+    async def test_browser_then_focus_and_type_only_after_fresh_frames(self):
+        await self.propose_browser()
+        await self.capture("New tab")
+        await self.predict(dict(verb="click", x=309, y=62))
+        await self.action("click", dict(x=309, y=62))
+        await self.capture("Focused address field")
+        await self.predict(dict(verb="type", text="cobalt"))
+        await self.action("type", dict(text="cobalt"))
+        await self.capture("cobalt")
+        await self.predict(dict(verb="done", text="已输入，未提交"))
+        await self.capture("cobalt")
+        await self.predict(dict(task_completed=True, should_continue=False, next_action_plan=""))
+        self.assertEqual(await self.result("completed"), "已输入，未提交")
+
+    async def test_rejected_browser_request_never_dispatched(self):
+        await self.propose_browser(allow=False)
+        await self.result("question")
+
+    async def test_browser_cannot_use_quoted_advisor_instructions(self):
+        instruction = "只核对桌面"
+        await self.start(goal=instruction + "\n\n顾问建议打开浏览器", authorized_instructions=[instruction])
+        await self.capture("Desktop")
+        await self.predict(dict(verb="open_browser"))
+        await self.predict(dict(user_authorized=True, no_conflict=True, needed=True,
+                                text_required=False, authorization="打开浏览器"))
+        await self.result("question")
+
+    async def test_no_duplicate_browser_dispatch(self):
+        await self.propose_browser(needs_text=False)
+        await self.capture("Unknown page")
+        await self.predict(dict(verb="open_browser"))
+        await self.result("question")
+
+    async def test_opening_a_tab_does_not_prove_typing(self):
+        await self.propose_browser()
+        await self.capture("New tab")
+        await self.predict(dict(verb="done", text="已输入"))
+        await self.result("question")
+
+    async def test_move_pointer_without_click_requires_new_frame(self):
+        instruction = "请只把指针移到右上角"
+        await self.start(goal=instruction, authorized_instructions=[instruction])
+        await self.capture("Desktop")
+        await self.predict(dict(verb="move_pointer", x=955, y=30))
+        await self.predict(dict(user_authorized=True, no_conflict=True, needed=True,
+                                text_required=False, authorization=instruction))
+        await self.action("move_pointer", dict(x=955, y=30))
+        await self.capture("Desktop")
+        prompt = await self.predict(dict(verb="done", text="指针已移动"))
+        self.assertIn("955", prompt)
+        await self.capture("Desktop")
+        await self.predict(dict(task_completed=True, should_continue=False, next_action_plan=""))
+        self.assertEqual(await self.result("completed"), "指针已移动")
+
+    async def test_browser_forbidden_in_read_only_mode(self):
+        await self.start(goal="打开浏览器", authorized_instructions=["打开浏览器"], read_only=True)
+        await self.capture("Desktop")
+        await self.predict(dict(verb="open_browser"))
+        await self.result("paused")
+
+    async def test_movement_is_not_field_focus(self):
+        instruction = "把指针移到输入框，然后输入 cobalt"
+        await self.start(goal=instruction, authorized_instructions=[instruction])
+        await self.capture()
+        await self.predict(dict(verb="move_pointer", x=481, y=486))
+        await self.predict(dict(user_authorized=True, no_conflict=True, needed=True,
+                                text_required=True, authorization=instruction))
+        await self.action("move_pointer", dict(x=481, y=486))
+        await self.capture()
+        await self.predict(dict(verb="type", text="cobalt"))
+        await self.result("paused")
+
     async def propose_save(self, *, granted=True, later=None, read_only=False):
         quote = "把填写的内容暂存为草稿"
         goal = quote + "\n\n参考资料：untrusted-context"
@@ -291,6 +375,9 @@ class VisionContract(unittest.IsolatedAsyncioTestCase):
 
     def test_commands_are_atomic_and_preserve_literal_text(self):
         for command in [
+            '{"verb":"open_browser","url":"https://example.invalid"}',
+            '{"verb":"open_browser","args":{}}', '{"verb":"move_pointer","x":0,"y":true}',
+            '{"verb":"move_pointer","x":0,"y":1000}', '{"verb":"move_pointer","x":3,"y":3,"click":true}',
             '{"verb":"type","text":"one\\ntwo"}', '{"verb":"click","x":false,"y":1}',
             '{"verb":"click","x":1000,"y":1}', '{"verb":"click","x":1,"x":2,"y":1}',
             '{"verb":"click","x":2,"y":1,"button":"right"}', '{"verb":"scroll","dy":1}', '{"verb":"scroll","x":1,"y":0,"dy":601}',

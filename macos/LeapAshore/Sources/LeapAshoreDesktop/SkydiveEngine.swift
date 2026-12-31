@@ -168,6 +168,7 @@ struct SkydivePendingWrite {
 @MainActor private final class SkydiveRun {
     private let id = UUID().uuidString
     private let desktop = SkydiveDesktop()
+    private var lastEditCenter: CGPoint?
     private let journal: SkydiveJournal
     private let recovering: Bool
     private let reviewHandoff: Bool
@@ -203,8 +204,24 @@ struct SkydivePendingWrite {
         try Task.checkCancellation()
         guard !cancelled, authorized() else { throw Problem("本次授权已暂停，请回到原任务确认。") }
     }
+    private func confirmBrowser(observedOnly: Bool = false) throws {
+        var completed = record
+        try completed.verifyBrowser(observedOnly: observedOnly)
+        try journal.save(completed)
+        record = completed
+    }
     func execute(model: String, key: String) async throws -> SkydiveEvent {
         try validate()
+        if record.pending && record.browserLaunch == .requested {
+            // Only observe a possibly dispatched launch. Opening a second tab could
+            // hide the result of the first one.
+            guard SkydiveBrowser.hasBlankInput() else {
+                return .paused("请核对浏览器和空白输入栏。")
+            }
+            try confirmBrowser(observedOnly: true)
+            reviewed = true
+            return .paused("已看到浏览器中的空白输入栏。")
+        }
         if record.pending && record.draftSave != .requested {
             let target = try await desktop.recover(windowID: record.windowID, pid: record.processID)
             try validate()
@@ -238,6 +255,11 @@ struct SkydivePendingWrite {
             if !wire.ready {
                 try wire.handshake(event)
                 var goal = record.instruction
+                if record.browserLaunch == .opened {
+                    goal += "\n本次任务已打开默认浏览器。继续使用现有页面，不要重复打开。"
+                } else if record.browserLaunch == .observed {
+                    goal += "\n刚才的开页请求已中断，只能确认当前浏览器有空白输入栏。不要声称上次已新建标签，不要再次打开。"
+                }
                 if record.draftSave == .requested {
                     _ = try await desktop.recover(windowID: record.windowID, pid: record.processID)
                     try validate()
@@ -259,7 +281,8 @@ struct SkydivePendingWrite {
                     guard wire.canFinish, let frame, (!record.pending || record.draftSave == .requested), !message.isEmpty else {
                         return .paused("尚无操作后的新画面，结果待核实。")
                     }
-                    try await desktop.verifyCurrentView(frame)
+                    let fieldPoint = record.draftSave == nil ? lastEditCenter : nil
+                    try await desktop.verifyCurrentView(frame, around: fieldPoint)
                     try validate()
                     try desktop.verifyChanges()
                     if record.draftSave == .requested {
@@ -327,15 +350,34 @@ struct SkydivePendingWrite {
                     return .paused("核对时没有执行新动作。请本人查看现场并确认后续操作。")
                 }
                 let action = try SkydiveAction(event, in: current.bounds)
-                let point: CGPoint?
                 switch action {
-                case .focus(let at), .scroll(_, let at), .saveDraft(let at, _, _): point = at
-                case .fill: point = desktop.selection?.selectionCenter
+                case .openBrowser, .movePointer:
+                    // Neither action presses a control from a previous image.
+                    try desktop.validate(current)
+                case .focus(let at), .scroll(_, let at), .saveDraft(let at, _, _):
+                    try await desktop.verifyCurrentView(current, around: at)
+                case .fill:
+                    guard let target = desktop.selection else { throw Problem("还没定位到输入框。") }
+                    try await target.activate()
+                    try validate()
+                    try await desktop.verifyCurrentView(current, around: target.selectionCenter)
                 }
-                try await desktop.verifyCurrentView(current, around: point)
                 try validate()
                 guard pipe.running else { throw Problem("运行时已断开，未继续操作。") }
                 switch action {
+                case .openBrowser:
+                    try record.prepareBrowser(run: id, action: request)
+                    try journal.save(record)
+                    try validate()
+                    desktop.forgetSelection()
+                    try await SkydiveBrowser.open()
+                    try validate()
+                    guard SkydiveBrowser.isFrontmost() else { return .paused("请核对浏览器是否打开。") }
+                    try confirmBrowser()
+                    notify(.progress("已打开浏览器。"))
+                case .movePointer(let at):
+                    try SkydiveBrowser.move(to: at)
+                    notify(.progress("指针已移到目标位置。"))
                 case .focus(let point):
                     try await desktop.focus(point, in: current)
                     notify(.progress("已定位到普通文本框。"))
@@ -367,12 +409,14 @@ struct SkydivePendingWrite {
                     try validate()
                     try desktop.validate(current)
                     guard pipe.running else { throw Problem("运行时已断开。") }
+                    let center = target.selectionCenter
                     let observed = try target.fill(value, in: field)
                     guard try record.verify(window: target.windowID, pid: target.pid,
                                             field: target.identity(of: field), value: observed) else {
                         return .paused("已发出填写请求，回读不一致。请本人核实。")
                     }
                     try journal.save(record)
+                    lastEditCenter = center
                     notify(.progress("已回读填写内容，正在复查。"))
                 }
                 frame = nil

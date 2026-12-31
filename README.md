@@ -15,7 +15,7 @@ Browse schools or try the read-only examples without signing in. To save an appl
 ## Native macOS app
 
 On macOS 14 or later, the small pointer beside the account menu opens a blank MiniSkydive task.
-The bar opens at the top center and listens. Speak a goal, or press ⌘D to type. The [Mac guide](docs/mac.md)
+The top-center bar listens for speech and replies in text. Press ⌘D to type. The [Mac guide](docs/mac.md)
 covers model selection, permissions, limits, installation and verification.
 
 ## Contents
@@ -227,7 +227,7 @@ For the [evaluation tools](api/evals/), change to `api/` and activate its virtua
 - A personal date check does not verify the catalogue. Missing materials can indicate unread pages, blocked collection, requirements on linked pages or an incomplete extraction. Always review the source for the intended intake.
 - Reminders are limited to one message per account per day with a two-day catch-up window. Tests with local mail logs do not establish real delivery.
 - Advisor availability depends on the selected provider. Some published evaluations use model-written labels without human review. Check each record for the actual sample, exclusions and failure cases.
-- Only the native Mac can start a MiniSkydive task. The Web shows read-only receipts. The model sees the visible desktop. The Mac can fill ordinary text fields and save a draft when explicitly requested. A site may save changes as you type.
+- Only the native Mac can start a MiniSkydive task. The Web shows read-only receipts. The model sees the visible desktop. On request, the Mac can open a new browser tab, move the pointer, fill ordinary text fields and save a draft. A site may save changes as you type.
 
 ## Repository layout
 

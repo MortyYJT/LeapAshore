@@ -84,9 +84,7 @@ struct SkydiveUtterance {
     private(set) var stage = Stage.idle
     private(set) var preview = ""
     private(set) var error = ""
-    private(set) var started = Date()
     private(set) var level: Float = 0
-    private(set) var speaking = false
     var active: Bool { stage != .idle }
 
     @ObservationIgnored private var token = UUID()
@@ -100,11 +98,6 @@ struct SkydiveUtterance {
     @ObservationIgnored private var onDraft: ((String) -> Void)?
     @ObservationIgnored private var turn = SkydiveUtterance()
     @ObservationIgnored private var origin: TimeInterval = 0
-    @ObservationIgnored private var speaker: AVSpeechSynthesizer?
-    @ObservationIgnored private var playback: SkydivePlayback?
-    @ObservationIgnored private var quietUntil = ContinuousClock.now
-    @ObservationIgnored private var needsVoiceRetry = false
-
     private var elapsed: TimeInterval { ProcessInfo.processInfo.systemUptime - origin }
 
     private static var testing: Bool {
@@ -129,22 +122,19 @@ struct SkydiveUtterance {
     func begin(
         language: String = "zh-CN", onDraft: ((String) -> Void)? = nil, accept: @escaping (String) -> Void
     ) {
-        guard !active, !speaking, !Self.testing else { return }
+        guard !active, !Self.testing else { return }
         cancel()
-        needsVoiceRetry = false
         stage = .requesting
         self.accept = accept
         self.onDraft = onDraft
         guard Self.hasInput else { return fail("麦克风不可用，请直接打字。") }
         let stamp = token
-        let ready = quietUntil
         timer = Task { @MainActor [weak self] in
-            do { try await Task.sleep(until: ready, clock: .continuous) } catch { return }
             guard self?.token == stamp else { return }
             let granted = await AVCaptureDevice.requestAccess(for: .audio)
             guard self?.token == stamp else { return }
             guard granted else {
-                self?.fail("麦克风未获授权。可以直接打字，或在系统设置的“隐私与安全性”中允许访问。")
+                self?.fail("请在系统设置中允许麦克风访问。")
                 return
             }
             let status = await withCheckedContinuation { continuation in
@@ -152,7 +142,7 @@ struct SkydiveUtterance {
             }
             guard self?.token == stamp else { return }
             guard status == .authorized else {
-                self?.fail("语音识别未获授权。可以直接打字，或在系统设置的“隐私与安全性”中允许访问。")
+                self?.fail("请在系统设置中允许语音识别。")
                 return
             }
             self?.startAudio(language: language, stamp: stamp)
@@ -172,7 +162,7 @@ struct SkydiveUtterance {
     private func startAudio(language: String, stamp: UUID) {
         guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: language)),
             recognizer.supportsOnDeviceRecognition, recognizer.isAvailable
-        else { return fail("本机暂时无法识别此语言。请换一种语言或直接打字。") }
+        else { return fail("请右键切换听写语言。") }
         guard permitted, Self.hasInput else { return fail("麦克风不可用，请直接打字。") }
         let engine = AVAudioEngine()
         let input = engine.inputNode
@@ -202,7 +192,6 @@ struct SkydiveUtterance {
         do { try engine.start() } catch {
             return fail("无法启动麦克风，请检查设备或直接打字。")
         }
-        started = Date()
         origin = ProcessInfo.processInfo.systemUptime
         stage = .listening
         deviceObserver = NotificationCenter.default.addObserver(
@@ -210,7 +199,7 @@ struct SkydiveUtterance {
         ) { [weak self] _ in
             Task { @MainActor in
                 guard let self, self.token == stamp, self.stage == .listening else { return }
-                self.fail("音频设备已变化，请检查听写内容或直接打字。")
+                self.fail("音频设备已变化，请重新说一次。")
             }
         }
         recognizer.queue = .main
@@ -230,7 +219,7 @@ struct SkydiveUtterance {
                 do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
                 guard let self, token == stamp else { return }
                 guard permitted, stage != .listening || self.engine?.isRunning == true else {
-                    return fail("麦克风或语音识别已中断，请直接打字。")
+                    return fail("请检查麦克风后重试。")
                 }
                 receive(turn.tick(at: elapsed))
             }
@@ -272,12 +261,12 @@ struct SkydiveUtterance {
         case .finish:
             stage = .finishing
             stopAudio()
-        case .empty: fail("没有听到内容，请再试一次或直接打字。")
-        case .interrupted: fail("本机听写已中断，请检查文字。没有发送。")
-        case .edit: fail("没听完整，请补充或直接打字。没有发送。")
+        case .empty: fail("")
+        case .interrupted: fail("语音未发送，请重试。")
+        case .edit: fail("请补充未说完的内容。")
         case .send(let text):
             guard permitted, Self.hasInput, stage == .finishing || engine?.isRunning == true else {
-                return fail("麦克风或语音识别已中断，没有发送。")
+                return fail("语音未发送，请检查麦克风。")
             }
             let callback = accept
             cancel()
@@ -289,9 +278,6 @@ struct SkydiveUtterance {
         let text = preview
         let edit = onDraft
         cancel()
-        // A later question must not reopen an unavailable microphone after a
-        // typed answer. Only an explicit new listening turn clears this flag.
-        needsVoiceRetry = true
         error = note
         if let edit, !text.isEmpty { edit(text) } else { preview = text }
     }
@@ -311,60 +297,5 @@ struct SkydiveUtterance {
         turn = SkydiveUtterance()
         preview = ""
         error = ""
-        if speaking { quietUntil = .now + .milliseconds(350) }
-        speaking = false
-        speaker?.delegate = nil
-        speaker?.stopSpeaking(at: .immediate)
-        speaker = nil
-        playback = nil
-    }
-
-    func speak(_ text: String, language: String = "zh-CN", then: @escaping () -> Void = {}) {
-        guard !active, !needsVoiceRetry, !Self.testing else { return }
-        cancel()
-        let value = text.trim
-        guard !value.isEmpty, value.count <= 120,
-              let voice = AVSpeechSynthesisVoice.speechVoices().first(where: {
-                  $0.language == language && $0.identifier.hasPrefix("com.apple.") && $0.voiceTraits.isEmpty
-              })
-        else { then(); return }
-        let stamp = token
-        let speaker = AVSpeechSynthesizer()
-        let utterance = AVSpeechUtterance(string: value)
-        utterance.voice = voice
-        playback = SkydivePlayback { [weak self] finished in
-            guard let self, token == stamp, speaking else { return }
-            guard finished else { return cancel() }
-            timer?.cancel()
-            timer = Task { [weak self] in
-                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
-                guard let self, token == stamp, speaking else { return }
-                speaking = false
-                cancel()
-                then()
-            }
-        }
-        speaking = true
-        self.speaker = speaker
-        speaker.delegate = playback
-        timer = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(45)) } catch { return }
-            guard let self, token == stamp, speaking else { return }
-            cancel()
-        }
-        speaker.speak(utterance)
-    }
-}
-
-@MainActor private final class SkydivePlayback: NSObject, AVSpeechSynthesizerDelegate {
-    private let end: @MainActor (Bool) -> Void
-    init(_ end: @escaping @MainActor (Bool) -> Void) { self.end = end }
-
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor [weak self] in self?.end(true) }
-    }
-
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor [weak self] in self?.end(false) }
     }
 }

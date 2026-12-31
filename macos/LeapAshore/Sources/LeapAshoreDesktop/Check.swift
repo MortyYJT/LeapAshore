@@ -114,7 +114,7 @@ extension View {
         else { throw Problem("MiniSkydive did not open") }
         try render(content, "miniskydive")
         let initialFrame = panel.frame
-        try check((420...490).contains(initialFrame.width) && (60...90).contains(initialFrame.height)
+        try check((420...490).contains(initialFrame.width) && (46...60).contains(initialFrame.height)
             && panel.styleMask.contains(.nonactivatingPanel) && !panel.styleMask.contains(.titled)
             && !panel.isOpaque && panel.level == .floating, "compact borderless floating input")
         if let screen = NSApp.mainWindow?.screen ?? NSScreen.main ?? NSScreen.screens.first {
@@ -123,10 +123,10 @@ extension View {
                 && (8...14).contains(ceiling - initialFrame.maxY), "panel is centered below the menu bar and notch")
         }
         try check(find("skydive-input", in: content) != nil && find("skydive-mic", in: content) != nil
-            && find("skydive-send", in: content) != nil, "panel has text, voice and explicit start")
-        try check(find("skydive-more", in: content) != nil && find("skydive-close", in: content) != nil
-            && find("skydive-scope", in: content) == nil && find("skydive-select-window", in: content) == nil
-            && find("skydive-settings", in: content) == nil, "no up-front model, scope or window selection")
+            && find("skydive-close", in: content) != nil, "floating bar has input, microphone and close")
+        let absent = ["send", "more", "scope", "select-window", "settings", "pause", "takeover", "stop", "feedback"]
+        try check(absent.allSatisfy { find("skydive-" + $0, in: content) == nil },
+            "no extra controls, status text or configuration on entry")
         try click("skydive-input", in: content, window: panel)
         let focusLimit = ContinuousClock.now + .seconds(2)
         while model.skydive.editor == nil && ContinuousClock.now < focusLimit { await Task.yield() }
@@ -137,13 +137,26 @@ extension View {
         try check(model.skydive.draft == "independent unsent text" && model.advisor.composer.isEmpty,
             "typing in MiniSkydive changes only the independent draft")
         try render(content, "miniskydive-typing")
+        guard model.testing, model.api.readOnly, !model.skydive.screenAllowed, !model.skydive.accessibilityAllowed,
+              let enter = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber, context: nil,
+                characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36)
+        else { throw Problem("Missing isolated keyboard fixture") }
+        try model.skydive.settings.save(model, selection: .codex, key: "")
+        await Task.yield()
+        panel.sendEvent(enter)
+        let enterLimit = ContinuousClock.now + .seconds(2)
+        while find("skydive-feedback", in: content) == nil && ContinuousClock.now < enterLimit { await Task.yield() }
+        try check(model.skydive.job == nil && !model.skydive.showingSettings && !model.skydive.note.isEmpty
+            && find("skydive-feedback", in: content) != nil, "Return reaches the permission check without a send button")
         try await press("launch-miniskydive")
         try check(panel.isVisible && model.skydive.draft == "independent unsent text" && !model.skydive.busy,
             "second press locates the same idle panel")
+        let beforeExpansion = panel.frame
         model.skydive.draft = "First line\nSecond line\nThird line"
         let expansionLimit = ContinuousClock.now + .seconds(2)
-        while panel.frame.height <= initialFrame.height && ContinuousClock.now < expansionLimit { await Task.yield() }
-        try check(panel.frame.height > initialFrame.height && panel.frame.maxY == initialFrame.maxY,
+        while panel.frame.height <= beforeExpansion.height && ContinuousClock.now < expansionLimit { await Task.yield() }
+        try check(panel.frame.height > beforeExpansion.height && panel.frame.maxY == initialFrame.maxY,
             "a multiline draft expands downward without moving the panel's top edge")
         try click("skydive-close", in: content, window: panel)
         let closingLimit = ContinuousClock.now + .seconds(2)

@@ -13,6 +13,14 @@ person and current task bound throughout execution.
 - **AND** a top-center bar starts listening and accepts typing without a selection screen
 - **AND** a pause sends the current speech transcript once without waiting for a final result or a click
 - **AND** switching to typing before the pause keeps the words editable and cancels voice submission
+- **AND** only the microphone and close buttons appear by default and replies are text only
+
+#### Scenario: Open the browser and point to a field
+
+- **WHEN** a person asks for the default browser to open
+- **THEN** the Mac may use the standard New Tab command once and cannot launch an arbitrary URL
+- **AND** a requested pointer move uses display coordinates and checks the physical pointer position
+- **AND** filling a field never presses Return or submits a form
 
 #### Scenario: Run across the desktop
 

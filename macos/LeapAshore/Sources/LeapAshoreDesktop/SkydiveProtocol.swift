@@ -37,6 +37,8 @@ struct SkydiveProtocol {
 }
 
 enum SkydiveAction: Equatable {
+    case openBrowser
+    case movePointer(CGPoint)
     case focus(CGPoint)
     case fill(String)
     case scroll(Int, CGPoint)
@@ -47,11 +49,16 @@ enum SkydiveAction: Equatable {
         let args = event.args
         guard window.width > 0, window.height > 0 else { throw invalid }
         switch event.verb.s {
-        case "click":
+        case "open_browser":
+            guard args == .object([:]) else { throw invalid }
+            self = .openBrowser
+        case "move_pointer", "click":
             guard case let .number(x) = args.x, case let .number(y) = args.y,
+                x.rounded() == x, y.rounded() == y,
                 (0..<1000).contains(x), (0..<1000).contains(y), args.obj.count == 2
             else { throw invalid }
-            self = .focus(CGPoint(x: window.minX + window.width * x / 1000, y: window.minY + window.height * y / 1000))
+            let point = CGPoint(x: window.minX + window.width * x / 1000, y: window.minY + window.height * y / 1000)
+            self = event.verb == "move_pointer" ? .movePointer(point) : .focus(point)
         case "save_draft":
             guard args.obj.count == 4, case let .number(x) = args.x, case let .number(y) = args.y,
                   (0..<1000).contains(x), (0..<1000).contains(y), x.rounded() == x, y.rounded() == y,

@@ -121,12 +121,10 @@ final class SkydiveSpeechTests: XCTestCase {
         XCTAssertEqual(waiting.transcript("迟到的内容", at: 2), .wait)
     }
 
-    @MainActor func testXCTestCannotActivateHardwareOrStartAnotherTurn() async {
+    @MainActor func testXCTestCannotActivateHardwareOrSendACommand() async {
         let voice = SkydiveSpeech()
         voice.begin(onDraft: { _ in XCTFail("Unexpected draft") }) { _ in XCTFail("Unexpected submission") }
         XCTAssertFalse(voice.active)
-        voice.speak("合成测试") { XCTFail("Unexpected microphone restart") }
-        XCTAssertFalse(voice.speaking)
         voice.cancel()
         XCTAssertEqual(voice.stage, .idle)
         XCTAssertTrue(voice.preview.isEmpty)

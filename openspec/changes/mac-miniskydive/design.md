@@ -4,14 +4,17 @@
 
 The sidebar opens a compact top-center bar. Speech recognition stays on the Mac.
 A pause in speech sends the current on-device transcript once, even if the recognizer
-has yet to mark it final. Switching to typing keeps the text editable. The user can type
-at any time and can stop recording, playback or execution. The bar opens without a
-configuration or target-selection step. Missing permissions appear in place.
+has yet to mark it final. The bar shows a microphone button, a close button and
+a text area. It renders all replies as text. A context menu retains pause, takeover,
+termination and configuration. The bar opens without a target-selection step.
 
 ScreenCaptureKit captures the visible displays in global coordinates, excluding the
 bar. Before acting, the native host compares a fresh image near the proposed point
 and resolves the visible application there. Accessibility identifies the actual field
-and reads it back. The model can scroll an identified region. A separate decision
+and reads it back. The model can scroll an identified region. If the user requests
+it, the host can open the default browser's New Tab menu action once and move the
+system pointer. These actions take no URL or arbitrary keystroke. Each open attempt
+is recorded before dispatch and pointer movement is checked locally. A separate decision
 checks whether an instruction from the person authorizes saving a draft and the
 named button only saves a draft. The Mac checks the label and role, rejects default
 buttons and records the attempt before dispatch. The rest of the run is read-only.

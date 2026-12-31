@@ -19,6 +19,9 @@ struct SkydiveRecord: Codable {
     private var fieldID: Data?
     enum DraftSave: String, Codable { case requested, verified }
     private(set) var draftSave: DraftSave?
+    // A single request remains consumed across pauses and relaunches.
+    enum BrowserLaunch: String, Codable { case requested, opened, observed }
+    private(set) var browserLaunch: BrowserLaunch?
     /// Only the task accepted by the user and direct corrections supply authority.
     /// Questions and advisor replies may supply data but never enlarge this list.
     var authorizedInstructions: [String]?
@@ -33,6 +36,22 @@ struct SkydiveRecord: Codable {
         self.observation = observeOnly
         self.instruction = instruction
     }
+    mutating func prepareBrowser(run: String, action: Int) throws {
+        guard !observeOnly, !pending, draftSave == nil, browserLaunch == nil,
+              authorizedInstructions?.contains(where: { !$0.trim.isEmpty }) == true else {
+            throw Problem("请核对已打开的浏览器。")
+        }
+        actionID = "\(run):\(action)"
+        browserLaunch = .requested
+        pending = true
+    }
+
+    mutating func verifyBrowser(observedOnly: Bool = false) throws {
+        guard browserLaunch == .requested, pending else { throw Problem("没有打开浏览器的请求。") }
+        browserLaunch = observedOnly ? .observed : .opened
+        pending = false
+    }
+
     mutating func prepareSave(run: String, action: Int, window: UInt32, pid: Int32, authorization: String) throws {
         guard !observeOnly, !pending, draftSave == nil, !authorization.trim.isEmpty,
               authorizedInstructions?.contains(where: { $0.contains(authorization) }) == true else {
@@ -59,7 +78,7 @@ struct SkydiveRecord: Codable {
         pending = true
     }
     mutating func verify(window: UInt32, pid: Int32, field: Data, value: String) throws -> Bool {
-        guard pending, draftSave != .requested, window == windowID, pid == processID,
+        guard pending, draftSave != .requested, browserLaunch != .requested, window == windowID, pid == processID,
             !field.isEmpty, field == fieldID,
             expected == Data(SHA256.hash(data: Data(value.utf8))) else { return false }
         pending = false
