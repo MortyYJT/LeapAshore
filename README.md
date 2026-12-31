@@ -200,6 +200,10 @@ Install Chromium with `(cd web && npx playwright install chromium)` before brows
 
 For an isolation regression, seed an independent disposable database with a document, version, review, comment and custom standard. Confirm a misdirected test cannot clear it. Compare the IDs, counts and contents before and after a normal run and an interrupted run. Keep the original data outside the test target.
 
+[Offline CI](.github/workflows/ci.yml) checks pull requests into `main` and pushes to `main`. When every change is a [recognized Markdown document](.github/ci_scope.py) in the root, `docs/`, `note/` or `openspec/`, only `git diff --check` runs. GitHub marks the five build and test jobs as skipped. Code changes, uncertain comparisons and previously untested code on `main` trigger the full suite.
+
+The full suite covers dates, roadmap rules, Web, focused browser flows, API, advisor fixtures, deployment scripts and native builds with selected Swift checks. [Deployment](.github/workflows/deploy.yml) compares the API and Web directories with their deployed revisions after a successful main push. A rollout, the full browser walkthrough, live model calls, Mac window checks and installation each need separate evidence.
+
 ## Evaluation
 
 For the [evaluation tools](api/evals/), change to `api/` and activate its virtual environment. The replay commands score saved records. Standalone retrieval and load tools do not start the test sandbox. Use a disposable, seeded catalogue for retrieval and a disposable Redis instance for load tests. Live model calls can incur charges.
@@ -214,8 +218,6 @@ For the [evaluation tools](api/evals/), change to `api/` and activate its virtua
 | `python -m evals.run_tools --replay evals/results/tools-2026-11-21-after-prompt-fix.json` | Whether the advisor picks the right tool and raises a confirm card only when it should, from a recorded run (`--live` reruns it and requires `--budget-cny`) | No |
 | `python -m evals.materials --replay evals/results/materials-sample-2026-11-21.json` | Extracted material requirements against labels for a random sample of program pages, from a recorded score | No |
 | `python -m evals.load_advisor_limits --mode check` | Rate-limit check latency and admission under concurrency (needs Redis) | No |
-
-[Offline CI](.github/workflows/ci.yml) covers date and roadmap checks, Web, the focused browser flows, API, advisor fixtures, deployment scripts and native builds. The workflow lists the selected offline Swift checks, including shared rules and accounts. A production rollout, the full browser walkthrough, live model use and Mac window checks need separate evidence. [Deployment](.github/workflows/deploy.yml) follows successful main pushes and selects changed services. Installing a Mac build is independent.
 
 ## Status and limitations
 
