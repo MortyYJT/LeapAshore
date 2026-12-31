@@ -1,6 +1,32 @@
 import AppKit
 import SwiftUI
 
+struct SkydiveMark: View {
+    var body: some View {
+        Canvas { context, _ in
+            let petal = Color(0x989898, 0x838383)
+            let pointer = Color(0x212121, 0x212121)
+            var flower = Path(ellipseIn: CGRect(x: 3, y: 3, width: 18, height: 18))
+            for i in 0..<12 {
+                let angle = Double(i) * .pi / 6
+                flower.addEllipse(in: CGRect(x: 9 + 9 * cos(angle), y: 9 + 9 * sin(angle), width: 6, height: 6))
+            }
+            context.fill(flower, with: .color(petal))
+            var cursor = Path()
+            cursor.move(to: CGPoint(x: 7.4, y: 7.2))
+            cursor.addLine(to: CGPoint(x: 16.9, y: 10.6))
+            cursor.addLine(to: CGPoint(x: 13.1, y: 12))
+            cursor.addLine(to: CGPoint(x: 16.4, y: 15.4))
+            cursor.addLine(to: CGPoint(x: 15.3, y: 16.5))
+            cursor.addLine(to: CGPoint(x: 12, y: 13.1))
+            cursor.addLine(to: CGPoint(x: 10.5, y: 16.9))
+            cursor.closeSubpath()
+            context.fill(cursor, with: .color(pointer))
+            context.stroke(cursor, with: .color(pointer), style: StrokeStyle(lineWidth: 1.25, lineJoin: .round))
+        }.frame(width: 24, height: 24).accessibilityHidden(true)
+    }
+}
+
 struct Avatar: View {
     let m: Workspace
     var size: CGFloat = 24
@@ -103,20 +129,29 @@ struct Rail: View {
                             height: 28)
                 }.buttonStyle(Tap(.row)).help(sync).qa("sync")
             }
-            if m.signedIn {
+            if folded {
+                if !m.signedIn { signInButton }
                 accountButton
-            } else if folded {
-                signInButton
-                accountButton
+                skydiveButton
             } else {
                 HStack(spacing: 4) {
-                    signInButton
+                    if !m.signedIn { signInButton }
                     accountButton
+                    skydiveButton
                 }
             }
-        }.padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 12).background(Color.rail)
+        }.padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 4).background(Color.rail)
             .overlay(alignment: .trailing) { Rectangle().fill(Color.edge).frame(width: 1) }
             .animation(reduce ? nil : Motion.slide, value: m.picked)
+            .onChange(of: m.advisor.thread) { _, _ in m.skydive.threadChanged(m) }
+    }
+    private var skydiveButton: some View {
+        Button {
+            m.skydive.open(m)
+        } label: {
+            SkydiveMark().frame(width: folded ? 40 : 28, height: 36)
+        }.buttonStyle(Tap(.row)).help("启动 MiniSkydive").accessibilityLabel("启动 MiniSkydive")
+            .qa("launch-miniskydive")
     }
     private var signInButton: some View {
         Button {

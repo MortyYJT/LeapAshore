@@ -20,7 +20,7 @@ from pydantic import ValidationError
 from sqlalchemy import case, or_, select
 from sqlalchemy.orm import selectinload
 
-from app.agent import catalog_match
+from app.agent import catalog_match, native_model
 from app.agent.application_tools import APPLICATION_TOOLS, applications_json
 from app.agent.confirm import CHANGED, DECLINED, REFUSED, SAME, STATUS_LABELS, answer_of
 from app.agent.confirm import change as _change
@@ -30,6 +30,7 @@ from app.agent.confirm import to_json as _json
 from app.db import SessionLocal
 from app.deps import load_or_create_profile
 from app.models.application import Application, ApplicationStatus, ApplicationTier
+from app.models.client import Profile
 from app.models.program import Program, University
 from app.schemas.profile import ProfilePatch
 from app.services.applications import InvalidApplicationPayload, replace_applications_based_on
@@ -116,7 +117,10 @@ def _search_by_words(session, keyword: str) -> list[Program]:
 def get_my_profile(config: RunnableConfig) -> str:
     """读取当前申请人的背景档案（学校、均分、专业、语言成绩、目标、预算等）。未填写的字段为 null。"""
     with SessionLocal() as s:
-        profile = load_or_create_profile(s, _client_id(config))
+        client = _client_id(config)
+        # A client-supplied model decision is a read only. Never create or
+        # touch a subject if the account disappeared during the model call.
+        profile = s.get(Profile, client) if native_model.current() else load_or_create_profile(s, client)
         fields = ProfilePatch.model_fields.keys()
         return _json({f: getattr(profile, f, None) for f in fields})
 

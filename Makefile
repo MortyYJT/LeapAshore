@@ -96,7 +96,7 @@ revision:  ## Generate a new migration, usage: make revision m="add profiles"
 seed:  ## Seed the placeholder program catalogue
 	cd api && .venv/bin/python seed_cli.py
 
-.PHONY: mac-deps mac-build mac-test mac-install
+.PHONY: mac-deps mac-build mac-test mac-install mac-dmg mac-verify-dmg mac-install-dmg
 mac-deps:
 	cd shared && npm ci --no-fund --no-audit
 
@@ -108,3 +108,12 @@ mac-test: check-venv mac-deps  ## Verify native windows and API integration with
 
 mac-install: mac-deps  ## Replace only the official application on the Desktop
 	bash macos/LeapAshore/Tools/desktop.sh install
+
+mac-dmg: mac-build  ## Package and mount-check a native drag-install disk image
+	bash macos/LeapAshore/Tools/disk-image.sh create
+
+mac-verify-dmg:  ## Verify the supplied DMG and SHA256 without installing
+	bash macos/LeapAshore/Tools/disk-image.sh verify
+
+mac-install-dmg:  ## Install the supplied DMG at this revision after checking SHA256
+	bash macos/LeapAshore/Tools/disk-image.sh install

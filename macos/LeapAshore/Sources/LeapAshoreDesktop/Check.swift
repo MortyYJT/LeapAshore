@@ -56,6 +56,9 @@ extension View {
         }
         func capture(_ name: String) async throws {
             try await Task.sleep(for: .milliseconds(name.hasSuffix("-moving") ? 138 : 750))
+            try render(host, name)
+        }
+        func render(_ host: NSView, _ name: String) throws {
             host.layoutSubtreeIfNeeded()
             host.displayIfNeeded()
             guard
@@ -76,8 +79,7 @@ extension View {
             }
             return nil
         }
-        func press(_ id: String) async throws {
-            try await Task.sleep(for: .milliseconds(180))
+        func click(_ id: String, in host: NSView, window: NSWindow) throws {
             guard let view = find(id, in: host) else { throw Problem("missing control " + id) }
             let point = view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
             guard NSPointInRect(point, host.bounds) else { throw Problem("control offscreen " + id) }
@@ -90,11 +92,79 @@ extension View {
             // Send to the test NSWindow only. No global cursor or device event.
             NSApp.postEvent(event(.leftMouseUp), atStart: true)
             window.sendEvent(event(.leftMouseDown))
+        }
+        func press(_ id: String) async throws {
+            try await Task.sleep(for: .milliseconds(180))
+            try click(id, in: host, window: window)
             try await Task.sleep(for: .milliseconds(240))
         }
 
         try check(model.route == .advisor, "launch in advisor")
         try await capture("agent-home")
+        guard let launcher = find("launch-miniskydive", in: host) else { throw Problem("Missing launcher") }
+        let center = launcher.convert(NSPoint(x: launcher.bounds.midX, y: launcher.bounds.midY), to: nil)
+        try check(abs(center.x - (236 - 14 - 12)) < 0.5 && abs(center.y - (10 + 12)) < 0.5,
+            "launcher is aligned to account row at bottom right")
+        try await press("launch-miniskydive")
+        try check(model.skydive.visible && !model.skydive.busy && model.skydive.draft.isEmpty
+            && !model.skydive.speech.active && !model.skydive.showingSettings && model.modal == nil,
+            "offline independent panel starts blank without opening settings or microphone")
+        guard let panel = NSApp.windows.compactMap({ $0 as? SkydivePanelWindow }).first(where: \.isVisible),
+            let content = panel.contentView
+        else { throw Problem("MiniSkydive did not open") }
+        try render(content, "miniskydive")
+        let initialFrame = panel.frame
+        try check((420...490).contains(initialFrame.width) && (60...90).contains(initialFrame.height)
+            && panel.styleMask.contains(.nonactivatingPanel) && !panel.styleMask.contains(.titled)
+            && !panel.isOpaque && panel.level == .floating, "compact borderless floating input")
+        if let screen = NSApp.mainWindow?.screen ?? NSScreen.main ?? NSScreen.screens.first {
+            let ceiling = min(screen.visibleFrame.maxY, screen.frame.maxY - screen.safeAreaInsets.top)
+            try check(abs(initialFrame.midX + 12000 - screen.frame.midX) <= 1
+                && (8...14).contains(ceiling - initialFrame.maxY), "panel is centered below the menu bar and notch")
+        }
+        try check(find("skydive-input", in: content) != nil && find("skydive-mic", in: content) != nil
+            && find("skydive-send", in: content) != nil, "panel has text, voice and explicit start")
+        try check(find("skydive-more", in: content) != nil && find("skydive-close", in: content) != nil
+            && find("skydive-scope", in: content) == nil && find("skydive-select-window", in: content) == nil
+            && find("skydive-settings", in: content) == nil, "no up-front model, scope or window selection")
+        try click("skydive-input", in: content, window: panel)
+        let focusLimit = ContinuousClock.now + .seconds(2)
+        while model.skydive.editor == nil && ContinuousClock.now < focusLimit { await Task.yield() }
+        guard let writer = model.skydive.editor else { throw Problem("Panel input not focused") }
+        writer.insertText("independent unsent text", replacementRange: writer.selectedRange())
+        let draftLimit = ContinuousClock.now + .seconds(2)
+        while model.skydive.draft.isEmpty && ContinuousClock.now < draftLimit { await Task.yield() }
+        try check(model.skydive.draft == "independent unsent text" && model.advisor.composer.isEmpty,
+            "typing in MiniSkydive changes only the independent draft")
+        try render(content, "miniskydive-typing")
+        try await press("launch-miniskydive")
+        try check(panel.isVisible && model.skydive.draft == "independent unsent text" && !model.skydive.busy,
+            "second press locates the same idle panel")
+        model.skydive.draft = "First line\nSecond line\nThird line"
+        let expansionLimit = ContinuousClock.now + .seconds(2)
+        while panel.frame.height <= initialFrame.height && ContinuousClock.now < expansionLimit { await Task.yield() }
+        try check(panel.frame.height > initialFrame.height && panel.frame.maxY == initialFrame.maxY,
+            "a multiline draft expands downward without moving the panel's top edge")
+        try click("skydive-close", in: content, window: panel)
+        let closingLimit = ContinuousClock.now + .seconds(2)
+        while model.skydive.visible && ContinuousClock.now < closingLimit { await Task.yield() }
+        try check(!model.skydive.visible && model.skydive.draft.isEmpty, "close clears idle task")
+        let proposal: V = ["id": "local-check", "state": "pending", "kind": "desktop",
+            "summary": "核对草稿中的两项信息，完成后告诉我结果。"]
+        let card = NSHostingView(rootView: AdvisorDesktopCard(m: model, card: proposal, last: true)
+            .padding(12).frame(width: 450, height: 145))
+        let fixture = NSWindow(contentRect: NSRect(x: -12000, y: 0, width: 450, height: 145),
+            styleMask: [.borderless], backing: .buffered, defer: false)
+        fixture.isReleasedWhenClosed = false
+        fixture.contentView = card
+        fixture.orderBack(nil)
+        let cardLimit = ContinuousClock.now + .seconds(2)
+        while find("advisor-start-desktop", in: card) == nil && ContinuousClock.now < cardLimit { await Task.yield() }
+        try render(card, "miniskydive-proposal")
+        try check(find("advisor-start-desktop", in: card) != nil && find("skydive-settings", in: card) == nil
+            && find("advisor-skydive-scope", in: card) == nil && find("skydive-select-window", in: card) == nil,
+            "advisor proposal exposes a single direct start without setup controls")
+        fixture.close()
         try await press("start-schools")
         try check(model.route == .schools, "browse before login")
         model.back()
@@ -114,6 +184,10 @@ extension View {
         }
         try await press("fold")
         try check(model.folded, "collapse rail")
+        try await press("launch-miniskydive")
+        try check(model.skydive.visible && model.skydive.job == nil && !model.skydive.speech.active,
+            "folded rail opens without a task or recording")
+        model.skydive.reset()
         try await press("expand")
         try check(!model.folded, "expand rail")
         try await press("search")
@@ -257,8 +331,44 @@ extension WindowCheck {
     ) async throws {
         guard model.testing, model.api.readOnly else { throw Problem("Expected an isolated test workspace") }
         let demo = model.recordsForMap
-        model.enter(["email": "applicant@example.test"])
+        model.enter(["email": "panel@example.test", "id": "panel-owner"])
         model.navigate(.advisor)
+        let delegatedThread = UUID().uuidString
+        let receipts: V = ["owner": "panel-owner", "items": .array([
+            ["conversationId": V(delegatedThread), "delegationId": "first", "status": "awaiting_result"]
+        ])]
+        model.prefs.set(receipts.encoded, forKey: "desktop-handoffs.panel-owner")
+        model.advisor.desktop.restore(model)
+        model.skydive.openDelegated(model, id: "first", thread: delegatedThread, instruction: "isolated delegation")
+        try check(model.skydive.phase == .paused && !model.skydive.inOriginalThread(model),
+            "late delegation in a different conversation stays paused")
+        model.skydive.openDelegated(model, id: "first", thread: delegatedThread, instruction: "duplicate")
+        try check(model.skydive.job?.instruction == "isolated delegation",
+            "a duplicate delivery cannot replace the active instruction")
+        model.advisor.thread = delegatedThread
+        model.skydive.threadChanged(model)
+        try check(model.skydive.phase == .paused && model.skydive.inOriginalThread(model),
+            "opening the original conversation requires explicit resume")
+        model.navigate(.overview)
+        try check(!model.skydive.inOriginalThread(model) && model.skydive.phase == .paused,
+            "a delegated job cannot resume on another page")
+        model.navigate(.advisor)
+        model.skydive.pause(manual: true)
+        try check(model.skydive.phase == .manual, "manual takeover state")
+        model.advisor.startFresh(model)
+        try check(model.skydive.phase == .paused && !model.skydive.inOriginalThread(model),
+            "switching conversations synchronously pauses delegated work")
+        model.enter(["email": "applicant@example.test"])
+        try check(!model.skydive.visible && model.skydive.job == nil && !model.skydive.busy,
+            "switching accounts dismisses the previous local task")
+        model.navigate(.advisor)
+        model.displayName = String(repeating: "测试长名称", count: 12)
+        model.advisor.composer = "未发送的顾问信息"
+        try await press("launch-miniskydive")
+        try check(model.skydive.visible && model.skydive.draft.isEmpty && model.skydive.job == nil
+            && model.advisor.composer == "未发送的顾问信息", "long name and advisor draft cannot affect independent start")
+        model.skydive.reset()
+        model.displayName = ""
         model.advisor.composer = ""
         model.recompute()
         try await capture("agent-empty")

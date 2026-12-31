@@ -21,7 +21,7 @@ class AdvisorRun(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     latency_ms: Mapped[int] = mapped_column(Integer)
-    # `chat` (a message) or `confirm` (an answer to a proposed change).
+    # `chat`, `confirm`, or `subscription` for a Mac-provided text model.
     kind: Mapped[str] = mapped_column(String(16))
     # `ok`, `error`, `refused` (no source to answer from), `stopped` (by the applicant), `paused` (waiting
     # for a confirm).
@@ -33,7 +33,7 @@ class AdvisorRun(Base):
     input_tokens: Mapped[int] = mapped_column(Integer)
     output_tokens: Mapped[int] = mapped_column(Integer)
     cache_read_tokens: Mapped[int] = mapped_column(Integer)
-    # Estimated from the configured prices; NULL on an applicant's own key.
+    # Estimated from the configured prices; NULL on a personal key or subscription.
     cost_cny: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
     # Tool names in the order they were called.
     tools: Mapped[list[str]] = mapped_column(JSON)

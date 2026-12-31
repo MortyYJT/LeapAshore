@@ -13,6 +13,7 @@ from app.routers import (
     applications,
     application_records,
     auth,
+    desktop,
     documents,
     profile,
     programs,
@@ -56,6 +57,10 @@ app.add_middleware(
     paths=("/api/documents",),
     detail=TOO_LARGE,
 )
+# Desktop endpoints accept only compact JSON, never files or screen data.
+app.add_middleware(
+    BodySizeLimitMiddleware, max_bytes=64 * 1024, paths=("/api/advisor/desktop/",), detail="请仅发送必要的文字。",
+)
 # Counts 5xx responses for the burst alert (openspec observability D4).
 app.add_middleware(alerts.ServerErrorMiddleware)
 # Added last, so it is the outermost layer and every response, an early refusal included, gets the id.
@@ -66,6 +71,7 @@ app.include_router(advisor.router)
 app.include_router(applications.router)
 app.include_router(application_records.router)
 app.include_router(auth.router)
+app.include_router(desktop.router)
 app.include_router(documents.router)
 app.include_router(profile.router)
 app.include_router(programs.router)

@@ -9,6 +9,7 @@ from app.models.application import (
 )
 from app.models.client import Client, Profile
 from app.models.collect import CollectPage, PageState, RequirementChange
+from app.models.desktop import DesktopDelegation, DesktopDevice, DesktopQuestion
 from app.models.document import (
     Document,
     DocumentKind,
@@ -60,6 +61,9 @@ __all__ = [
     "CollectPage",
     "CriterionScope",
     "CriterionStatus",
+    "DesktopDelegation",
+    "DesktopDevice",
+    "DesktopQuestion",
     "Document",
     "DocumentKind",
     "DocumentReview",

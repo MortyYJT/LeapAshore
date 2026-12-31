@@ -72,8 +72,9 @@ jobs:
       - name: Test native models and login forms offline
         run: |
           export LEAP_TEST_ASSETS="$PWD/.build/mac/LeapAshore.app/Contents/Resources"
+          "$LEAP_TEST_ASSETS/SkydiveRuntime/bin/python3" -IB macos/LeapAshore/SkydiveRuntime/tests/test_bridge.py
           swift test --package-path macos/LeapAshore --scratch-path .build/mac/build \
-            --filter 'testWireValues|testReadOnlyGuardBeforeIO|testSeparateForms|testBundledWebRules'
+            --filter 'testWireValues|testReadOnlyGuardBeforeIO|testSeparateForms|testBundledWebRules|SkydiveTests|SkydivePanelTests|AdvisorDesktopTests|SkydiveProcessTests|SkydiveMaterialTests|SkydiveSpeechTests|SkydiveCanvasTests'
       - name: Compile the isolated window checks without launching them
         run: |
           swift build --package-path macos/LeapAshore --scratch-path .build/mac/build \

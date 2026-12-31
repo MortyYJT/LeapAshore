@@ -40,6 +40,7 @@ export type ConfirmState = "pending" | "approved" | "unwritten" | "declined" | "
 
 export interface ConfirmBlock {
   type: "confirm";
+  kind?: string;
   id?: string;
   stepId?: string;
   summary: string;
@@ -80,6 +81,7 @@ export interface Turn {
   note?: string;
   /** The provider whose model answered on the applicant's own key; absent on the site's key. */
   ownKey?: string;
+  subscription?: string;
 }
 
 export function newTurn(id: string, question: string): Turn {
@@ -101,11 +103,25 @@ const STEP_TITLES: Record<string, string> = {
   get_my_portfolio: "读取选校组合",
   get_my_applications: "读取申请",
   propose_portfolio_change: "提议改组合",
+  propose_desktop_task: "准备 MiniSkydive 任务",
   propose_manual_application: "提议加申请",
   propose_application_deadline: "提议改日期",
   propose_application_status: "提议改状态",
   propose_material_tick: "提议改材料",
 };
+
+/** Saving a receipt is independent of whether the requested operation actually succeeded. */
+export function desktopStatus(status: string, outcome?: string): string {
+  if (status === "proposed") return "等待本人启动";
+  if (status === "declined") return "未启动";
+  if (status === "awaiting_result") return "已委派，等待结果";
+  if (status === "result_received") {
+    if (outcome === "completed") return "已完成";
+    if (outcome === "failed") return "执行失败";
+    if (outcome === "cancelled") return "已取消";
+  }
+  return "结果待核实";
+}
 
 /** What a step is called: the server's title, a name this page knows, or the raw name of a new tool. */
 export function stepTitle(step: Pick<StepBlock, "title" | "name">): string {
@@ -184,6 +200,7 @@ export function applyEvent(turn: Turn, event: AdvisorEvent): Turn {
       return { ...turn, blocks };
     }
     case "model":
+      if (event.subscription) return { ...turn, subscription: event.label };
       return event.ownKey ? { ...turn, ownKey: event.label } : turn;
     case "stopped":
       // Stopped from somewhere else: a stop this page asked for is no longer listened to. Another tab

@@ -45,6 +45,7 @@ TITLES = {
     "get_my_portfolio": "读取选校组合",
     "get_my_applications": "读取申请",
     "propose_portfolio_change": "提议改组合",
+    "propose_desktop_task": "准备 MiniSkydive 任务",
     "propose_manual_application": "提议加申请",
     "propose_application_deadline": "提议改日期",
     "propose_application_status": "提议改状态",

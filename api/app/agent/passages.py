@@ -207,10 +207,10 @@ def topic_label(keys: list[str] | None) -> str:
     return _topic_label([topic for topic, _ in _topics() if topic.key in wanted])
 
 
-def refusal(session: Session, found: PassageRetrieval) -> tuple[str, str]:
-    tail = "我不能凭印象回答，以免你照着错误的信息去申请。已记录为待采集。"
+def refusal(session: Session, found: PassageRetrieval, *, private: bool = False) -> tuple[str, str]:
+    tail = "我不能凭印象回答，以免你照着错误的信息去申请。" + ("" if private else "已记录为待采集。")
     if not found.schools:
-        return evidence.refusal(session, evidence.Retrieval(schools=[], fields=[], hits=[]))
+        return evidence.refusal(session, evidence.Retrieval(schools=[], fields=[], hits=[]), private=private)
     names = "、".join(dict.fromkeys(found.school_names[u] for u in found.schools))
     topic = _topic_label(found.topics)
     if not found.pages_in_school:
@@ -225,7 +225,7 @@ def refusal(session: Session, found: PassageRetrieval) -> tuple[str, str]:
     )
 
 
-def gate(session: Session, question: str, topics: list[Topic], ranking: str | None = None) -> dict:
+def gate(session: Session, question: str, topics: list[Topic], ranking: str | None = None, *, private: bool = False) -> dict:
     """Retrieve the passages; the state update for the graph. No passage: a refusal worded from counts."""
     ranking = ranking or settings.advisor_retrieval
     vector = embeddings.embed_query(question) if ranking in ("vector", "hybrid") else None
@@ -234,8 +234,9 @@ def gate(session: Session, question: str, topics: list[Topic], ranking: str | No
                "pages_in_school": found.pages_in_school, "pages_in_scope": found.pages_in_scope,
                "passages": len(found.passages), "ranking": found.ranking, "subject_words": found.subject_words}
     if not found.passages:
-        reason, text = refusal(session, found)
-        logger.warning("knowledge gap reason=%s query=%r signals=%s", reason, question, signals)
+        reason, text = refusal(session, found, private=private)
+        if not private:
+            logger.warning("knowledge gap reason=%s query=%r signals=%s", reason, question, signals)
         return {"evidence_strong": False, "refusal": reason, "refusal_text": text, "passages": [], "citations": [],
                 "trace": {"evidence_gate": "weak", "gate_signals": signals}}
     return {

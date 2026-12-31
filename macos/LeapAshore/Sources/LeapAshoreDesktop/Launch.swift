@@ -39,6 +39,7 @@ struct DesktopApp: App {
                     .onReceive(
                         NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
                     ) { _ in
+                        model.skydive.reset()
                         model.advisor.save(model)
                     }
             } else {

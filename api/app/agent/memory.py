@@ -39,7 +39,7 @@ from dataclasses import dataclass
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, ToolMessage
 from langgraph.constants import TAG_NOSTREAM
 
-from app.agent import confirm, steps
+from app.agent import confirm, native_model, steps
 from app.agent.tools import wrote
 
 logger = logging.getLogger(__name__)
@@ -474,6 +474,10 @@ async def refresh(
     the uncovered turns go on being shown sentence by sentence, and the next try waits
     `SUMMARY_RETRY_TURNS` turns (`failed_at` is the turn count of the last failure, 0 for none).
     """
+    # A subscription uses one foreground request at a time. Do not start a
+    # second headless model in parallel to extend background memory.
+    if native_model.current():
+        return Refresh({}, "none")
     t = tiers(messages, covered)
     covered = max(0, min(covered, len(t.far)))
     pending = t.far[covered:]

@@ -12,6 +12,7 @@ import { beijingToday } from "@/lib/deadlines";
 import { agentActions, overviewOf, programOf, projectQuestion } from "@/lib/overview";
 
 import { useAdvisorChat, useAdvisorDock } from "./AdvisorProvider";
+import { DesktopReceipts } from "./DesktopReceipts";
 import { ProjectInspector } from "./ProjectInspector";
 import { TurnView, type Line } from "./Run";
 import { StartActions } from "./StartActions";
@@ -28,7 +29,7 @@ export function Advisor({ variant }: { variant: "dock" | "page" }) {
   const chat = useAdvisorChat();
   const dock = useAdvisorDock();
   const records = useApplicationRecords();
-  const { gated, requireLogin } = useAuth();
+  const { state, gated, requireLogin } = useAuth();
   const thread = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -138,6 +139,7 @@ export function Advisor({ variant }: { variant: "dock" | "page" }) {
           </div>
         </header>
 
+        {state?.account?.id && <DesktopReceipts key={state.account.id} accountId={state.account.id} />}
         {urgent?.soon && (
           <button type="button" className="chat-task" onClick={() => open(urgent.id)} title={urgent.title + " · " + urgent.detail}>
             <Icon name={urgent.icon} />

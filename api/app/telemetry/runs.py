@@ -108,7 +108,7 @@ class Run:
 
     def cost_cny(self) -> Decimal | None:
         """The site's spend, at the configured DeepSeek prices; None on an applicant's own key."""
-        if self.own_key:
+        if self.own_key or self.kind == "subscription":
             return None
         miss = max(self.input_tokens - self.cache_read_tokens, 0)
         yuan = (

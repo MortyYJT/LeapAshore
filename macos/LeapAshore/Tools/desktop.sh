@@ -31,11 +31,26 @@ if [[ "$action" == test ]]; then args+=(-Xswiftc -DLEAP_UI_TEST); fi
 swift build "${args[@]}" --product LeapAshoreDesktop -j 6
 location=$(swift build "${args[@]}" --show-bin-path)
 cp "$location/LeapAshoreDesktop" "$bin/"
+if [[ "$action" != test ]]; then
+    # SwiftPM's release symbol table references build-machine file paths.
+    if codesign --display "$bin/LeapAshoreDesktop" 2>/dev/null; then
+        codesign --remove-signature "$bin/LeapAshoreDesktop"
+    fi
+    strip -S -x "$bin/LeapAshoreDesktop"
+    if grep -aqF -- "$HOME/" "$bin/LeapAshoreDesktop"; then
+        echo "The native executable still contains paths from the build machine" >&2
+        exit 1
+    fi
+fi
+bash "$pkg/SkydiveRuntime/build.sh" "$res/SkydiveRuntime"
+plutil -insert LeapMiniSkydiveRevision -string "$(sed -n '1s@.*/@@p' "$res/SkydiveRuntime/Sources.txt" | cut -d' ' -f1)" "$info"
 plutil -lint "$info"
+chmod -R a+rX "$app"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
 echo "Verified LeapAshore $(plutil -extract CFBundleShortVersionString raw "$info") ($revision)"
 if [[ "$action" == test ]]; then
+    "$res/SkydiveRuntime/bin/python3" -IB "$pkg/SkydiveRuntime/tests/test_bridge.py"
     mkdir "$stage/qa"
     LEAP_QA="$stage/qa" "$bin/LeapAshoreDesktop" --verify-desktop
     LEAP_TEST_BUNDLE="$res" api/.venv/bin/python -IB api/tests/clients.py mac
@@ -53,23 +68,5 @@ if [[ "$action" == install ]]; then
         exit 1
     fi
 fi
-# Swap completed bundles atomically on the same volume. On failure keep the old target.
-python3 -IB - "$app" "$target" <<'PY'
-import ctypes, os, plistlib, sys
-from pathlib import Path
-app, target = map(Path, sys.argv[1:])
-if target.is_symlink():
-    sys.exit("Refusing to replace a symlink")
-if target.exists():
-    info = plistlib.loads((target/'Contents/Info.plist').read_bytes())
-    if info.get('CFBundleIdentifier') != 'site.mortyyjt.leapashore.desktop':
-        sys.exit("Another application occupies this location")
-    libc = ctypes.CDLL(None, use_errno=True)
-    # Darwin renamex_np(..., RENAME_SWAP).
-    if libc.renamex_np(os.fsencode(app), os.fsencode(target), 2):
-        raise OSError(ctypes.get_errno(), "Cannot swap app bundles")
-else:
-    app.rename(target)
-print(target)
-PY
+python3 -IB "$pkg/Tools/install-bundle.py" "$app" "$target"
 codesign --verify --strict "$target"
