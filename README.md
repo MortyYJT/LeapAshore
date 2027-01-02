@@ -1,214 +1,159 @@
-# LeapAshore
+<div align="center">
+  <img src="web/public/icons/icon-192.png" width="76" alt="">
+  <h1>LeapAshore · 鱼跃彼岸</h1>
+  <p><strong>Track your master’s applications on the web and macOS.</strong><br>
+  Compare programs, see which deadlines are close and find the documents you can reuse.</p>
+  <p>
+    <a href="https://leapashore.mortyyjt.site/overview"><strong>Live demo</strong></a> ·
+    <a href="#running-locally">Quick start</a> ·
+    <a href="docs/mac.md">macOS</a> ·
+    <a href="README.zh-CN.md">中文</a>
+  </p>
+  <a href="https://github.com/MortyYJT/LeapAshore/actions/workflows/ci.yml"><img src="https://github.com/MortyYJT/LeapAshore/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI on main"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-28775b" alt="MIT license"></a>
+</div>
 
-**A personal workspace for tracking master's applications from shortlist to submission.**
+<a href="https://leapashore.mortyyjt.site/overview">
+  <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/home-mobile-dark.png">
+    <source media="(max-width: 600px)" srcset="docs/images/home-mobile.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">
+    <img src="docs/images/home.png" width="100%" alt="Application deadlines, with a dotted line for Edinburgh’s unconfirmed date and a countdown for Glasgow.">
+  </picture>
+</a>
 
-[![CI](https://github.com/MortyYJT/LeapAshore/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MortyYJT/LeapAshore/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Live site](https://img.shields.io/badge/live-leapashore.mortyyjt.site-2f6f4f.svg)](https://leapashore.mortyyjt.site)
+The interface is in Chinese. [Browse schools](https://leapashore.mortyyjt.site/schools) or explore the sample applications without an account. Sign in to save your own list and ask the advisor questions.
 
-![Deadline overview: each application is a coloured line from today to its deadline, with a dashed line for a date still to confirm (signed-out demo)](docs/images/home.png)
+## A tour of the workspace
 
-[Open LeapAshore](https://leapashore.mortyyjt.site) in Chinese. Both clients open on the advisor. The image above shows the separate deadline overview.
+**Start with a shortlist.** Search by university or program and compare the published requirements with your background. Choose one round per application or add a program by hand. Each deadline keeps its source, and changing the round, date or source prompts a fresh check.
 
-Browse schools or try the read-only examples without signing in. To save an application, register with an email verification code and a password. Returning applicants can use a password or a sign-in code. Older accounts without passwords can request a reset code to set one.
+**Check a date without leaving the timeline.** In the [overview](https://leapashore.mortyyjt.site/overview), select **让顾问去查** beside a missing deadline. LeapAshore drafts a question about that program. You can edit it before sending. When the advisor finds evidence, follow the citation back to the university page.
 
-## Native macOS app
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/advisor-dark.png">
+  <img src="docs/images/advisor.png" width="100%" alt="The advisor beside the timeline, with an unsent question about the University of Edinburgh Computer Science MSc deadline.">
+</picture>
 
-On macOS 14 or later, the small pointer beside the account menu opens a blank MiniSkydive task.
-The top-center bar listens for speech and replies in text. Press ⌘D to type. The [Mac guide](docs/mac.md)
-covers model selection, permissions, limits, installation and verification.
+**Prepare shared documents once.** In the [materials view](https://leapashore.mortyyjt.site/materials), four programs share a transcript and a language score. Follow each colored line to see where the requirements diverge. Each application has its own checklist, so ticking a document for one school leaves the others unchanged.
 
-## Contents
-
-- [What it does](#what-it-does)
-- [How it works](#how-it-works)
-- [Engineering highlights](#engineering-highlights)
-- [Data and coverage](#data-and-coverage)
-- [Tech stack](#tech-stack)
-- [Running locally](#running-locally)
-- [Checks](#checks)
-- [Evaluation](#evaluation)
-- [Status and limitations](#status-and-limitations)
-- [Repository layout](#repository-layout)
-- [Documentation](#documentation)
-- [License](#license)
-
-## What it does
-
-- **Advisor.** Ask about the catalogue or cited school pages. The advisor can update a profile. It asks for confirmation before changing a portfolio or application record.
-- **Schools and portfolio.** Search taught master's programs, compare published requirements with your background and save a shortlist. Tiers indicate which requirements are met. Admission odds are unknown.
-- **Applications and deadlines.** Add a saved or manual application, choose a round, record the date and source, and track the status. A changed round, date or source needs a fresh check. Overview shows the full timeline. Email reminders default to 14, 7, 3 and 1 days in advance and can be changed or disabled.
-- **Roadmap and materials.** Track preparation tasks, compare shared requirements and tick each application's own checklist. A page that lists no documents leaves the actual requirements unknown. Uploaded versions and reviews stay in the document library.
-- **Accounts and devices.** Web and Mac share an account. When two devices edit the same version, the second sees the stored record and can reconcile it. The installed Web app requires a connection.
-
-### See the workspace
-
-Taken on 2026-11-23 from the live site while signed out, after the palette change (#122). A signed-out visitor sees a labelled demo: the programs, deadlines and material requirements come from the school library as served; the statuses and ticks are examples.
-
-| Advisor dock | Application roadmap |
-| --- | --- |
-| ![The advisor dock beside the overview, with a question about a deadline placed in its input; asking needs sign-in](docs/images/advisor.png) | ![Application roadmap: preparation phases as one stepped line with a station per task, and each application's line to its deadline](docs/images/roadmap.png) |
-
-![Materials line map: four programs share the transcript and the language score as interchanges; each line's other materials are its own stations](docs/images/materials.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/materials-dark.png">
+  <img src="docs/images/materials.png" width="100%" alt="Four program lines meet at the transcript and language score, then branch into different CV, reference and personal statement requirements.">
+</picture>
 
 <details>
-<summary>On a phone</summary>
+<summary><strong>See the preparation roadmap and mobile view</strong></summary>
 
-<img src="docs/images/home-mobile.png" width="390" alt="The deadline overview on a phone, one application per row with its line to the deadline">
+The [roadmap](https://leapashore.mortyyjt.site/roadmap) puts suggested preparation tasks and application deadlines on the same calendar. On a phone, each application gets a separate row.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/roadmap-dark.png">
+  <img src="docs/images/roadmap.png" width="100%" alt="A stepped preparation plan above the separate application deadlines.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-mobile-dark.png">
+  <img src="docs/images/home-mobile.png" width="320" alt="Mobile overview with a countdown, status and material progress for each application.">
+</picture>
+
+</details>
+
+Screenshots show the signed-out web demo on January 2, 2027. The programs come from the catalogue. Progress and checklist states are examples.
+
+## Running locally
+
+Use **Node.js 24**, **Python 3.12**, [uv](https://docs.astral.sh/uv/), Make and Docker with Compose v2. Start Docker first. The commands below create a development database and load the catalogue. To run tests only, stop after `make install` and jump to [Checks](#checks).
+
+```bash
+git clone https://github.com/MortyYJT/LeapAshore.git
+cd LeapAshore
+unset NODE_ENV NODE_DEBUG
+make install
+docker compose up -d --wait db redis
+make migrate
+make seed
+(cd api && .venv/bin/python -m app.collect.importer)
+make dev
+```
+
+Open [localhost:3000](http://localhost:3000). The API runs on port 8000. By default, local sign-in codes go to `api/var/mail.log`.
+
+- **Advisor** — The catalogue and tracker work without a model key. For server-side chat, set `CHAT_API_KEY` in `api/.env` and choose the matching `CHAT_BASE_URL` and `CHAT_MODEL`. Restart the API after changing them.
+- **Native macOS app** — With macOS 14 or later and full Xcode installed, run `make mac-build`. It builds `.build/mac/LeapAshore.app` without installing it. The [Mac guide](docs/mac.md) covers model access, MiniSkydive, screen permissions and packaging.
+- **Self-hosting** — Follow the [deployment guide](docs/deploy.md) for production configuration, mail, backups and rollbacks.
+
+<details>
+<summary>Development services and source snapshots</summary>
+
+PostgreSQL with pgvector uses port 55432 and Redis uses 56379. Run `AUTH_ENABLED=false make dev` for a development profile bound to a browser cookie. The public site uses sign-in. Run `make worker` and `make beat` in separate terminals for background jobs. Run `make help` for all targets.
+
+The repository includes extracted requirements. Full page snapshots are stored separately. If you have an authorized collection in `api/var/snapshots/`, run `(cd api && .venv/bin/python -m app.collect.chunks ingest)` after importing the catalogue. Highlighting needs the matching snapshot version and at least one text chunk.
 
 </details>
 
 ## How it works
 
-```mermaid
-flowchart LR
-    B[Browser] --> C[Caddy<br/>automatic HTTPS]
-    C -->|/api/*| A[FastAPI]
-    C -->|everything else| W[Next.js 16]
-    A --> G[LangGraph advisor]
-    G -->|OpenAI-compatible API| L[(Chat model)]
-    A --> P[(PostgreSQL 16<br/>+ pgvector)]
-    G --> P
-    A -->|rate limits, token quotas| R[(Redis)]
-    BT[Celery beat] -->|daily re-collection, daily reminder run| R
-    R -->|broker| WK[Celery worker]
-    WK -->|robots.txt, per-host rate limit| U[Official university pages]
-    WK --> S[(Page snapshots)]
-    WK -->|queue state, snapshot chunks| P
-    A -->|sign-in codes| ML[SMTP mailbox]
-    WK -->|deadline reminders| ML
-```
+The [Next.js web app](web/) and [SwiftUI client](macos/LeapAshore/) share a FastAPI service, account and [TypeScript rules](shared/Rules.ts). PostgreSQL stores applications and conversation checkpoints. Redis handles rate limits and the Celery queue for collection and reminders.
 
-- **One origin.** Caddy sends `/api/*` to FastAPI and everything else to Next.js, so the session cookie is same-origin and needs no CORS. Advisor replies stream over server-sent events and Caddy flushes them immediately.
-- **Production services.** Production runs PostgreSQL, Redis, the API, the Celery worker and beat, Next.js and Caddy from [deploy/compose.prod.yaml](deploy/compose.prod.yaml).
-- **The catalogue is written only by the importer.** Collection writes JSON files per school ([api/data/requirements/](api/data/requirements/)); the importer loads a value only if its quote passed the snapshot check and the model judge did not find its summary unfaithful.
-
-### The advisor agent
-
-```mermaid
-flowchart TD
-    S([user message]) --> I[classify_intent]
-    I -->|requirement question| R[retrieve_requirements]
-    I -->|tuition, references, interviews| RP[retrieve_passages]
-    I -->|planning, profile, application records, general| M
-    R --> E{evidence gate}
-    E -->|strong| M[main_agent<br/>ReAct]
-    E -->|weak| X[refuse with counts,<br/>log a knowledge gap]
-    RP --> E2{evidence gate}
-    E2 -->|strong| AP[answer from snapshots,<br/>check every quote]
-    E2 -->|weak| X
-    M -->|tool call, under the step cap| T[tools]
-    T --> M
-    T -.->|portfolio or application change| H{{interrupt:<br/>applicant confirms}}
-    M -->|no tool call or cap reached| D([end])
-    AP --> D
-    X --> D
-```
-
-Code: [api/app/agent/](api/app/agent/). Design choices:
-
-| Decision | Why |
+| Question | Where to look |
 | --- | --- |
-| **Route by the state a message wants to change** | An application changes in five ways (plan which programs to apply to, verify a requirement, add background, operate on application records, general questions), so routing on the state touched is exhaustive and explainable |
-| **Evidence gate before generation** | A requirement answer needs a recognised school, a program that states a requirement, an https source with a title, and a matching subject when one is named. Otherwise the agent refuses, says what the library does hold, and records a knowledge gap. Every cited source is linked so the applicant can check the official page |
-| **Two write levels** | Profile updates are idempotent and run at once. Changes to the portfolio or to an application record (adding one by hand, its round and deadline, its status, a material tick or note) can overwrite the applicant's choices, so those tools call `interrupt()` and write only after a confirm click resumes the graph |
-| **Deadlines the model cannot supply** | For a deadline the model passes either the id of a catalogue row, from which the server reads the date, round and source, or a date that the server accepts only if it finds the same date in the applicant's own messages. A date the advisor writes is stored as not yet checked, and the advisor cannot mark it checked |
-| **Step cap** | One step is one model call: countable and explainable. A token cap that misfires cuts the chain after the model has already decided to call a tool |
-| **Identity from the run config, never from the model** | Tools read the applicant's id from the config, so no prompt can make the agent read or write another applicant's rows |
-| **Model failures end the turn cleanly** | When the provider refuses a call (out of credit, rate-limited, unreachable), the advisor says it is temporarily unavailable, keeps any change already confirmed, and records nothing as a knowledge gap |
+| How does a university page become a catalogue entry? | The [collector](api/app/collect/) checks quoted text against a snapshot. The [importer](api/app/collect/importer.py) loads eligible fields into PostgreSQL. |
+| What if the advisor cannot find a source? | The [LangGraph workflow](api/app/agent/graph.py) checks [evidence](api/app/agent/evidence.py) before answering requirement questions and records gaps when support is missing. |
+| Can the advisor change an application? | [Application tools](api/app/agent/application_tools.py) pause for [confirmation](api/app/agent/confirm.py). A deadline must come from a catalogue row or [a date supplied by the applicant](api/app/agent/stated.py). |
+| What survives an interruption? | [Checkpoints](api/app/agent/checkpoint.py) preserve conversation state so a pending decision can resume. Web and Mac share saved records. |
 
-## Engineering highlights
-
-The [measurement log](docs/measurements.md) preserves the original commands, samples and limitations. Compare ratings only within the same evaluation.
-
-- [Held-out advisor evaluations](docs/measurements.md#held-out-evaluations-2026-12-05) cover retrieval, tool selection and memory. The [earlier tool-choice rerun](docs/measurements.md#tool-choice-evaluation-two-live-runs-and-the-prompt-change-between-them-pr-106) reused the cases that informed a prompt change.
-- [Conversation recovery](docs/measurements.md#conversation-persistence-pr-56) exercises crashes and concurrent confirmations. [Source verification](docs/measurements.md#manual-verification-entry-pr-69) checks who can mark an official source as verified.
-- [Snapshot answers](docs/measurements.md#snapshot-rag-pr-60) check quotes and numbers against stored text. [Summary evaluation](docs/measurements.md#summary-faithfulness-evaluation-second-set-pr-83) records both missed errors and false alarms. These checks have different scopes.
+Desktop control is available only on the Mac. The web client shows delegation status and a brief result. Desktop images go directly to the selected vision provider. Hide private content before starting a task.
 
 ## Data and coverage
 
-These counts describe the committed fixtures and collection at [8edde3a](https://github.com/MortyYJT/LeapAshore/commit/8edde3a8749094fdd57ab226812325ce48a54347). For historical database counts see [the dated import record](docs/product/PRD.md#8-data-sources). Collection files, imported rows and documents available to the advisor have different coverage.
+The [school list](web/prototype-fixtures/overseas-institutions.json) contains **287 universities across 29 countries and regions**. The [collection files](api/data/requirements/) contain **9,035 program records from 250 schools**. These counts describe the [repository snapshot](https://github.com/MortyYJT/LeapAshore/tree/6a682825e65f80c99aa867b3cc592f1984f30608). Programs vary in which dates, requirements and documents are available.
 
-| Source | Scope |
-| --- | --- |
-| [School list](web/prototype-fixtures/overseas-institutions.json) | 287 schools in 29 countries and regions, selected using [QS 2027 and regional coverage](docs/product/PRD.md#1-positioning) |
-| [CRICOS](https://data.gov.au/data/dataset/cricos), Australian Government Department of Education | 2,920 Australian master's programs under [CC BY 2.5 AU](https://creativecommons.org/licenses/by/2.5/au/) |
-| [Requirements collected from school sites](api/data/requirements/) | 9,035 programs at 250 schools. Of 41 programs with a material reading, 20 have at least one entry. The [random sample](docs/measurements.md#random-sample-extraction-30-programs-and-one-entry-from-a-linked-page-pr-107) measured text on selected pages only. |
-| [Chinese undergraduate institutions](web/prototype-fixtures/cn-institutions.json) | 3,167 institutions from the Ministry of Education list of 2025-06-20 |
+A missing item means the requirement is unknown. Machine checks and human verification have separate labels. Check the university page for your intake before applying. A match against published requirements does not predict admission.
 
-### Reading source status
+<details>
+<summary>Sources and attribution</summary>
 
-1. Every requirement carries a verification state: unverified, machine-checked, or verified by a person.
-2. `verified_at` is written only by a person's confirmation, never by a default, an importer or a job.
-3. Unknown stays unknown: never an empty string, never a zero.
-4. Suggested dates are labelled as suggestions; an official deadline without a source is shown as not collected, and a past one as closed.
-5. Tiers describe how far a background meets the published requirements, not admission odds.
+- The [product requirements](docs/product/PRD.md#1-positioning) describe school selection. QS rankings belong to QS Quacquarelli Symonds and are subject to its republication terms.
+- The [Australian catalogue](web/prototype-fixtures/cricos-au-masters.json) contains 2,920 master’s courses from the Australian Government’s [CRICOS dataset](https://data.gov.au/data/dataset/cricos), licensed under [CC BY 2.5 AU](https://creativecommons.org/licenses/by/2.5/au/). Counts across collections may overlap.
+- The [Chinese institution list](web/prototype-fixtures/cn-institutions.json) contains 3,167 institutions from the Ministry of Education list dated June 20, 2025.
+- University quotations and logos belong to their respective owners. The site footer credits Wikimedia Commons logos for Oxford, Queen’s University Belfast and UNIST under CC BY-SA.
 
-Licences and attribution: CRICOS data is used under CC BY 2.5 AU. QS rankings belong to QS Quacquarelli Symonds, and QS's terms restrict republication. Requirement quotes belong to the schools that published them; the site shows them as excerpts with links and asks applicants to check the official page. School logos belong to their schools and are shown for identification only; the logos taken from Wikimedia Commons under CC BY-SA (Oxford, Queen's University Belfast, UNIST) are credited in the site footer.
-
-## Tech stack
-
-| Layer | Choice |
-| --- | --- |
-| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
-| Backend | FastAPI, SQLAlchemy 2, Alembic, Python 3.12 |
-| Database | PostgreSQL 16 with pgvector (`pgvector/pgvector:pg16`), PostgreSQL full-text search |
-| Agent | LangGraph 1.2 with `langgraph-checkpoint-postgres`, `langchain-openai`, any OpenAI-compatible chat model |
-| Embeddings (optional) | `BAAI/bge-m3` through SiliconFlow, fused with full text by Reciprocal Rank Fusion; off until a key is configured |
-| Queue and limits | Celery and Redis 7 (worker, beat, Lua rate-limit scripts) |
-| Testing | pytest against real PostgreSQL and Redis, Node's test runner, a Playwright browser walkthrough |
-| Deploy | Docker Compose, Caddy 2 |
-
-## Running locally
-
-Use a Git checkout with Docker Compose, Python 3.12 and Node.js 24. Install dependencies first. If your shell overrides `NODE_ENV` or `NODE_DEBUG`, unset them before building.
-
-```bash
-python3.12 -m venv api/.venv
-api/.venv/bin/pip install -e "api[test]"
-(cd web && npm ci)
-```
-
-### Development data
-
-The following commands create or update your development services and data. Skip this block when you only need [checks](#checks).
-
-```bash
-make db-up                                   # PostgreSQL (pgvector) on :55432, Redis on :56379
-make migrate                                 # Alembic migrations
-make seed                                    # seed the catalogue
-(cd api && .venv/bin/python -m app.collect.importer)   # import the committed requirement files
-make dev                                     # API on :8000, web on :3000
-```
-
-`make dev` starts the API in sign-in mode; sign-in codes are written to `api/var/mail.log` instead of being mailed. Run `AUTH_ENABLED=false make dev` for anonymous mode, which ties the profile to a browser cookie; production runs in sign-in mode. To enable the advisor, set `CHAT_API_KEY` (and optionally `CHAT_BASE_URL`, `CHAT_MODEL`) in `api/.env`; without a key the rest of the app works and the advisor says it is not configured. `make help` lists the other targets, including `make worker` and `make beat` for the collection queue.
-
-A catalogue import does not include the source text for quote highlighting. For local work with an existing authorized snapshot collection under `api/var/snapshots/`, use `(cd api && .venv/bin/python -m app.collect.chunks ingest)` after import. A source requires the matching snapshot version and at least one text chunk. This optional development step writes to the configured database. See [deployment and imports](docs/deploy.md) for server operations.
+</details>
 
 ## Checks
 
-Use a local Docker context with access to `pgvector/pgvector:pg16` and `redis:7-alpine`. The test targets start their own services and use temporary storage and log-only mail. No `make dev` is required. Never point the suite at a developer or production database, Redis instance, document store or running API. Treat a missing isolation check as a stop condition. Use a checkout containing the Git file list. Some repository checks inspect tracked sources. The only read of local collection snapshots is the optional, read-only comparison in `test_collect.py`. Browser fixtures use a temporary snapshot directory.
+Use a Git checkout and a local Docker context with access to `pgvector/pgvector:pg16` and `redis:7-alpine`. The test runners start temporary services with isolated storage, test accounts and log-only mail. They do not need `make dev`. Stop if isolation cannot be verified.
 
-| Command from the repository root | Scope |
+```bash
+make test
+(cd web && npx playwright install chromium)
+make browser-test
+```
+
+| Command | Scope |
 | --- | --- |
-| `make api-test` | Backend tests with temporary PostgreSQL and Redis. Direct API pytest runs request their own services and abort if isolation fails. |
-| `make test` | Date and roadmap checks, backend tests, Web type checking and tests, deployment script simulations. |
-| `make browser-test` | Focused Chromium checks for login, profile data, portfolio names, application changes and source verification. |
-| `make screenshots` | Full browser walkthrough. Keeps the screenshots in the ignored `docs/screenshots/` directory. |
-| `make verify` | Web build, `make test` and the full walkthrough, without retaining screenshots. |
-| [`make mac-test`](docs/mac.md#build-and-install) | Separate window and temporary API checks in a logged-in Mac session. This command does not install the client. |
+| `make api-test` | Backend tests with temporary PostgreSQL and Redis |
+| `make test` | Backend, Web types and rules, dates, roadmap and deployment simulations |
+| `make browser-test` | Focused Chromium checks for account, shortlist, application and source review flows |
+| `make screenshots` | Full walkthrough with screenshots saved under the ignored `docs/screenshots/` directory |
+| `make verify` | Test suite, production Web build and full walkthrough |
+| [`make mac-test`](docs/mac.md#build-and-install) | Native window and API checks in a logged-in Mac session |
 
-Install Chromium with `(cd web && npx playwright install chromium)` before browser checks. These use the committed catalogue and a synthetic verification sample in a temporary database. No private school snapshots are needed. The sample checks the quote display and verification workflow. It cannot establish the coverage or quality of the full collection. Use the Make targets because direct walkthrough invocation is rejected.
-
-For an isolation regression, seed an independent disposable database with a document, version, review, comment and custom standard. Confirm a misdirected test cannot clear it. Compare the IDs, counts and contents before and after a normal run and an interrupted run. Keep the original data outside the test target.
-
-[Offline CI](.github/workflows/ci.yml) checks pull requests into `main` and pushes to `main`. When every change is a [recognized Markdown document](.github/ci_scope.py) in the root, `docs/`, `note/` or `openspec/`, only `git diff --check` runs. GitHub marks the five build and test jobs as skipped. Code changes, uncertain comparisons and previously untested code on `main` trigger the full suite.
-
-The full suite covers dates, roadmap rules, Web, focused browser flows, API, advisor fixtures, deployment scripts and native builds with selected Swift checks. [Deployment](.github/workflows/deploy.yml) compares the API and Web directories with their deployed revisions after a successful main push. A rollout, the full browser walkthrough, live model calls, Mac window checks and installation each need separate evidence.
+The browser walkthrough uses a synthetic source to test quote highlighting. See the [measurement log](docs/measurements.md) for coverage, skipped cases and known limits.
 
 ## Evaluation
 
-For the [evaluation tools](api/evals/), change to `api/` and activate its virtual environment. The replay commands score saved records. Standalone retrieval and load tools do not start the test sandbox. Use a disposable, seeded catalogue for retrieval and a disposable Redis instance for load tests. Live model calls can incur charges.
+[Held-out results](docs/measurements.md#held-out-evaluations-2026-12-05) cover retrieval, tool selection and memory. To replay a recorded tool-choice run without an API key, run this from the repository root.
+
+```bash
+(cd api && .venv/bin/python -m evals.run_tools --replay evals/results/tools-2026-11-21-after-prompt-fix.json)
+```
+
+<details>
+<summary>More evaluation commands</summary>
+
+Run these from `api/` with the virtual environment active. Standalone retrieval and load tests require a disposable seeded database or Redis instance. Live model calls can incur charges. Keep tuning and held-out cases separate.
 
 | Command | What it measures | Calls a model |
 | --- | --- | --- |
@@ -221,42 +166,14 @@ For the [evaluation tools](api/evals/), change to `api/` and activate its virtua
 | `python -m evals.materials --replay evals/results/materials-sample-2026-11-21.json` | Extracted material requirements against labels for a random sample of program pages, from a recorded score | No |
 | `python -m evals.load_advisor_limits --mode check` | Rate-limit check latency and admission under concurrency (needs Redis) | No |
 
-## Status and limitations
+</details>
 
-- One application tracks one chosen round. Enter additional rounds manually. The workspace does not schedule multiple rounds, submit applications or decide whether an uploaded document meets a school's requirements.
-- A personal date check does not verify the catalogue. Missing materials can indicate unread pages, blocked collection, requirements on linked pages or an incomplete extraction. Always review the source for the intended intake.
-- Reminders are limited to one message per account per day with a two-day catch-up window. Tests with local mail logs do not establish real delivery.
-- Advisor availability depends on the selected provider. Some published evaluations use model-written labels without human review. Check each record for the actual sample, exclusions and failure cases.
-- Only the native Mac can start a MiniSkydive task. The Web shows read-only receipts. The model sees the visible desktop. On request, the Mac can open a new browser tab, move the pointer, fill ordinary text fields and save a draft. A site may save changes as you type.
+## Contributing
 
-## Repository layout
+Read the [development conventions](AGENTS.md) and [behavior specifications](openspec/specs/). For a bug report, include the client, steps and expected behavior. Use sample data and remove personal details from screenshots. For a fix, include a regression test and run the relevant [checks](#checks) before opening a pull request.
 
-```text
-api/                     FastAPI service, Alembic migrations, tests
-  app/agent/             LangGraph advisor: intent, evidence gate, tools, snapshot answers
-  app/collect/           collection: snapshots, extraction, summary judge, Celery queue, importer
-  data/requirements/     collected requirements, one JSON file per school
-  evals/                 evaluation sets, runners and recorded results
-web/                     Next.js app
-  app/                   pages: advisor home, overview, applications, materials, roadmap, schools, programs, tiers, portfolio, advisor, me, privacy, reminders, admin
-  prototype-fixtures/    school list, CRICOS courses, Chinese institutions
-macos/LeapAshore/        SwiftUI client, native tests and packaging tools
-shared/                  TypeScript entry point for the business rules shared with web/lib
-deploy/                  production compose file, Caddyfile, environment template
-docs/                    deploy guide, measurements, product requirements, images
-openspec/specs/          behaviour specifications
-scripts/                 browser walkthrough and repository guards
-```
-
-## Documentation
-
-- [Product requirements](docs/product/PRD.md)
-- [Release evidence and remaining checks](note/handoff.md)
-- [Work list](TASKS.md) and [measurement records](docs/measurements.md)
-- [Deploy and operations guide](docs/deploy.md)
-- [Behaviour specifications](openspec/specs/) (OpenSpec)
-- [Backend design notes](note/design/) (in Chinese)
+[Product requirements](docs/product/PRD.md) · [Engineering decisions](note/decisions.md) · [Open tasks](TASKS.md) · [CI workflow](.github/workflows/ci.yml)
 
 ## License
 
-The code is released under the [MIT License](LICENSE), © 2026 MortyYJT. Collected data keeps its sources' terms; see [Data and coverage](#data-and-coverage).
+The code is available under the [MIT License](LICENSE). See [Data and coverage](#data-and-coverage) for third-party data and attribution.
