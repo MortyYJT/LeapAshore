@@ -4,9 +4,9 @@
   <p><strong>在网页和 Mac 上管理硕士申请。</strong><br>
   对照学校要求选项目，在一张时间线上看截止日期，找出能一起准备的材料。</p>
   <p>
-    <a href="https://leapashore.mortyyjt.site/overview"><strong>体验在线演示</strong></a> ·
+    <a href="https://leapashore.mortyyjt.site/overview"><strong>在线演示</strong></a> ·
     <a href="#本地运行">本地运行</a> ·
-    <a href="docs/mac.md">Mac 使用指南</a> ·
+    <a href="docs/mac.md">Mac 指南</a> ·
     <a href="README.md">English</a>
   </p>
   <a href="https://github.com/MortyYJT/LeapAshore/actions/workflows/ci.yml"><img src="https://github.com/MortyYJT/LeapAshore/actions/workflows/ci.yml/badge.svg?branch=main" alt="主线检查"></a>
@@ -15,8 +15,10 @@
 
 <a href="https://leapashore.mortyyjt.site/overview">
   <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/home-mobile-dark.png">
+    <source media="(max-width: 600px)" srcset="docs/images/home-mobile.png">
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">
-    <img src="docs/images/home.png" width="100%" alt="五个申请的截止时间线。格拉斯哥大学的截止日期最近，爱丁堡大学的日期还待确认，以虚线表示。">
+    <img src="docs/images/home.png" width="100%" alt="格拉斯哥大学的截止倒计时和爱丁堡大学待确认的虚线日期。">
   </picture>
 </a>
 

@@ -4,10 +4,10 @@
   <p><strong>Track your master’s applications on the web and macOS.</strong><br>
   Compare programs, see which deadlines are close and find the documents you can reuse.</p>
   <p>
-    <a href="https://leapashore.mortyyjt.site/overview"><strong>Explore the demo</strong></a> ·
-    <a href="#running-locally">Run locally</a> ·
-    <a href="docs/mac.md">Mac guide</a> ·
-    <a href="README.zh-CN.md">简体中文</a>
+    <a href="https://leapashore.mortyyjt.site/overview"><strong>Live demo</strong></a> ·
+    <a href="#running-locally">Quick start</a> ·
+    <a href="docs/mac.md">macOS</a> ·
+    <a href="README.zh-CN.md">中文</a>
   </p>
   <a href="https://github.com/MortyYJT/LeapAshore/actions/workflows/ci.yml"><img src="https://github.com/MortyYJT/LeapAshore/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI on main"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-28775b" alt="MIT license"></a>
@@ -15,8 +15,10 @@
 
 <a href="https://leapashore.mortyyjt.site/overview">
   <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/home-mobile-dark.png">
+    <source media="(max-width: 600px)" srcset="docs/images/home-mobile.png">
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">
-    <img src="docs/images/home.png" width="100%" alt="Five applications on a timeline. Edinburgh has a dotted line for an unconfirmed deadline. Glasgow is due next.">
+    <img src="docs/images/home.png" width="100%" alt="Application deadlines, with a dotted line for Edinburgh’s unconfirmed date and a countdown for Glasgow.">
   </picture>
 </a>
 
